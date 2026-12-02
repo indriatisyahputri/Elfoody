@@ -1970,7 +1970,7 @@
             </h2>
           </div>
 
-          <!-- Subtab Pills: Menu Makanan | Buah-buahan | Cemilan -->
+          <!-- Subtab Pills + Create Button & Cycle Selector -->
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4">
             <div class="grid grid-cols-3 sm:inline-flex p-1 sm:p-1.5 rounded-2xl bg-cream-100 border border-cream-200 w-full sm:w-auto">
               <button type="button"
@@ -2007,56 +2007,42 @@
               </button>
             </div>
 
-            <!-- Target Weekly Cycle Selector -->
-            <div class="flex items-center gap-1.5 self-end sm:self-auto flex-shrink-0">
-              <label class="text-[9.5px] font-bold uppercase tracking-wider text-taupe-500 flex-shrink-0">Pekan:</label>
-              <select v-model="selectedWeeklyCycle"
-                      class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-espresso-900 bg-cream-50 border border-cream-300 focus:outline-none focus:ring-2 focus:ring-caramel-400 min-h-[34px] w-auto cursor-pointer">
-                <option value="ongoing">{{ formatShortDate(ongoingFridayRange.start) }} – {{ formatShortDate(ongoingFridayRange.end) }}</option>
-                <option value="current">{{ formatShortDate(fridayRange.start) }} – {{ formatShortDate(fridayRange.end) }}</option>
-                <option value="next">{{ formatShortDate(nextFridayRange.start) }} – {{ formatShortDate(nextFridayRange.end) }}</option>
-              </select>
-            </div>
-          </div>
-
-          <!-- Action Buttons Row: + Buat Paket & Lanjut ke Jadwal -->
-          <div class="pt-0.5 flex items-center justify-between gap-2.5">
-            <div class="flex items-center gap-2">
+            <!-- Add (+) Button & Target Weekly Cycle Selector -->
+            <div class="flex items-center justify-between sm:justify-end gap-2.5 flex-shrink-0">
               <button v-if="paketSubTab === 'menu'"
                       type="button"
                       @click="openAddPackageModal"
                       title="Buat Paket Baru"
                       aria-label="Buat Paket Baru"
-                      class="w-10 h-10 rounded-2xl bg-caramel-500 hover:bg-caramel-600 text-white shadow-card transition flex items-center justify-center cursor-pointer flex-shrink-0">
-                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+                      class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-caramel-500 hover:bg-caramel-600 text-white shadow-card transition flex items-center justify-center cursor-pointer flex-shrink-0">
+                <svg class="w-4 h-4 sm:w-5 sm:h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
               </button>
               <button v-else-if="paketSubTab === 'buah'"
                       type="button"
                       @click="openAddMasterIngredientModal('', 'Buah Buahan')"
                       title="Tambah Buah ke Master Bahan"
                       aria-label="Tambah Buah ke Master Bahan"
-                      class="w-10 h-10 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white shadow-card transition flex items-center justify-center cursor-pointer flex-shrink-0">
-                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+                      class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-rose-600 hover:bg-rose-700 text-white shadow-card transition flex items-center justify-center cursor-pointer flex-shrink-0">
+                <svg class="w-4 h-4 sm:w-5 sm:h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
               </button>
               <button v-else
                       type="button"
                       @click="openAddFoodModalWithCategory('dessert')"
                       title="Buat Resep Cemilan"
                       aria-label="Buat Resep Cemilan"
-                      class="w-10 h-10 rounded-2xl bg-amber-600 hover:bg-amber-700 text-white shadow-card transition flex items-center justify-center cursor-pointer flex-shrink-0">
-                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+                      class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-amber-600 hover:bg-amber-700 text-white shadow-card transition flex items-center justify-center cursor-pointer flex-shrink-0">
+                <svg class="w-4 h-4 sm:w-5 sm:h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
               </button>
-            </div>
 
-            <div v-if="paketSubTab === 'menu'">
-              <button @click="setTab('isi')"
-                      class="min-h-[40px] sm:min-h-[42px] px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-2xl text-[11px] sm:text-xs font-bold bg-espresso-900 hover:bg-espresso-800 text-white shadow-card transition flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer">
-                <span class="truncate">Lanjut ke Jadwal</span>
-                <span v-if="activeWeeklyPoolEntries.length > 0" class="px-1.5 sm:px-2 py-0.5 rounded-full text-[9.5px] sm:text-[10px] bg-caramel-500 text-white font-extrabold flex-shrink-0">
-                  {{ activeWeeklyPoolEntries.length }}
-                </span>
-                <span class="flex-shrink-0">&rarr;</span>
-              </button>
+              <div class="flex items-center gap-1.5 flex-shrink-0">
+                <label class="text-[9.5px] font-bold uppercase tracking-wider text-taupe-500 flex-shrink-0">Pekan:</label>
+                <select v-model="selectedWeeklyCycle"
+                        class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-espresso-900 bg-cream-50 border border-cream-300 focus:outline-none focus:ring-2 focus:ring-caramel-400 min-h-[34px] w-auto cursor-pointer">
+                  <option value="ongoing">{{ formatShortDate(ongoingFridayRange.start) }} – {{ formatShortDate(ongoingFridayRange.end) }}</option>
+                  <option value="current">{{ formatShortDate(fridayRange.start) }} – {{ formatShortDate(fridayRange.end) }}</option>
+                  <option value="next">{{ formatShortDate(nextFridayRange.start) }} – {{ formatShortDate(nextFridayRange.end) }}</option>
+                </select>
+              </div>
             </div>
           </div>
 
