@@ -1025,23 +1025,34 @@
       <!-- ======================================================== -->
       <!-- TAB 2: ISI MENU (JADWAL HARIAN DARI PAKET TERPILIH)       -->
       <!-- ======================================================== -->
-      <section v-if="activeTab === 'isi'" class="space-y-6">
+      <section v-if="activeTab === 'isi'" class="space-y-4 sm:space-y-5">
 
-        <!-- Header Banner & Cycle Selector -->
-        <div class="bg-white p-5 sm:p-7 rounded-3xl border border-cream-200 shadow-card space-y-5">
-          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-cream-100">
-            <div>
-              <h2 class="text-xl sm:text-2xl font-serif font-bold text-espresso-900">
-                Jadwal Masak Pekan Ini
-              </h2>
+        <!-- Page Title (Outside Card) -->
+        <div class="pb-0.5">
+          <h1 class="font-serif text-2xl sm:text-3xl font-bold text-espresso-900">
+            Jadwal Masak Pekan Ini
+          </h1>
+        </div>
+
+        <!-- Controls & Cycle Selector -->
+        <div class="bg-white p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-cream-200 shadow-card space-y-3.5 sm:space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2.5 pb-3 border-b border-cream-100">
+            <div class="flex items-center gap-1.5 flex-shrink-0">
+              <label class="text-[10px] font-bold uppercase tracking-wider text-taupe-500 flex-shrink-0">Pekan:</label>
+              <select v-model="selectedWeeklyCycle"
+                      class="compact-control px-2.5 py-1 rounded-lg text-[11px] font-bold text-espresso-900 bg-cream-50 border border-cream-300 focus:outline-none focus:ring-2 focus:ring-caramel-400 min-h-[30px] w-auto cursor-pointer">
+                <option value="ongoing">{{ formatShortDate(ongoingFridayRange.start) }} – {{ formatShortDate(ongoingFridayRange.end) }}</option>
+                <option value="current">{{ formatShortDate(fridayRange.start) }} – {{ formatShortDate(fridayRange.end) }}</option>
+                <option value="next">{{ formatShortDate(nextFridayRange.start) }} – {{ formatShortDate(nextFridayRange.end) }}</option>
+              </select>
             </div>
 
             <!-- Quick Actions: Timbang Protein & Pilih Paket -->
-            <div class="flex items-center gap-2 self-start md:self-center flex-wrap">
+            <div class="flex items-center gap-2 flex-wrap">
               <button type="button"
                       @click="openProteinPrepModal('cycle')"
                       title="Sesuaikan gramasi riil protein segar hasil belanja pasar/supermarket (Sabtu Food Prep)"
-                      class="px-4 py-2.5 rounded-2xl text-xs font-bold bg-amber-600 hover:bg-amber-700 active:bg-amber-800 text-white shadow-card transition flex items-center gap-1.5 cursor-pointer min-h-[42px]">
+                      class="px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-700 active:bg-amber-800 text-white shadow-xs transition flex items-center gap-1.5 cursor-pointer min-h-[36px]">
                 <span>⚖️</span>
                 <span>Timbang Protein</span>
               </button>
@@ -1049,35 +1060,22 @@
                       @click="setTab('paket')"
                       title="Pilih Paket Menu"
                       aria-label="Pilih Paket Menu"
-                      class="w-10 h-10 rounded-2xl bg-caramel-500 hover:bg-caramel-600 text-white shadow-card transition flex items-center justify-center cursor-pointer flex-shrink-0">
-                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+                      class="w-9 h-9 rounded-xl bg-caramel-500 hover:bg-caramel-600 text-white shadow-xs transition flex items-center justify-center cursor-pointer flex-shrink-0">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
               </button>
             </div>
           </div>
 
-          <!-- Weekly Cycle Selector Strip -->
-          <div class="p-3.5 rounded-2xl bg-gradient-to-r from-cream-50 via-white to-caramel-50/30 border border-cream-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div class="flex items-center gap-2 flex-wrap">
-              <label class="text-[10px] font-bold uppercase tracking-wider text-taupe-500 flex-shrink-0">Pekan:</label>
-              <select v-model="selectedWeeklyCycle"
-                      class="compact-control px-2.5 py-1 rounded-lg text-[11px] font-bold text-espresso-900 bg-white border border-cream-300 focus:outline-none focus:ring-2 focus:ring-caramel-400 min-h-[30px] w-auto cursor-pointer">
-                <option value="ongoing">{{ formatShortDate(ongoingFridayRange.start) }} – {{ formatShortDate(ongoingFridayRange.end) }}</option>
-                <option value="current">{{ formatShortDate(fridayRange.start) }} – {{ formatShortDate(fridayRange.end) }}</option>
-                <option value="next">{{ formatShortDate(nextFridayRange.start) }} – {{ formatShortDate(nextFridayRange.end) }}</option>
-              </select>
-            </div>
-
-            <div class="flex items-center gap-2 text-xs font-semibold text-taupe-600 flex-wrap">
-              <span class="px-2.5 py-1 rounded-xl bg-white border border-cream-200">
-                📦 <strong class="text-espresso-900">{{ activeWeeklyPoolEntries.length }}</strong> Paket Siap
-              </span>
-              <span class="px-2.5 py-1 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200">
-                ✓ <strong class="text-emerald-900">{{ assignedWeeklyEntries.length }}</strong> Terjadwal
-              </span>
-              <span v-if="unassignedWeeklyEntries.length > 0" class="px-2.5 py-1 rounded-xl bg-amber-50 text-amber-800 border border-amber-200">
-                ⏳ <strong class="text-amber-900">{{ unassignedWeeklyEntries.length }}</strong> Belum Ditentukan
-              </span>
-            </div>
+          <div class="flex items-center gap-2 text-xs font-semibold text-taupe-600 flex-wrap">
+            <span class="px-2.5 py-1 rounded-xl bg-cream-50 border border-cream-200">
+              📦 <strong class="text-espresso-900">{{ activeWeeklyPoolEntries.length }}</strong> Paket Siap
+            </span>
+            <span class="px-2.5 py-1 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200">
+              ✓ <strong class="text-emerald-900">{{ assignedWeeklyEntries.length }}</strong> Terjadwal
+            </span>
+            <span v-if="unassignedWeeklyEntries.length > 0" class="px-2.5 py-1 rounded-xl bg-amber-50 text-amber-800 border border-amber-200">
+              ⏳ <strong class="text-amber-900">{{ unassignedWeeklyEntries.length }}</strong> Belum Ditentukan
+            </span>
           </div>
         </div>
 
@@ -1446,19 +1444,22 @@
       <!-- ======================================================== -->
       <!-- TAB 3: DAPUR GIZI & BAHAN (KATALOG PANGAN & NUTRISI)      -->
       <!-- ======================================================== -->
-      <section v-if="activeTab === 'nutrisi'" class="space-y-6">
+      <section v-if="activeTab === 'nutrisi'" class="space-y-4 sm:space-y-6">
         
-        <!-- Header Banner -->
-        <div class="bg-white p-6 sm:p-8 rounded-3xl border border-cream-200 shadow-card">
-          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-5 pb-6 border-b border-cream-100">
-            <div>
-              <h2 class="text-2xl font-serif font-bold text-espresso-900">
-                {{ nutrisiSubTab === 'dishes' ? 'Dapur Gizi & Resep Masakan' : 'Master List Bahan & Standarisasi Satuan' }}
-              </h2>
-            </div>
+        <!-- Page Title (Outside Card) -->
+        <div class="pb-0.5">
+          <h1 class="font-serif text-2xl sm:text-3xl font-bold text-espresso-900">
+            {{ nutrisiSubTab === 'dishes' ? 'Dapur Gizi & Resep Masakan' : 'Master List Bahan & Standarisasi Satuan' }}
+          </h1>
+        </div>
+
+        <!-- Controls Card -->
+        <div class="bg-white p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-cream-200 shadow-card">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+               :class="nutrisiSubTab === 'ingredients' ? 'pb-4 sm:pb-5 border-b border-cream-100' : ''">
 
             <!-- SubTab Switcher & Context Action Buttons -->
-            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 w-full">
               <!-- Switcher: Resep vs Master Bahan -->
               <div class="inline-flex p-1 rounded-2xl bg-cream-100 border border-cream-200">
                 <button type="button"
@@ -1957,18 +1958,19 @@
       <!-- ======================================================== -->
       <!-- TAB 4: PERENCANAAN PEKAN (MENU, BUAH & CEMILAN)          -->
       <!-- ======================================================== -->
-      <section v-if="activeTab === 'paket'" class="space-y-4 sm:space-y-6">
+      <section v-if="activeTab === 'paket'" class="space-y-3.5 sm:space-y-5">
         
-        <!-- Header Banner & Unified SubTab Switcher (Menu | Buah | Cemilan) -->
+        <!-- Page Title (Outside Card) -->
+        <div class="pb-0.5">
+          <h1 class="font-serif text-2xl sm:text-3xl font-bold text-espresso-900">
+            <span v-if="paketSubTab === 'menu'">Rencana Menu Masak Seminggu</span>
+            <span v-else-if="paketSubTab === 'buah'">Rencana Buah-buahan Seminggu</span>
+            <span v-else>Rencana Cemilan Seminggu</span>
+          </h1>
+        </div>
+
+        <!-- Unified Controls & Filter Card -->
         <div class="bg-white p-3.5 sm:p-5 md:p-6 rounded-2xl sm:rounded-3xl border border-cream-200 shadow-card space-y-2.5 sm:space-y-4">
-          <!-- Card Header & Title -->
-          <div class="pb-2.5 sm:pb-3.5 border-b border-cream-100">
-            <h2 class="text-base sm:text-xl font-serif font-bold text-espresso-900">
-              <span v-if="paketSubTab === 'menu'">Rencana Menu Masak Seminggu</span>
-              <span v-else-if="paketSubTab === 'buah'">Rencana Buah-buahan Seminggu</span>
-              <span v-else>Rencana Cemilan Seminggu</span>
-            </h2>
-          </div>
 
           <!-- Subtab Pills + Create Button & Cycle Selector -->
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3.5">
@@ -2753,19 +2755,21 @@
       <!-- ======================================================== -->
       <!-- TAB 4B: STOK MASAKAN & SISA PORSI                        -->
       <!-- ======================================================== -->
-      <section v-if="activeTab === 'stok'" class="space-y-6">
+      <section v-if="activeTab === 'stok'" class="space-y-4 sm:space-y-6">
 
-        <!-- Header Banner -->
-        <div class="bg-white p-6 sm:p-8 rounded-3xl border border-cream-200 shadow-card">
-          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-            <div>
-              <h2 class="text-2xl font-serif font-bold text-espresso-900">
-                {{ stockSubTab === 'dishes' ? 'Stok Masakan & Sisa Porsi' : 'Stok Bahan Dapur (Pantry)' }}
-              </h2>
-            </div>
+        <!-- Page Title (Outside Card) -->
+        <div class="pb-0.5">
+          <h1 class="font-serif text-2xl sm:text-3xl font-bold text-espresso-900">
+            {{ stockSubTab === 'dishes' ? 'Stok Masakan & Sisa Porsi' : 'Stok Bahan Dapur (Pantry)' }}
+          </h1>
+        </div>
+
+        <!-- Controls Card -->
+        <div class="bg-white p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-cream-200 shadow-card">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
 
             <!-- SubTab Switcher & Context Action Buttons -->
-            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 w-full">
               <!-- Sub-tab Switcher: Masakan vs Bahan Dapur -->
               <div class="inline-flex p-1 rounded-2xl bg-cream-100 border border-cream-200">
                 <button type="button"
@@ -3453,22 +3457,24 @@
       <!-- ======================================================== -->
       <!-- TAB 5: RINCIAN BELANJA (SMART GROCERY PLANNER)           -->
       <!-- ======================================================== -->
-      <section v-if="activeTab === 'belanja'" class="space-y-6">
+      <section v-if="activeTab === 'belanja'" class="space-y-4 sm:space-y-6">
         
-        <!-- Header Banner & Friday Schedule Explanation -->
-        <div class="bg-white p-6 sm:p-8 rounded-3xl border border-cream-200 shadow-card">
-          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-6 border-b border-cream-100">
-            <div>
-              <h2 class="text-2xl font-serif font-bold text-espresso-900">
-                Rincian Belanja Mingguan
-              </h2>
-            </div>
+        <!-- Page Title (Outside Card) -->
+        <div class="pb-0.5">
+          <h1 class="font-serif text-2xl sm:text-3xl font-bold text-espresso-900">
+            Rincian Belanja Mingguan
+          </h1>
+        </div>
 
+        <!-- Shopping Summary & Controls Card -->
+        <div class="bg-white p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-cream-200 shadow-card">
+          <div class="flex items-center justify-between gap-3 pb-3.5 border-b border-cream-100">
+            <span class="text-xs font-bold text-espresso-800">Progress Belanja</span>
             <!-- Shopping Cycle Controls -->
-            <div class="flex items-center gap-2 self-start lg:self-auto">
-              <label class="text-[10px] font-bold uppercase tracking-wider text-taupe-400 flex-shrink-0">Pekan:</label>
+            <div class="flex items-center gap-1.5 flex-shrink-0">
+              <label class="text-[9.5px] font-bold uppercase tracking-wider text-taupe-400 flex-shrink-0">Pekan:</label>
               <select v-model="selectedShoppingCycle"
-                      class="compact-control px-2.5 py-1 rounded-lg text-[11px] font-bold text-espresso-900 bg-cream-50 border border-cream-300 focus:outline-none focus:ring-2 focus:ring-taupe-400 min-h-[32px] w-auto cursor-pointer">
+                      class="compact-control px-2.5 py-1 rounded-lg text-[11px] font-bold text-espresso-900 bg-cream-50 border border-cream-300 focus:outline-none focus:ring-2 focus:ring-taupe-400 min-h-[30px] w-auto cursor-pointer">
                 <option value="ongoing">{{ formatShortDate(ongoingFridayRange.start) }} – {{ formatShortDate(ongoingFridayRange.end) }}</option>
                 <option value="current">{{ formatShortDate(fridayRange.start) }} – {{ formatShortDate(fridayRange.end) }}</option>
                 <option value="next">{{ formatShortDate(nextFridayRange.start) }} – {{ formatShortDate(nextFridayRange.end) }}</option>
@@ -3477,10 +3483,9 @@
           </div>
 
           <!-- Progress Belanja (Tanpa Bingkai / Clean Frameless Bar) -->
-          <div class="mt-6 space-y-2">
+          <div class="mt-3.5 space-y-2">
             <div class="flex items-center justify-between text-xs font-bold text-espresso-800">
               <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                <span>Progress Belanja:</span>
                 <span class="text-taupe-600 font-semibold">
                   {{ checkedCount }} dibeli<span v-if="skippedCount > 0"> • {{ skippedCount }} tidak beli</span> dari {{ aggregatedShoppingList.length }} bahan
                 </span>
