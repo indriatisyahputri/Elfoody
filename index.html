@@ -135,9 +135,9 @@
       background-color: #FAF7F2;
     }
 
-    /* Prevent Safari auto-zoom on inputs by ensuring >= 16px on mobile */
+    /* Prevent Safari auto-zoom on form fields while allowing compact controls to stay sleek */
     @media (max-width: 639px) {
-      input, select, textarea {
+      input:not(.compact-control), select:not(.compact-control), textarea:not(.compact-control) {
         font-size: 16px !important;
       }
     }
@@ -1060,7 +1060,7 @@
             <div class="flex items-center gap-2 flex-wrap">
               <label class="text-[10px] font-bold uppercase tracking-wider text-taupe-500 flex-shrink-0">Pekan:</label>
               <select v-model="selectedWeeklyCycle"
-                      class="px-3 py-1.5 rounded-lg text-[11px] font-bold text-espresso-900 bg-white border border-cream-300 focus:outline-none focus:ring-2 focus:ring-caramel-400 min-h-[34px] w-auto cursor-pointer">
+                      class="compact-control px-2.5 py-1 rounded-lg text-[11px] font-bold text-espresso-900 bg-white border border-cream-300 focus:outline-none focus:ring-2 focus:ring-caramel-400 min-h-[30px] w-auto cursor-pointer">
                 <option value="ongoing">{{ formatShortDate(ongoingFridayRange.start) }} – {{ formatShortDate(ongoingFridayRange.end) }}</option>
                 <option value="current">{{ formatShortDate(fridayRange.start) }} – {{ formatShortDate(fridayRange.end) }}</option>
                 <option value="next">{{ formatShortDate(nextFridayRange.start) }} – {{ formatShortDate(nextFridayRange.end) }}</option>
@@ -1960,10 +1960,10 @@
       <section v-if="activeTab === 'paket'" class="space-y-4 sm:space-y-6">
         
         <!-- Header Banner & Unified SubTab Switcher (Menu | Buah | Cemilan) -->
-        <div class="bg-white p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl border border-cream-200 shadow-card space-y-3 sm:space-y-5">
+        <div class="bg-white p-3.5 sm:p-5 md:p-6 rounded-2xl sm:rounded-3xl border border-cream-200 shadow-card space-y-2.5 sm:space-y-4">
           <!-- Card Header & Title -->
-          <div class="pb-3 sm:pb-5 border-b border-cream-100">
-            <h2 class="text-lg sm:text-2xl font-serif font-bold text-espresso-900">
+          <div class="pb-2.5 sm:pb-3.5 border-b border-cream-100">
+            <h2 class="text-base sm:text-xl font-serif font-bold text-espresso-900">
               <span v-if="paketSubTab === 'menu'">Rencana Menu Masak Seminggu</span>
               <span v-else-if="paketSubTab === 'buah'">Rencana Buah-buahan Seminggu</span>
               <span v-else>Rencana Cemilan Seminggu</span>
@@ -1971,73 +1971,73 @@
           </div>
 
           <!-- Subtab Pills + Create Button & Cycle Selector -->
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4">
-            <div class="grid grid-cols-3 sm:inline-flex p-1 sm:p-1.5 rounded-2xl bg-cream-100 border border-cream-200 w-full sm:w-auto">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3.5">
+            <div class="grid grid-cols-3 sm:inline-flex p-1 rounded-xl sm:rounded-2xl bg-cream-100 border border-cream-200 w-full sm:w-auto">
               <button type="button"
                       @click="paketSubTab = 'menu'"
-                      class="flex items-center justify-center gap-1 sm:gap-2 px-2 sm:px-4 py-2 sm:py-2.5 rounded-xl text-[11px] sm:text-xs font-bold transition cursor-pointer min-h-[38px] sm:min-h-[42px]"
+                      class="flex items-center justify-center gap-1 sm:gap-2 px-2 sm:px-3.5 py-1.5 sm:py-2 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-bold transition cursor-pointer min-h-[34px] sm:min-h-[38px]"
                       :class="paketSubTab === 'menu' ? 'bg-white text-espresso-900 shadow-xs' : 'text-taupe-600 hover:text-espresso-800'">
                 <span class="truncate">🍱 Menu</span>
                 <span v-if="activeWeeklyPoolEntries.length > 0"
-                      class="px-1.5 sm:px-2 py-0.5 rounded-full text-[9.5px] sm:text-[10px] font-extrabold bg-caramel-500 text-white flex-shrink-0">
+                      class="px-1.5 py-0.2 rounded-full text-[9.5px] font-extrabold bg-caramel-500 text-white flex-shrink-0">
                   {{ activeWeeklyPoolEntries.length }}
                 </span>
               </button>
 
               <button type="button"
                       @click="paketSubTab = 'buah'"
-                      class="flex items-center justify-center gap-1 sm:gap-2 px-2 sm:px-4 py-2 sm:py-2.5 rounded-xl text-[11px] sm:text-xs font-bold transition cursor-pointer min-h-[38px] sm:min-h-[42px]"
+                      class="flex items-center justify-center gap-1 sm:gap-2 px-2 sm:px-3.5 py-1.5 sm:py-2 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-bold transition cursor-pointer min-h-[34px] sm:min-h-[38px]"
                       :class="paketSubTab === 'buah' ? 'bg-white text-espresso-900 shadow-xs' : 'text-taupe-600 hover:text-espresso-800'">
                 <span class="truncate">🍎 Buah</span>
                 <span v-if="activeCycleFruits.length > 0"
-                      class="px-1.5 sm:px-2 py-0.5 rounded-full text-[9.5px] sm:text-[10px] font-extrabold bg-rose-600 text-white flex-shrink-0">
+                      class="px-1.5 py-0.2 rounded-full text-[9.5px] font-extrabold bg-rose-600 text-white flex-shrink-0">
                   {{ activeCycleFruits.length }}
                 </span>
               </button>
 
               <button type="button"
                       @click="paketSubTab = 'cemilan'"
-                      class="flex items-center justify-center gap-1 sm:gap-2 px-2 sm:px-4 py-2 sm:py-2.5 rounded-xl text-[11px] sm:text-xs font-bold transition cursor-pointer min-h-[38px] sm:min-h-[42px]"
+                      class="flex items-center justify-center gap-1 sm:gap-2 px-2 sm:px-3.5 py-1.5 sm:py-2 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-bold transition cursor-pointer min-h-[34px] sm:min-h-[38px]"
                       :class="paketSubTab === 'cemilan' ? 'bg-white text-espresso-900 shadow-xs' : 'text-taupe-600 hover:text-espresso-800'">
                 <span class="truncate">🍪 Cemilan</span>
                 <span v-if="activeWeeklySnacks.length > 0"
-                      class="px-1.5 sm:px-2 py-0.5 rounded-full text-[9.5px] sm:text-[10px] font-extrabold bg-amber-500 text-white flex-shrink-0">
+                      class="px-1.5 py-0.2 rounded-full text-[9.5px] font-extrabold bg-amber-500 text-white flex-shrink-0">
                   {{ activeWeeklySnacks.length }}
                 </span>
               </button>
             </div>
 
             <!-- Add (+) Button & Target Weekly Cycle Selector -->
-            <div class="flex items-center justify-between sm:justify-end gap-2.5 flex-shrink-0">
+            <div class="flex items-center justify-between sm:justify-end gap-2 flex-shrink-0">
               <button v-if="paketSubTab === 'menu'"
                       type="button"
                       @click="openAddPackageModal"
                       title="Buat Paket Baru"
                       aria-label="Buat Paket Baru"
-                      class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-caramel-500 hover:bg-caramel-600 text-white shadow-card transition flex items-center justify-center cursor-pointer flex-shrink-0">
-                <svg class="w-4 h-4 sm:w-5 sm:h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+                      class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-caramel-500 hover:bg-caramel-600 text-white shadow-xs transition flex items-center justify-center cursor-pointer flex-shrink-0">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
               </button>
               <button v-else-if="paketSubTab === 'buah'"
                       type="button"
                       @click="openAddMasterIngredientModal('', 'Buah Buahan')"
                       title="Tambah Buah ke Master Bahan"
                       aria-label="Tambah Buah ke Master Bahan"
-                      class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-rose-600 hover:bg-rose-700 text-white shadow-card transition flex items-center justify-center cursor-pointer flex-shrink-0">
-                <svg class="w-4 h-4 sm:w-5 sm:h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+                      class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-rose-600 hover:bg-rose-700 text-white shadow-xs transition flex items-center justify-center cursor-pointer flex-shrink-0">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
               </button>
               <button v-else
                       type="button"
                       @click="openAddFoodModalWithCategory('dessert')"
                       title="Buat Resep Cemilan"
                       aria-label="Buat Resep Cemilan"
-                      class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-amber-600 hover:bg-amber-700 text-white shadow-card transition flex items-center justify-center cursor-pointer flex-shrink-0">
-                <svg class="w-4 h-4 sm:w-5 sm:h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+                      class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-amber-600 hover:bg-amber-700 text-white shadow-xs transition flex items-center justify-center cursor-pointer flex-shrink-0">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
               </button>
 
               <div class="flex items-center gap-1.5 flex-shrink-0">
                 <label class="text-[9.5px] font-bold uppercase tracking-wider text-taupe-500 flex-shrink-0">Pekan:</label>
                 <select v-model="selectedWeeklyCycle"
-                        class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-espresso-900 bg-cream-50 border border-cream-300 focus:outline-none focus:ring-2 focus:ring-caramel-400 min-h-[34px] w-auto cursor-pointer">
+                        class="compact-control px-2 py-1 rounded-lg text-[11px] font-bold text-espresso-900 bg-cream-50 border border-cream-300 focus:outline-none focus:ring-2 focus:ring-caramel-400 min-h-[30px] w-auto cursor-pointer">
                   <option value="ongoing">{{ formatShortDate(ongoingFridayRange.start) }} – {{ formatShortDate(ongoingFridayRange.end) }}</option>
                   <option value="current">{{ formatShortDate(fridayRange.start) }} – {{ formatShortDate(fridayRange.end) }}</option>
                   <option value="next">{{ formatShortDate(nextFridayRange.start) }} – {{ formatShortDate(nextFridayRange.end) }}</option>
@@ -2048,15 +2048,15 @@
 
           <!-- Toolbar Pencarian & Filter Paket Menu (Merged into single unified card) -->
           <div v-if="paketSubTab === 'menu' && packages.length > 0"
-               class="pt-3 sm:pt-4 border-t border-cream-100 flex flex-col md:flex-row md:items-center justify-between gap-2.5 sm:gap-3.5">
+               class="pt-2.5 sm:pt-3.5 border-t border-cream-100 flex flex-col md:flex-row md:items-center justify-between gap-2 sm:gap-3">
             <!-- Filter Pills: Semua vs Terpilih -->
-            <div class="flex items-center gap-2 overflow-x-auto hide-scrollbar">
+            <div class="flex items-center gap-1.5 overflow-x-auto hide-scrollbar">
               <button type="button"
                       @click="packageFilter = 'all'"
-                      class="flex-shrink-0 flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-[11px] sm:text-xs font-bold transition cursor-pointer min-h-[36px] sm:min-h-[40px]"
+                      class="flex-shrink-0 flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-[10.5px] sm:text-xs font-bold transition cursor-pointer min-h-[32px]"
                       :class="packageFilter === 'all' ? 'bg-espresso-900 text-white shadow-xs' : 'bg-cream-50 text-espresso-700 hover:bg-cream-100 border border-cream-200'">
-                <span>🍱 Semua Paket</span>
-                <span class="px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] font-extrabold"
+                <span>🍱 Semua</span>
+                <span class="px-1.5 py-0.2 rounded-full text-[9.5px] font-extrabold"
                       :class="packageFilter === 'all' ? 'bg-white/20 text-white' : 'bg-cream-200 text-espresso-800'">
                   {{ packages.length }}
                 </span>
@@ -2064,10 +2064,10 @@
 
               <button type="button"
                       @click="packageFilter = 'selected'"
-                      class="flex-shrink-0 flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-[11px] sm:text-xs font-bold transition cursor-pointer min-h-[36px] sm:min-h-[40px]"
+                      class="flex-shrink-0 flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-[10.5px] sm:text-xs font-bold transition cursor-pointer min-h-[32px]"
                       :class="packageFilter === 'selected' ? 'bg-emerald-600 text-white shadow-xs' : 'bg-cream-50 text-espresso-700 hover:bg-cream-100 border border-cream-200'">
-                <span>✓ Terpilih Pekan Ini</span>
-                <span class="px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] font-extrabold"
+                <span>✓ Terpilih</span>
+                <span class="px-1.5 py-0.2 rounded-full text-[9.5px] font-extrabold"
                       :class="packageFilter === 'selected' ? 'bg-white/20 text-white' : 'bg-emerald-100 text-emerald-800'">
                   {{ selectedPackagesCount }}
                 </span>
@@ -2075,12 +2075,12 @@
             </div>
 
             <!-- Search Input with Search Icon and Clear Button -->
-            <div class="relative w-full md:w-80 flex-shrink-0">
-              <i data-lucide="search" class="w-4 h-4 text-taupe-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <div class="relative w-full md:w-72 flex-shrink-0">
+              <i data-lucide="search" class="w-3.5 h-3.5 text-taupe-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
               <input type="text" 
                      v-model="packageSearchQuery" 
-                     placeholder="Cari nama paket, masakan, bahan..."
-                     class="w-full pl-9 pr-9 py-2 sm:py-2.5 rounded-xl text-xs bg-cream-50 border border-cream-300 text-espresso-900 placeholder:text-taupe-400 focus:outline-none focus:ring-2 focus:ring-caramel-400 focus:bg-white min-h-[38px] sm:min-h-[40px] transition">
+                     placeholder="Cari paket, masakan, bahan..."
+                     class="compact-control w-full pl-8 pr-8 py-1.5 rounded-lg text-[11px] sm:text-xs bg-cream-50 border border-cream-300 text-espresso-900 placeholder:text-taupe-400 focus:outline-none focus:ring-2 focus:ring-caramel-400 focus:bg-white min-h-[32px] sm:min-h-[36px] transition">
               <button v-if="packageSearchQuery" 
                       @click="packageSearchQuery = ''" 
                       type="button" 
@@ -3468,7 +3468,7 @@
             <div class="flex items-center gap-2 self-start lg:self-auto">
               <label class="text-[10px] font-bold uppercase tracking-wider text-taupe-400 flex-shrink-0">Pekan:</label>
               <select v-model="selectedShoppingCycle"
-                      class="px-3 py-1.5 rounded-xl text-[11px] font-bold text-espresso-900 bg-cream-50 border border-cream-300 focus:outline-none focus:ring-2 focus:ring-taupe-400 min-h-[36px] w-auto cursor-pointer">
+                      class="compact-control px-2.5 py-1 rounded-lg text-[11px] font-bold text-espresso-900 bg-cream-50 border border-cream-300 focus:outline-none focus:ring-2 focus:ring-taupe-400 min-h-[32px] w-auto cursor-pointer">
                 <option value="ongoing">{{ formatShortDate(ongoingFridayRange.start) }} – {{ formatShortDate(ongoingFridayRange.end) }}</option>
                 <option value="current">{{ formatShortDate(fridayRange.start) }} – {{ formatShortDate(fridayRange.end) }}</option>
                 <option value="next">{{ formatShortDate(nextFridayRange.start) }} – {{ formatShortDate(nextFridayRange.end) }}</option>
