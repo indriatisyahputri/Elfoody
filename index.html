@@ -1072,13 +1072,13 @@
 
           <!-- Weekly Cycle Selector Strip -->
           <div class="p-3.5 rounded-2xl bg-gradient-to-r from-cream-50 via-white to-caramel-50/30 border border-cream-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div class="flex flex-col sm:flex-row sm:items-center gap-2.5">
-              <label class="text-[10px] font-bold uppercase tracking-wider text-taupe-500">Target Pekan Masak:</label>
+            <div class="flex items-center gap-2 flex-wrap">
+              <label class="text-[10px] font-bold uppercase tracking-wider text-taupe-500 flex-shrink-0">Pekan:</label>
               <select v-model="selectedWeeklyCycle"
-                      class="px-3.5 py-2 rounded-xl text-xs font-bold text-espresso-900 bg-white border border-cream-300 focus:outline-none focus:ring-2 focus:ring-caramel-400 min-h-[38px]">
-                <option value="ongoing">Pekan Berjalan: {{ formatShortDate(ongoingFridayRange.start) }} - {{ formatShortDate(ongoingFridayRange.end) }}</option>
-                <option value="current">Belanja Jumat Ini: {{ formatShortDate(fridayRange.start) }} - {{ formatShortDate(fridayRange.end) }}</option>
-                <option value="next">Jumat Depan: {{ formatShortDate(nextFridayRange.start) }} - {{ formatShortDate(nextFridayRange.end) }}</option>
+                      class="px-3 py-1.5 rounded-lg text-[11px] font-bold text-espresso-900 bg-white border border-cream-300 focus:outline-none focus:ring-2 focus:ring-caramel-400 min-h-[34px] w-auto cursor-pointer">
+                <option value="ongoing">{{ formatShortDate(ongoingFridayRange.start) }} – {{ formatShortDate(ongoingFridayRange.end) }}</option>
+                <option value="current">{{ formatShortDate(fridayRange.start) }} – {{ formatShortDate(fridayRange.end) }}</option>
+                <option value="next">{{ formatShortDate(nextFridayRange.start) }} – {{ formatShortDate(nextFridayRange.end) }}</option>
               </select>
             </div>
 
@@ -2046,13 +2046,13 @@
             </div>
 
             <!-- Target Weekly Cycle Selector -->
-            <div class="flex items-center gap-2 w-full sm:w-auto">
-              <label class="text-[10px] font-bold uppercase tracking-wider text-taupe-500 flex-shrink-0">Pekan:</label>
+            <div class="flex items-center gap-1.5 self-end sm:self-auto flex-shrink-0">
+              <label class="text-[9.5px] font-bold uppercase tracking-wider text-taupe-500 flex-shrink-0">Pekan:</label>
               <select v-model="selectedWeeklyCycle"
-                      class="flex-1 sm:flex-initial px-3 sm:px-3.5 py-2 rounded-xl text-xs font-bold text-espresso-900 bg-cream-50 border border-cream-300 focus:outline-none focus:ring-2 focus:ring-caramel-400 min-h-[38px] sm:min-h-[40px]">
-                <option value="ongoing">Pekan Berjalan: {{ formatShortDate(ongoingFridayRange.start) }} - {{ formatShortDate(ongoingFridayRange.end) }}</option>
-                <option value="current">Belanja Jumat Ini: {{ formatShortDate(fridayRange.start) }} - {{ formatShortDate(fridayRange.end) }}</option>
-                <option value="next">Jumat Depan: {{ formatShortDate(nextFridayRange.start) }} - {{ formatShortDate(nextFridayRange.end) }}</option>
+                      class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-espresso-900 bg-cream-50 border border-cream-300 focus:outline-none focus:ring-2 focus:ring-caramel-400 min-h-[34px] w-auto cursor-pointer">
+                <option value="ongoing">{{ formatShortDate(ongoingFridayRange.start) }} – {{ formatShortDate(ongoingFridayRange.end) }}</option>
+                <option value="current">{{ formatShortDate(fridayRange.start) }} – {{ formatShortDate(fridayRange.end) }}</option>
+                <option value="next">{{ formatShortDate(nextFridayRange.start) }} – {{ formatShortDate(nextFridayRange.end) }}</option>
               </select>
             </div>
           </div>
@@ -3520,18 +3520,14 @@
             </div>
 
             <!-- Shopping Cycle Controls -->
-            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-              <div class="flex flex-col">
-                <label class="text-[11px] font-bold uppercase tracking-wider text-taupe-400 mb-1">Pilih Siklus Belanja:</label>
-                <select v-model="selectedShoppingCycle" 
-                        class="px-4 py-2.5 rounded-xl text-xs font-bold text-espresso-900 bg-cream-50 border border-cream-300 focus:outline-none focus:ring-2 focus:ring-taupe-400">
-                  <option value="ongoing">Pekan Lalu / Berjalan: {{ formatShortDate(ongoingFridayRange.start) }} - {{ formatShortDate(ongoingFridayRange.end) }}</option>
-                  <option value="current">Siklus Pekan Ini: {{ formatShortDate(fridayRange.start) }} - {{ formatShortDate(fridayRange.end) }}</option>
-                  <option value="next">Siklus Pekan Depan: {{ formatShortDate(nextFridayRange.start) }} - {{ formatShortDate(nextFridayRange.end) }}</option>
-                </select>
-              </div>
-
-
+            <div class="flex items-center gap-2 self-start lg:self-auto">
+              <label class="text-[10px] font-bold uppercase tracking-wider text-taupe-400 flex-shrink-0">Pekan:</label>
+              <select v-model="selectedShoppingCycle"
+                      class="px-3 py-1.5 rounded-xl text-[11px] font-bold text-espresso-900 bg-cream-50 border border-cream-300 focus:outline-none focus:ring-2 focus:ring-taupe-400 min-h-[36px] w-auto cursor-pointer">
+                <option value="ongoing">{{ formatShortDate(ongoingFridayRange.start) }} – {{ formatShortDate(ongoingFridayRange.end) }}</option>
+                <option value="current">{{ formatShortDate(fridayRange.start) }} – {{ formatShortDate(fridayRange.end) }}</option>
+                <option value="next">{{ formatShortDate(nextFridayRange.start) }} – {{ formatShortDate(nextFridayRange.end) }}</option>
+              </select>
             </div>
           </div>
 
@@ -4081,12 +4077,12 @@
 
         <!-- Step 1: Pick Weekly Cycle (Default: Current Friday Shopping Cycle) -->
         <div class="space-y-1.5 text-xs">
-          <label class="block font-bold text-espresso-800">Pilih Pekan Masak (Sabtu–Jumat):</label>
+          <label class="block font-bold text-espresso-800">Periode Pekan (Sabtu–Jumat):</label>
           <select v-model="modalQuickSchedule.cycleType"
-                  class="w-full px-3.5 py-2.5 rounded-xl font-bold text-espresso-900 bg-cream-50 border border-cream-300 min-h-[42px]">
-            <option value="ongoing">Pekan Berjalan: {{ formatShortDate(ongoingFridayRange.start) }} - {{ formatShortDate(ongoingFridayRange.end) }}</option>
-            <option value="current">Belanja Jumat Ini: {{ formatShortDate(fridayRange.start) }} - {{ formatShortDate(fridayRange.end) }}</option>
-            <option value="next">Jumat Depan: {{ formatShortDate(nextFridayRange.start) }} - {{ formatShortDate(nextFridayRange.end) }}</option>
+                  class="w-full px-3 py-2 rounded-xl text-xs font-bold text-espresso-900 bg-cream-50 border border-cream-300 min-h-[38px]">
+            <option value="ongoing">{{ formatShortDate(ongoingFridayRange.start) }} – {{ formatShortDate(ongoingFridayRange.end) }}</option>
+            <option value="current">{{ formatShortDate(fridayRange.start) }} – {{ formatShortDate(fridayRange.end) }}</option>
+            <option value="next">{{ formatShortDate(nextFridayRange.start) }} – {{ formatShortDate(nextFridayRange.end) }}</option>
           </select>
         </div>
 
@@ -6244,18 +6240,15 @@
         <!-- Cycle Selector -->
         <div class="space-y-1.5 bg-amber-50/70 p-3 rounded-2xl border border-amber-200/80 flex-shrink-0">
           <label class="text-[10px] font-bold uppercase tracking-wider text-amber-900 flex items-center gap-1">
-            <span>🛒</span>
-            <span>Pilih Pekan Belanja untuk Bahan:</span>
+            <span>📅</span>
+            <span>Periode Pekan:</span>
           </label>
           <select v-model="modalAddSnack.cycleType"
-                  class="w-full px-3 py-2 rounded-xl text-xs font-bold text-espresso-900 bg-white border border-amber-200 focus:outline-none focus:ring-2 focus:ring-caramel-400 min-h-[40px]">
-            <option value="ongoing">Pekan Berjalan: {{ formatShortDate(ongoingFridayRange.start) }} - {{ formatShortDate(ongoingFridayRange.end) }}</option>
-            <option value="current">Belanja Jumat Ini: {{ formatShortDate(fridayRange.start) }} - {{ formatShortDate(fridayRange.end) }}</option>
-            <option value="next">Jumat Depan: {{ formatShortDate(nextFridayRange.start) }} - {{ formatShortDate(nextFridayRange.end) }}</option>
+                  class="w-full px-3 py-2 rounded-xl text-xs font-bold text-espresso-900 bg-white border border-amber-200 focus:outline-none focus:ring-2 focus:ring-caramel-400 min-h-[38px]">
+            <option value="ongoing">{{ formatShortDate(ongoingFridayRange.start) }} – {{ formatShortDate(ongoingFridayRange.end) }}</option>
+            <option value="current">{{ formatShortDate(fridayRange.start) }} – {{ formatShortDate(fridayRange.end) }}</option>
+            <option value="next">{{ formatShortDate(nextFridayRange.start) }} – {{ formatShortDate(nextFridayRange.end) }}</option>
           </select>
-          <div class="text-[10px] text-amber-800/80">
-            Bahan baku dari cemilan yang dipilih otomatis dimasukkan ke Rincian Belanja Jumat pada pekan ini.
-          </div>
         </div>
 
         <!-- Future Planned Date (Optional) -->
@@ -17230,9 +17223,9 @@
 
         const formatSnackCycleLabel = (cycleKey) => {
           if (!cycleKey) return 'Pekan Bebas';
-          if (cycleKey === ongoingFridayRange.value.start) return 'Pekan Berjalan';
-          if (cycleKey === fridayRange.value.start) return 'Belanja Jumat Ini';
-          if (cycleKey === nextFridayRange.value.start) return 'Jumat Depan';
+          if (cycleKey === ongoingFridayRange.value.start) return `${formatShortDate(ongoingFridayRange.value.start)} – ${formatShortDate(ongoingFridayRange.value.end)}`;
+          if (cycleKey === fridayRange.value.start) return `${formatShortDate(fridayRange.value.start)} – ${formatShortDate(fridayRange.value.end)}`;
+          if (cycleKey === nextFridayRange.value.start) return `${formatShortDate(nextFridayRange.value.start)} – ${formatShortDate(nextFridayRange.value.end)}`;
           return formatShortDate(cycleKey);
         };
 
