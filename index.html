@@ -206,6 +206,57 @@
 <body class="bg-[#F7F1DE]/40 text-espresso-900 font-sans antialiased min-h-screen selection:bg-sage-200 selection:text-espresso-900 flex flex-col">
   <div id="app" v-cloak class="min-h-screen flex flex-col">
 
+    <!-- DESKTOP MOBILE-PREVIEW STUDIO (Review Phone Layout directly on Computer) -->
+    <div v-if="!isMobilePreviewFrame && devicePreviewMode === 'mobile'"
+         class="hidden md:flex flex-col items-center min-h-screen bg-[#EFE7D6] px-4 py-3.5 gap-3">
+      <!-- Studio Top Control Bar -->
+      <div class="w-full max-w-2xl bg-white/95 backdrop-blur-md rounded-2xl border border-cream-300 shadow-card px-4 py-2 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="font-serif text-base font-bold text-espresso-900">Elfoody</span>
+          <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-sage-100 text-sage-800 border border-sage-200 whitespace-nowrap">
+            📱 Tampilan Ponsel (390×780)
+          </span>
+        </div>
+        <div class="flex items-center gap-2 flex-shrink-0">
+          <button type="button"
+                  @click="refreshMobilePreviewFrame()"
+                  title="Muat ulang pratinjau ponsel"
+                  class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-cream-100 hover:bg-cream-200 text-espresso-800 border border-cream-300 transition cursor-pointer">
+            <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i>
+            <span>Muat Ulang</span>
+          </button>
+          <div class="inline-flex items-center p-1 rounded-xl bg-cream-100 border border-cream-300 shadow-2xs">
+            <button type="button"
+                    @click="setDevicePreviewMode('desktop')"
+                    class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold text-taupe-600 hover:text-espresso-900 transition cursor-pointer">
+              <i data-lucide="monitor" class="w-3.5 h-3.5"></i>
+              <span>Mode Komputer</span>
+            </button>
+            <button type="button"
+                    @click="setDevicePreviewMode('mobile')"
+                    class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold bg-espresso-900 text-white shadow-xs cursor-pointer">
+              <i data-lucide="smartphone" class="w-3.5 h-3.5"></i>
+              <span>Mode Ponsel</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Simulated Phone Bezel (True 390px viewport so mobile bottom nav & breakpoints render authentically) -->
+      <div class="w-[390px] h-[min(780px,calc(100vh-92px))] rounded-[40px] border-[10px] border-espresso-900 bg-[#FAF7F2] shadow-hover overflow-hidden flex flex-col relative ring-4 ring-white/60">
+        <div class="h-5 bg-espresso-900 flex items-center justify-center flex-shrink-0">
+          <div class="w-20 h-1.5 rounded-full bg-espresso-700/80"></div>
+        </div>
+        <iframe :key="mobilePreviewKey"
+                :src="mobilePreviewFrameUrl"
+                title="Pratinjau Tampilan Ponsel Elfoody"
+                class="w-full flex-1 border-0 bg-[#FAF7F2]"></iframe>
+      </div>
+    </div>
+
+    <!-- MAIN APP SHELL (Shown normally on Phone/Desktop, hidden while Desktop Mobile-Preview Studio is open) -->
+    <div v-show="isMobilePreviewFrame || devicePreviewMode !== 'mobile'" class="min-h-screen flex flex-col">
+
     <!-- TOP NOTIFICATION TOAST (Optimized for iPhone notch) -->
     <div v-if="toast.show" 
          class="fixed top-3 left-4 right-4 sm:left-auto sm:right-5 z-50 flex items-center justify-between sm:justify-start gap-3 px-4 py-3 sm:px-5 sm:py-3.5 rounded-2xl shadow-hover transition-all transform duration-300 border ios-safe-top"
@@ -259,6 +310,28 @@
 
           <!-- Header Right Quick Actions (Touch friendly min 44px) -->
           <div class="flex items-center gap-2 sm:gap-2.5 flex-shrink-0">
+            <!-- 2-Mode Display Switcher on Computer (Desktop vs Phone Preview) -->
+            <div v-if="!isMobilePreviewFrame"
+                 class="hidden md:inline-flex items-center p-0.5 sm:p-1 rounded-xl bg-cream-100 border border-cream-300 shadow-2xs flex-shrink-0"
+                 title="Pilih mode tampilan Komputer atau Ponsel">
+              <button type="button"
+                      @click="setDevicePreviewMode('desktop')"
+                      title="Mode Tampilan Komputer"
+                      class="flex items-center gap-1 px-2 lg:px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition cursor-pointer whitespace-nowrap"
+                      :class="devicePreviewMode === 'desktop' ? 'bg-white text-espresso-900 shadow-xs border border-cream-200' : 'text-taupe-600 hover:text-espresso-900'">
+                <i data-lucide="monitor" class="w-3.5 h-3.5 flex-shrink-0"></i>
+                <span class="hidden lg:inline">Komputer</span>
+              </button>
+              <button type="button"
+                      @click="setDevicePreviewMode('mobile')"
+                      title="Mode Tampilan Ponsel"
+                      class="flex items-center gap-1 px-2 lg:px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition cursor-pointer whitespace-nowrap"
+                      :class="devicePreviewMode === 'mobile' ? 'bg-espresso-900 text-white shadow-xs' : 'text-taupe-600 hover:text-espresso-900'">
+                <i data-lucide="smartphone" class="w-3.5 h-3.5 flex-shrink-0"></i>
+                <span class="hidden lg:inline">Ponsel</span>
+              </button>
+            </div>
+
             <!-- Account Switcher & PIN Settings (Sync runs automatically in background) -->
             <button v-if="authReady && authUser && householdId"
                     type="button"
@@ -5719,8 +5792,9 @@
               </div>
             </div>
           </div>
+        </div>
 
-          <div class="pt-4 border-t border-cream-100 flex items-center justify-end gap-3">
+        <div class="pt-4 border-t border-cream-100 flex items-center justify-end gap-3">
           <button type="button" @click="modalNutritionTarget.show = false"
                   class="px-4 py-2.5 rounded-xl text-xs font-semibold text-taupe-600 hover:bg-cream-100 min-h-[44px] cursor-pointer">
             Batal
@@ -7037,6 +7111,7 @@
       </div>
     </footer>
 
+    </div>
   </div>
 
   <!-- APPLICATION VUE LOGIC -->
@@ -7046,7 +7121,28 @@
     createApp({
       setup() {
         // --- 1. STATE & CORE PROPERTIES ---
-        const activeTab = ref('papan'); // papan | isi | nutrisi | paket | stok | belanja
+        const readPreviewParams = () => {
+          const searchStr = String(window?.location?.search || '');
+          if (typeof URLSearchParams === 'function') {
+            const sp = new URLSearchParams(searchStr);
+            return { preview: sp.get('preview') || '', tab: sp.get('tab') || '' };
+          }
+          const pm = /(?:[?&])preview=([^&]+)/.exec(searchStr);
+          const tm = /(?:[?&])tab=([^&]+)/.exec(searchStr);
+          return {
+            preview: pm ? decodeURIComponent(pm[1]) : '',
+            tab: tm ? decodeURIComponent(tm[1]) : ''
+          };
+        };
+        const initPreviewParams = readPreviewParams();
+        const isMobilePreviewFrame = initPreviewParams.preview === 'mobile';
+        const validTabIds = ['papan', 'isi', 'nutrisi', 'paket', 'stok', 'belanja'];
+        const initialTab = validTabIds.includes(initPreviewParams.tab) ? initPreviewParams.tab : 'papan';
+
+        const activeTab = ref(initialTab); // papan | isi | nutrisi | paket | stok | belanja
+        const devicePreviewMode = ref('desktop'); // 'desktop' | 'mobile' (for Computer review)
+        const mobilePreviewFrameUrl = ref('');
+        const mobilePreviewKey = ref(0);
         const boardView = ref('today'); // today | week
         const weekOffset = ref(0); // 0 = current week, 1 = next week, etc.
         const weekCarousel = ref(null);
@@ -12225,10 +12321,52 @@
         // --- 3. HELPER FUNCTIONS ---
         const setTab = (tabId) => {
           activeTab.value = tabId;
-          window.scrollTo(0, 0);
+          if (typeof window?.scrollTo === 'function') window.scrollTo(0, 0);
           nextTick(() => {
             if (window.lucide) lucide.createIcons();
           });
+        };
+
+        const buildMobilePreviewUrl = () => {
+          const href = String(window?.location?.href || 'index.html');
+          if (typeof URL === 'function') {
+            try {
+              const u = new URL(href);
+              u.searchParams.set('preview', 'mobile');
+              if (activeTab.value) u.searchParams.set('tab', activeTab.value);
+              return u.toString();
+            } catch (e) {}
+          }
+          const base = href.split('#')[0].split('?')[0] || 'index.html';
+          const tabPart = activeTab.value ? `&tab=${encodeURIComponent(activeTab.value)}` : '';
+          return `${base}?preview=mobile${tabPart}`;
+        };
+
+        const setDevicePreviewMode = (mode) => {
+          const target = mode === 'mobile' ? 'mobile' : 'desktop';
+          if (target === 'mobile') {
+            mobilePreviewFrameUrl.value = buildMobilePreviewUrl();
+            mobilePreviewKey.value += 1;
+            devicePreviewMode.value = 'mobile';
+          } else {
+            devicePreviewMode.value = 'desktop';
+            loadData();
+            loadDayIntoDraft(selectedDate.value);
+            if (authUser.value && householdId.value && navigator.onLine) {
+              if (dirtyDomains.size > 0) {
+                flushDirtyDomains();
+              } else {
+                pullSyncFromSupabase(true);
+              }
+            }
+          }
+          nextTick(() => { if (window.lucide) lucide.createIcons(); });
+        };
+
+        const refreshMobilePreviewFrame = () => {
+          mobilePreviewFrameUrl.value = buildMobilePreviewUrl();
+          mobilePreviewKey.value += 1;
+          nextTick(() => { if (window.lucide) lucide.createIcons(); });
         };
 
         const formatTanggalIndo = (dateStr, includeDayName = false) => {
@@ -16695,6 +16833,7 @@
         // --- 11. LIFECYCLE & WATCHERS ---
         let autoSyncInterval = null;
         const isBackgroundPullPaused = () => {
+          if (!isMobilePreviewFrame && devicePreviewMode.value === 'mobile') return true;
           if (showRescueModal.value) return true;
           const editModals = [
             modalStock, modalPantryStock, modalCookMenuDeduction, modalAdjustPantryStock, modalUsePantry,
@@ -16761,6 +16900,13 @@
           window.addEventListener('offline', () => {
             syncStatus.value = 'offline';
           });
+          if (!isMobilePreviewFrame && typeof window.addEventListener === 'function') {
+            window.addEventListener('resize', () => {
+              if (devicePreviewMode.value === 'mobile' && typeof window.innerWidth === 'number' && window.innerWidth > 0 && window.innerWidth < 768) {
+                setDevicePreviewMode('desktop');
+              }
+            });
+          }
           if (typeof setInterval === 'function') {
             if (autoSyncInterval) clearInterval(autoSyncInterval);
             autoSyncInterval = setInterval(() => {
@@ -17282,6 +17428,13 @@
           confirmUseCloudOnly,
           pullSyncFromServer,
           activeTab,
+          isMobilePreviewFrame,
+          devicePreviewMode,
+          mobilePreviewFrameUrl,
+          mobilePreviewKey,
+          setDevicePreviewMode,
+          refreshMobilePreviewFrame,
+          isBackgroundPullPaused,
           boardView,
           weekOffset,
           weekCarousel,
