@@ -7326,8 +7326,8 @@
         const navTabs = computed(() => [
           { id: 'papan', label: 'Papan', shortLabel: 'Papan', icon: 'layout-dashboard', badge: '' },
           { id: 'paket', label: 'Rencana', shortLabel: 'Rencana', icon: 'layers', badge: '' },
-          { id: 'belanja', label: 'Belanja', shortLabel: 'Belanja', icon: 'shopping-cart', badge: 'Auto' },
           { id: 'isi', label: 'Jadwal', shortLabel: 'Jadwal', icon: 'calendar', badge: '' },
+          { id: 'belanja', label: 'Belanja', shortLabel: 'Belanja', icon: 'shopping-cart', badge: 'Auto' },
           { id: 'stok', label: 'Stok', shortLabel: 'Stok', icon: 'package', badge: totalAvailableStockCount.value > 0 ? String(totalAvailableStockCount.value) : (pantryItemCount.value > 0 ? String(pantryItemCount.value) : '') },
           { id: 'nutrisi', label: 'Resep', shortLabel: 'Resep', icon: 'book-open', badge: '' },
         ]);
