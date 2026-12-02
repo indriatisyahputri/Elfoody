@@ -26,6 +26,9 @@
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   
+  <!-- Supabase JS SDK v2 CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
   <!-- Vue 3 CDN -->
   <script src="https://cdn.jsdelivr.net/npm/vue@3/dist/vue.global.prod.js"></script>
 
@@ -238,7 +241,7 @@
           </div>
 
           <!-- Navigation Tabs (Desktop Only) -->
-          <nav class="hidden md:flex items-center p-1 rounded-2xl bg-cream-100/90 border border-cream-300 shadow-inner flex-shrink-0">
+          <nav v-if="authUser && householdId" class="hidden md:flex items-center p-1 rounded-2xl bg-cream-100/90 border border-cream-300 shadow-inner flex-shrink-0">
             <button v-for="tab in navTabs" :key="tab.id"
                     @click="setTab(tab.id)"
                     class="flex items-center gap-1.5 px-2.5 xl:px-3.5 py-2 rounded-xl text-xs font-semibold transition-all duration-200 whitespace-nowrap cursor-pointer"
@@ -256,14 +259,16 @@
 
           <!-- Header Right Quick Actions (Touch friendly min 44px) -->
           <div class="flex items-center gap-2 sm:gap-2.5 flex-shrink-0">
-            <!-- Backup & Sync Modal Trigger -->
-            <button type="button"
+            <!-- Supabase Account & Sync Trigger -->
+            <button v-if="authReady"
+                    type="button"
                     @click="openSyncModal"
-                    title="Cadangkan & Pindah Data Antar Perangkat"
+                    :title="syncStatusLabel"
                     class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl text-xs font-bold transition border cursor-pointer active:scale-95 bg-cream-100 hover:bg-cream-200 text-espresso-800 border-cream-300 shadow-xs">
-              <span class="text-sm">📦</span>
-              <span class="hidden sm:inline">Pindah / Backup</span>
-              <span class="sm:hidden text-[11px]">Backup</span>
+              <span class="w-2 h-2 rounded-full flex-shrink-0"
+                    :class="syncStatus === 'synced' ? 'bg-emerald-500' : (syncStatus === 'syncing' ? 'bg-amber-500 animate-pulse' : (syncStatus === 'error' ? 'bg-red-500' : 'bg-slate-400'))"></span>
+              <span class="hidden sm:inline">{{ authUser ? syncStatusShortLabel : 'Login' }}</span>
+              <span class="sm:hidden text-[11px]">{{ authUser ? 'Sync' : 'Login' }}</span>
             </button>
 
             <!-- Current Date Badge (Desktop) -->
@@ -277,8 +282,184 @@
       </div>
     </header>
 
+    <!-- AUTH & HOUSEHOLD GATE (Checking Session / Login / Household Link) -->
+    <section v-if="!authReady || !authUser || !householdId" class="flex-grow flex items-center justify-center px-4 py-10">
+      <!-- Loading -->
+      <div v-if="!authReady" class="bg-white rounded-3xl border border-cream-200 shadow-card p-8 max-w-md w-full text-center space-y-3">
+        <div class="w-12 h-12 rounded-2xl bg-cream-100 border border-cream-200 mx-auto flex items-center justify-center text-2xl animate-pulse">🍲</div>
+        <h2 class="font-serif text-lg font-bold text-espresso-900">Menghubungkan Dapur Elfoody...</h2>
+        <p class="text-xs text-taupe-500">Memeriksa sesi login & koneksi Supabase Cloud</p>
+      </div>
+
+      <!-- Login / Activation Form -->
+      <div v-else-if="!authUser" class="bg-white rounded-3xl border border-cream-200 shadow-hover p-6 sm:p-8 max-w-md w-full space-y-5">
+        <div class="text-center space-y-2">
+          <div class="w-14 h-14 rounded-2xl overflow-hidden shadow-card border border-cream-300 mx-auto bg-cream-100">
+            <img src="apple-touch-icon.png?v=4" alt="Elfoody" class="w-full h-full object-cover">
+          </div>
+          <h1 class="font-serif text-2xl font-bold text-espresso-900">{{ authMode === 'signup' ? 'Aktivasi Akun Keluarga' : 'Masuk ke Elfoody' }}</h1>
+          <p class="text-xs text-taupe-600 leading-relaxed">
+            Login <strong>cukup 1x per HP/komputer</strong> menggunakan akun email keluarga (istri / suami). Sesi tersimpan otomatis &amp; sinkron real-time via Supabase.
+          </p>
+        </div>
+
+        <!-- Mode Switch Tabs -->
+        <div class="grid grid-cols-2 gap-1 p-1 rounded-2xl bg-cream-100 border border-cream-200">
+          <button id="elfoody-tab-login"
+                  type="button"
+                  @click="switchAuthMode('login')"
+                  :class="authMode === 'login' ? 'bg-white text-espresso-900 shadow-sm' : 'text-taupe-600 hover:text-espresso-800'"
+                  class="py-2 px-3 rounded-xl text-xs font-bold transition cursor-pointer">
+            Masuk
+          </button>
+          <button id="elfoody-tab-signup"
+                  type="button"
+                  @click="switchAuthMode('signup')"
+                  :class="authMode === 'signup' ? 'bg-white text-espresso-900 shadow-sm' : 'text-taupe-600 hover:text-espresso-800'"
+                  class="py-2 px-3 rounded-xl text-xs font-bold transition cursor-pointer">
+            Aktivasi Akun Baru
+          </button>
+        </div>
+
+        <div v-if="rescueSummary.hasLocalData" class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-950 space-y-1">
+          <div class="font-bold flex items-center gap-1.5"><span>📱</span><span>Data Lokal HP/Browser Terdeteksi</span></div>
+          <p class="text-[11px] leading-relaxed">
+            Tersimpan {{ rescueSummary.local.pantryStocks }} stok dapur, {{ rescueSummary.local.manualStocks }} sisa kulkas, dan {{ rescueSummary.local.weeklyMenuPool }} menu pekan. Setelah login, Anda bisa langsung menggabungkannya ke Supabase tanpa kehilangan data.
+          </p>
+        </div>
+
+        <div v-if="authMode === 'signup'" class="p-3 rounded-2xl bg-cream-50 border border-cream-200 text-[11px] text-espresso-800 leading-relaxed">
+          Khusus email keluarga yang sudah didaftarkan. Buat password sendiri (min. 6 karakter), lalu klik tautan aktivasi yang dikirim ke inbox email Anda.
+        </div>
+
+        <form @submit.prevent="authMode === 'signup' ? signupWithEmail() : loginWithPassword()" class="space-y-3.5">
+          <div class="space-y-1">
+            <label for="elfoody-login-email" class="block text-xs font-bold text-espresso-800">Email Keluarga</label>
+            <input id="elfoody-login-email"
+                   v-model="loginEmail"
+                   type="email"
+                   autocomplete="username email"
+                   required
+                   placeholder="contoh: nama@email.com"
+                   class="w-full px-3.5 py-2.5 rounded-xl border border-cream-300 bg-cream-50/40 text-sm text-espresso-900 focus:outline-none focus:border-caramel-500">
+          </div>
+
+          <div class="space-y-1">
+            <label for="elfoody-login-password" class="block text-xs font-bold text-espresso-800">
+              {{ authMode === 'signup' ? 'Buat Password Baru (min. 6 karakter)' : 'Password' }}
+            </label>
+            <div class="relative">
+              <input id="elfoody-login-password"
+                     v-model="loginPassword"
+                     :type="loginShowPassword ? 'text' : 'password'"
+                     :autocomplete="authMode === 'signup' ? 'new-password' : 'current-password'"
+                     :minlength="authMode === 'signup' ? 6 : null"
+                     required
+                     :placeholder="authMode === 'signup' ? 'Minimal 6 karakter' : 'Masukkan password akun keluarga'"
+                     class="w-full px-3.5 py-2.5 pr-16 rounded-xl border border-cream-300 bg-cream-50/40 text-sm text-espresso-900 focus:outline-none focus:border-caramel-500">
+              <button id="elfoody-toggle-password"
+                      type="button"
+                      @click="loginShowPassword = !loginShowPassword"
+                      class="absolute right-2.5 top-1/2 -translate-y-1/2 px-2 py-1 text-[11px] font-bold text-taupe-600 hover:text-espresso-900 cursor-pointer">
+                {{ loginShowPassword ? 'Tutup' : 'Lihat' }}
+              </button>
+            </div>
+          </div>
+
+          <div v-if="authMode === 'signup'" class="space-y-1">
+            <label for="elfoody-signup-confirm-password" class="block text-xs font-bold text-espresso-800">Konfirmasi Password</label>
+            <input id="elfoody-signup-confirm-password"
+                   v-model="signupConfirmPassword"
+                   :type="loginShowPassword ? 'text' : 'password'"
+                   autocomplete="new-password"
+                   minlength="6"
+                   required
+                   placeholder="Ketik ulang password yang sama"
+                   class="w-full px-3.5 py-2.5 rounded-xl border border-cream-300 bg-cream-50/40 text-sm text-espresso-900 focus:outline-none focus:border-caramel-500">
+          </div>
+
+          <div v-if="loginError" class="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800 font-medium space-y-2">
+            <p>{{ loginError }}</p>
+            <button v-if="loginNeedsConfirmation && signupPendingEmail"
+                    type="button"
+                    :disabled="resendLoading"
+                    @click="resendSignupEmail"
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-red-100 text-red-900 border border-red-300 text-[11px] font-bold transition cursor-pointer disabled:opacity-60">
+              {{ resendLoading ? 'Mengirim ulang...' : 'Kirim Ulang Link Verifikasi' }}
+            </button>
+          </div>
+
+          <div v-if="signupSuccessMessage" class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-950 space-y-2.5">
+            <div class="font-bold flex items-center gap-1.5"><span>✉️</span><span>Cek Email Anda untuk Aktivasi</span></div>
+            <p class="text-[11px] leading-relaxed">{{ signupSuccessMessage }}</p>
+            <div class="flex flex-wrap gap-2 pt-0.5">
+              <button id="elfoody-resend-activation"
+                      type="button"
+                      :disabled="resendLoading"
+                      @click="resendSignupEmail"
+                      class="px-3 py-1.5 rounded-xl bg-white hover:bg-emerald-100 text-emerald-900 border border-emerald-300 text-[11px] font-bold transition cursor-pointer disabled:opacity-60">
+                {{ resendLoading ? 'Mengirim Ulang...' : 'Kirim Ulang Link Verifikasi' }}
+              </button>
+              <button id="elfoody-goto-login"
+                      type="button"
+                      @click="switchAuthMode('login')"
+                      class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition cursor-pointer">
+                Kembali ke Tab Masuk
+              </button>
+            </div>
+          </div>
+
+          <button id="elfoody-auth-submit"
+                  type="submit"
+                  :disabled="loginLoading"
+                  class="w-full py-3 rounded-2xl bg-caramel-600 hover:bg-caramel-700 disabled:opacity-60 text-white font-bold text-sm shadow-card transition cursor-pointer">
+            {{ authMode === 'signup' ? (loginLoading ? 'Mengirim Link Aktivasi...' : 'Daftar & Kirim Link Aktivasi') : (loginLoading ? 'Sedang Masuk...' : 'Masuk & Buka Dapur') }}
+          </button>
+        </form>
+
+        <div class="pt-2 border-t border-cream-200 text-[11px] text-taupe-500 text-center space-y-2">
+          <p v-if="authMode === 'login'">Belum pernah aktivasi akun? Pilih tab <strong>Aktivasi Akun Baru</strong> di atas.</p>
+          <p v-else>Sudah verifikasi link di email? Klik tab <strong>Masuk</strong> untuk login.</p>
+          <p>Mendukung simpan sandi otomatis / Face ID bawaan browser &amp; HP.</p>
+          <button v-if="rescueSummary.hasLocalData"
+                  type="button"
+                  @click="exportDataBackup"
+                  class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-cream-100 hover:bg-cream-200 text-espresso-800 font-semibold border border-cream-300 transition cursor-pointer">
+            <span>⬇️ Unduh Backup Lokal (.json)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Authenticated but not linked to household_members -->
+      <div v-else class="bg-white rounded-3xl border border-cream-200 shadow-hover p-6 sm:p-8 max-w-lg w-full space-y-4">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-amber-100 border border-amber-200 flex items-center justify-center text-xl">🔐</div>
+          <div>
+            <h2 class="font-serif text-lg font-bold text-espresso-900">Akun Belum Terhubung ke Dapur Keluarga</h2>
+            <p class="text-xs text-taupe-500">Login berhasil sebagai <strong>{{ authUser.email }}</strong></p>
+          </div>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-cream-50 border border-cream-200 text-xs text-espresso-800 space-y-2">
+          <p class="leading-relaxed">{{ householdError || 'Pastikan Anda masuk menggunakan email keluarga yang terdaftar (istri / suami) dan tautan verifikasi di email sudah diklik, lalu tekan Cek Ulang Akses.' }}</p>
+          <div class="font-mono text-[11px] p-2 rounded-xl bg-white border border-cream-300 break-all">
+            User ID: {{ authUser.id }}
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-2 justify-end">
+          <button type="button" @click="retryResolveHousehold"
+                  class="px-4 py-2.5 rounded-xl bg-caramel-600 hover:bg-caramel-700 text-white text-xs font-bold transition cursor-pointer">
+            Cek Ulang Akses
+          </button>
+          <button type="button" @click="signOutSupabase"
+                  class="px-4 py-2.5 rounded-xl bg-cream-100 hover:bg-cream-200 text-espresso-800 border border-cream-300 text-xs font-bold transition cursor-pointer">
+            Keluar Akun
+          </button>
+        </div>
+      </div>
+    </section>
+
     <!-- MAIN BODY CONTENT (with generous bottom padding so iOS bottom nav bar never overlaps) -->
-    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8 pb-36 md:pb-16 ios-scroll">
+    <main v-if="authReady && authUser && householdId" class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8 pb-36 md:pb-16 ios-scroll">
 
       <!-- ======================================================== -->
       <!-- TAB 1: PAPAN MENU (HALAMAN UTAMA)                        -->
@@ -1852,9 +2033,9 @@
               <span>+ Buat Paket Menu Baru</span>
             </button>
             <button @click="pullSyncFromServer(false)" 
-                    class="px-5 py-3 rounded-2xl text-xs sm:text-sm font-semibold bg-sage-50 hover:bg-sage-100 text-sage-800 border border-sage-300 transition inline-flex items-center gap-2">
+                    class="px-5 py-3 rounded-2xl text-xs sm:text-sm font-semibold bg-sage-50 hover:bg-sage-100 text-sage-800 border border-sage-300 transition inline-flex items-center gap-2 cursor-pointer">
               <i data-lucide="refresh-cw" class="w-4 h-4 text-sage-600"></i>
-              <span>Tarik Sinkron Cloud ☁️</span>
+              <span>Muat Ulang dari Supabase ☁️</span>
             </button>
           </div>
         </div>
@@ -6300,7 +6481,7 @@
     </div>
 
     <!-- ======================================================== -->
-    <!-- MODAL 16: SINKRONISASI & CADANGKAN / PINDAH DATA (BACKUP)-->
+    <!-- MODAL 16: AKUN KELUARGA, SUPABASE SYNC & BACKUP DARURAT  -->
     <!-- ======================================================== -->
     <div v-if="showSyncModal" 
          class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-fade-in no-print"
@@ -6310,12 +6491,12 @@
         <!-- Header Modal -->
         <div class="p-4 sm:p-5 border-b border-cream-200 flex items-center justify-between bg-cream-50/60">
           <div class="flex items-center gap-2.5">
-            <div class="w-10 h-10 rounded-2xl bg-amber-100 border border-amber-200 flex items-center justify-center text-lg flex-shrink-0 shadow-xs">
-              📦
+            <div class="w-10 h-10 rounded-2xl bg-emerald-100 border border-emerald-200 flex items-center justify-center text-lg flex-shrink-0 shadow-xs">
+              ☁️
             </div>
             <div>
-              <h3 class="font-serif font-bold text-base sm:text-lg text-espresso-900 leading-tight">Cadangkan & Pindah Data</h3>
-              <p class="text-[11px] sm:text-xs text-taupe-500">Pindahkan data menu & stok antar HP dan Komputer dengan aman</p>
+              <h3 class="font-serif font-bold text-base sm:text-lg text-espresso-900 leading-tight">Akun & Supabase Cloud Sync</h3>
+              <p class="text-[11px] sm:text-xs text-taupe-500">Database PostgreSQL Relasional & Sinkronisasi Real-Time Keluarga</p>
             </div>
           </div>
           <button type="button" @click="showSyncModal = false" 
@@ -6327,136 +6508,117 @@
         <!-- Body Modal (Scrollable) -->
         <div class="p-4 sm:p-5 overflow-y-auto space-y-4 ios-scroll text-espresso-900">
           
-          <!-- Status Ringkasan Data Lokal -->
-          <div class="p-3.5 rounded-2xl bg-cream-50 border border-cream-200 text-xs space-y-1.5">
-            <div class="flex items-center justify-between font-bold text-espresso-900">
-              <span class="flex items-center gap-1.5">
-                <span class="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span>
-                Data Tersimpan di Perangkat Ini
+          <!-- Section: STATUS SUPABASE CLOUD & AKUN -->
+          <div class="p-4 rounded-2xl border border-sage-300 bg-sage-50/50 shadow-xs space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-espresso-900 flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full"
+                      :class="syncStatus === 'synced' ? 'bg-emerald-500' : (syncStatus === 'syncing' ? 'bg-amber-500 animate-pulse' : (syncStatus === 'error' ? 'bg-red-500' : 'bg-slate-400'))"></span>
+                <span>{{ syncStatusLabel }}</span>
               </span>
-              <span class="text-[10px] text-taupe-500 font-medium">Lokal</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold"
+                    :class="realtimeConnected ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' : 'bg-cream-200 text-espresso-700'">
+                {{ realtimeConnected ? '● Realtime Aktif' : 'Mode Cache' }}
+              </span>
             </div>
-            <div class="flex flex-wrap gap-x-4 gap-y-1 text-taupe-600 text-[11px] pt-1">
-              <span>🥕 Stok Dapur: <strong>{{ Object.keys(pantryStocks || {}).length }} bahan</strong></span>
-              <span>🍱 Menu Pekan Ini: <strong>{{ (weeklyMenuPool || []).length }} paket</strong></span>
-              <span>🍲 Resep: <strong>{{ (foodItems || []).length }} menu</strong></span>
+
+            <div v-if="authUser" class="text-xs space-y-1 text-espresso-800 bg-white/80 p-3 rounded-xl border border-cream-200">
+              <div><strong>Email:</strong> {{ authUser.email }}</div>
+              <div><strong>Dapur:</strong> {{ householdName }} <span class="text-[10px] text-taupe-500">({{ householdRole }})</span></div>
+              <div v-if="lastSyncedAt" class="text-[11px] text-taupe-500">Sinkron terakhir: {{ lastSyncedAt }}</div>
             </div>
-            <div v-if="cloudError" class="mt-2 p-2 rounded-xl bg-amber-50/90 border border-amber-200 text-[11px] text-amber-900 flex items-start gap-1.5">
-              <span class="text-xs">⚠️</span>
-              <p class="leading-relaxed">Koneksi cloud otomatis eksternal sedang sibuk. Gunakan tombol unduh/impor di bawah untuk memindahkan data antar HP & Komputer dengan 100% aman.</p>
+
+            <div class="flex flex-wrap gap-x-4 gap-y-1 text-taupe-600 text-[11px]">
+              <span>🥕 Stok Dapur: <strong>{{ Object.keys(pantryStocks || {}).length }}</strong></span>
+              <span>🍱 Menu Pekan: <strong>{{ (weeklyMenuPool || []).length }}</strong></span>
+              <span>🍲 Resep: <strong>{{ (foodItems || []).length }}</strong></span>
+              <span>📦 Paket: <strong>{{ (packages || []).length }}</strong></span>
+            </div>
+
+            <div v-if="syncErrorMessage" class="p-2.5 rounded-xl bg-red-50 border border-red-200 text-[11px] text-red-800">
+              ⚠️ {{ syncErrorMessage }} (Perubahan otomatis dicadangkan di perangkat & akan dikirim ulang saat online.)
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+              <button type="button" @click="pullSyncFromServer(false)"
+                      class="px-3 py-2.5 rounded-xl bg-caramel-600 hover:bg-caramel-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer">
+                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                <span>Sinkronkan Sekarang</span>
+              </button>
+              <button type="button" @click="openRescueModalFromSettings"
+                      class="px-3 py-2.5 rounded-xl bg-white hover:bg-cream-100 border border-cream-300 text-espresso-800 text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer">
+                <span>📱 Gabung Data HP ke Cloud</span>
+              </button>
+            </div>
+
+            <div v-if="authUser" class="pt-1 flex justify-end">
+              <button type="button" @click="signOutSupabase"
+                      class="text-xs font-bold text-red-700 hover:text-red-900 px-2 py-1 rounded-lg hover:bg-red-50 transition cursor-pointer">
+                Keluar dari Akun Ini
+              </button>
             </div>
           </div>
 
-          <!-- Section: DATABASE RESMI PRIBADI (GOOGLE FIREBASE) -->
-          <div class="p-4 rounded-2xl border-2 border-amber-300 bg-amber-50/60 shadow-xs space-y-2.5">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-bold text-amber-950 flex items-center gap-1.5">
-                <span class="text-sm">🔥</span>
-                <span>Database Awan Permanen (Google Firebase)</span>
-              </span>
-              <span v-if="firebaseUrl" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
-                ● Aktif & Terhubung
-              </span>
-              <span v-else class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-200 text-amber-900">
-                Belum Terhubung
-              </span>
-            </div>
-            
-            <p class="text-xs text-taupe-700 leading-relaxed">
-              Hubungkan database Google Firebase gratis milik Anda agar seluruh menu & stok tersimpan selamanya di server Google, tidak pernah hilang, dan otomatis sinkron 24 jam antar HP & Komputer.
-            </p>
-
-            <div class="space-y-1.5 pt-1">
-              <div class="flex gap-2">
-                <input type="url" 
-                       v-model="firebaseUrlInput"
-                       placeholder="https://elfoody-xxxx-default-rtdb.firebaseio.com"
-                       class="flex-1 px-3 py-2 text-xs rounded-xl border border-cream-300 bg-white focus:outline-none focus:border-caramel-500 font-mono text-espresso-900">
-                <button type="button" 
-                        @click="saveFirebaseUrl"
-                        class="px-4 py-2 rounded-xl bg-caramel-600 hover:bg-caramel-700 active:scale-95 text-white font-bold text-xs transition cursor-pointer flex-shrink-0">
-                  Simpan
-                </button>
-              </div>
-              <p v-if="firebaseUrl" class="text-[11px] text-emerald-700 font-semibold">
-                ✓ Database aktif. Data otomatis tersinkron ke Google Firebase Anda.
-              </p>
-            </div>
-          </div>
-
-          <!-- Section 1: UNDUH DARI HP -->
+          <!-- Section 1: CADANGAN DARURAT (.JSON) -->
           <div class="p-4 rounded-2xl border border-cream-300 bg-white shadow-xs space-y-2.5">
             <div class="flex items-center justify-between">
               <span class="text-xs font-bold text-caramel-800 flex items-center gap-1.5">
-                <span>📱 1. Dari Ponsel (Ekspor Data)</span>
+                <span>💾 Cadangan Darurat (Ekspor JSON)</span>
               </span>
-              <span class="text-[10px] font-semibold text-taupe-400 uppercase tracking-wider">Langkah 1</span>
+              <span class="text-[10px] font-semibold text-taupe-400 uppercase tracking-wider">Opsional</span>
             </div>
             <p class="text-xs text-taupe-600 leading-relaxed">
-              Klik tombol di bawah di HP Anda untuk menyimpan seluruh stok dapur dan menu terpilih ke dalam 1 file cadangan.
+              Simpan arsip seluruh menu & stok ke file <code>.json</code> atau teks untuk cadangan darurat.
             </p>
             <div class="pt-1 flex flex-col gap-2">
               <button type="button" @click="exportDataBackup"
-                      class="w-full py-3 px-4 rounded-2xl bg-caramel-600 hover:bg-caramel-700 active:scale-98 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-sm transition cursor-pointer">
-                <i data-lucide="download" class="w-4 h-4"></i>
+                      class="w-full py-2.5 px-4 rounded-2xl bg-cream-100 hover:bg-cream-200 text-espresso-900 border border-cream-300 font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer">
+                <i data-lucide="download" class="w-4 h-4 text-caramel-600"></i>
                 <span>Unduh File Cadangan Data (.json)</span>
               </button>
               
               <button type="button" @click="copyDataToClipboard"
-                      class="w-full py-2.5 px-3 rounded-xl bg-cream-100 hover:bg-cream-200 active:scale-98 text-espresso-800 border border-cream-300 font-semibold text-xs flex items-center justify-center gap-2 transition cursor-pointer">
+                      class="w-full py-2 px-3 rounded-xl bg-white hover:bg-cream-100 text-espresso-700 border border-cream-200 font-semibold text-xs flex items-center justify-center gap-2 transition cursor-pointer">
                 <i data-lucide="copy" class="w-3.5 h-3.5 text-caramel-600"></i>
-                <span>Atau Salin Teks Data (Untuk WhatsApp)</span>
+                <span>Salin Teks JSON ke Clipboard</span>
               </button>
             </div>
           </div>
 
-          <!-- Section 2: MASUKKAN KE KOMPUTER -->
+          <!-- Section 2: IMPOR FILE CADANGAN DARURAT -->
           <div class="p-4 rounded-2xl border border-cream-300 bg-white shadow-xs space-y-2.5">
             <div class="flex items-center justify-between">
               <span class="text-xs font-bold text-espresso-900 flex items-center gap-1.5">
-                <span>💻 2. Di Komputer / Laptop (Impor Data)</span>
+                <span>📥 Pulihkan dari File Cadangan (.json)</span>
               </span>
-              <span class="text-[10px] font-semibold text-taupe-400 uppercase tracking-wider">Langkah 2</span>
+              <span class="text-[10px] font-semibold text-taupe-400 uppercase tracking-wider">Darurat</span>
             </div>
             <p class="text-xs text-taupe-600 leading-relaxed">
-              Kirim file atau teks dari HP ke Komputer (via WhatsApp Web atau Email). Lalu klik tombol di bawah untuk memasukkan data.
+              Impor file <code>.json</code> backup (termasuk backup dari HP lama) untuk menggabungkan atau memulihkan data ke Supabase.
             </p>
             <div class="pt-1 flex flex-col gap-2">
               <button type="button" @click="triggerImportBackup"
-                      class="w-full py-3 px-4 rounded-2xl bg-espresso-900 hover:bg-espresso-800 active:scale-98 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-sm transition cursor-pointer">
+                      class="w-full py-2.5 px-4 rounded-2xl bg-espresso-900 hover:bg-espresso-800 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition cursor-pointer">
                 <i data-lucide="upload" class="w-4 h-4 text-caramel-400"></i>
-                <span>Pilih & Masukkan File Cadangan</span>
+                <span>Pilih & Masukkan File Cadangan (.json)</span>
               </button>
               <input type="file" id="backup-file-input" @change="handleBackupFile" accept=".json,application/json" class="hidden">
 
               <!-- Toggle Paste Text -->
               <button type="button" @click="showPasteInput = !showPasteInput"
                       class="text-xs text-caramel-700 hover:text-caramel-800 font-bold flex items-center justify-center gap-1 py-1 cursor-pointer">
-                <span>{{ showPasteInput ? '▲ Tutup Kolom Tempel Teks' : '▼ Atau Tempel Teks dari WhatsApp' }}</span>
+                <span>{{ showPasteInput ? '▲ Tutup Kolom Tempel Teks' : '▼ Atau Tempel Teks Backup JSON' }}</span>
               </button>
               <div v-if="showPasteInput" class="p-3 rounded-2xl bg-cream-50 border border-cream-300 space-y-2 animate-fade-in">
                 <textarea v-model="pastedBackupText" rows="3" 
-                          placeholder="Tempel / Paste teks cadangan di sini..."
+                          placeholder="Tempel / Paste teks cadangan JSON di sini..."
                           class="w-full p-2.5 text-xs rounded-xl border border-cream-300 bg-white font-mono focus:outline-none focus:border-caramel-500"></textarea>
                 <button type="button" @click="applyPastedBackup"
                         class="w-full py-2.5 rounded-xl bg-caramel-600 hover:bg-caramel-700 text-white font-bold text-xs transition cursor-pointer">
-                  Terapkan Data dari Teks
+                  Terapkan & Sinkronkan ke Supabase
                 </button>
               </div>
             </div>
-          </div>
-
-          <!-- Section 3: COBA CLOUD SYNC -->
-          <div class="p-3.5 rounded-2xl bg-cream-50/70 border border-cream-200 flex items-center justify-between gap-3 text-xs">
-            <div>
-              <span class="font-bold text-espresso-900 block text-xs">Sinkronisasi Cloud Otomatis</span>
-              <span class="text-[11px] text-taupe-500">{{ syncStatus === 'synced' ? 'Tersambung ke server awan' : 'Sedang dalam mode penyimpanan lokal' }}</span>
-            </div>
-            <button type="button" @click="pullSyncFromServer(false)"
-                    class="flex-shrink-0 px-3 py-2 rounded-xl bg-white hover:bg-cream-100 border border-cream-300 text-espresso-800 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
-              <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-caramel-600"></i>
-              <span>Coba Cloud</span>
-            </button>
           </div>
 
         </div>
@@ -6472,8 +6634,81 @@
       </div>
     </div>
 
+    <!-- ======================================================== -->
+    <!-- MODAL 17: PENYELAMATAN & GABUNG DATA HP KE SUPABASE      -->
+    <!-- ======================================================== -->
+    <div v-if="showRescueModal"
+         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55 backdrop-blur-xs animate-fade-in no-print">
+      <div class="bg-white rounded-3xl max-w-lg w-full max-h-[92vh] overflow-hidden flex flex-col shadow-2xl border border-amber-300">
+        <div class="p-4 sm:p-5 border-b border-amber-200 bg-amber-50/80 flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <div class="w-10 h-10 rounded-2xl bg-amber-100 border border-amber-300 flex items-center justify-center text-lg">🛟</div>
+            <div>
+              <h3 class="font-serif font-bold text-base sm:text-lg text-espresso-900">Gabungkan Data HP ke Supabase</h3>
+              <p class="text-[11px] text-taupe-600">Cegah data terbaru di perangkat ini tertimpa data lama/kosong</p>
+            </div>
+          </div>
+          <button type="button" @click="showRescueModal = false"
+                  class="w-8 h-8 rounded-full bg-white hover:bg-cream-100 text-taupe-600 flex items-center justify-center transition cursor-pointer">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <div class="p-4 sm:p-5 overflow-y-auto space-y-4 text-xs text-espresso-900 ios-scroll">
+          <p class="leading-relaxed text-taupe-700">
+            Kami menemukan data di memori perangkat ini sebelum sinkronisasi Supabase aktif. Pilih <strong>Gabung & Unggah Data HP</strong> jika di HP/browser ini ada stok pantry, sisa kulkas, atau menu pekan terbaru yang ingin dinaikkan aman ke Supabase.
+          </p>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="p-3.5 rounded-2xl bg-amber-50/60 border border-amber-200 space-y-1.5">
+              <div class="font-bold text-espresso-900 flex items-center gap-1.5"><span>📱</span><span>Di Perangkat Ini</span></div>
+              <ul class="space-y-1 text-[11px] text-espresso-800">
+                <li>🥕 Stok Pantry: <strong>{{ rescueSummary.local.pantryStocks }}</strong></li>
+                <li>🧊 Sisa Kulkas: <strong>{{ rescueSummary.local.manualStocks }}</strong></li>
+                <li>🍱 Menu Pekan: <strong>{{ rescueSummary.local.weeklyMenuPool }}</strong></li>
+                <li>📅 Hari Jadwal: <strong>{{ rescueSummary.local.mealPlanDays }}</strong></li>
+                <li>🍲 Resep / Paket: <strong>{{ rescueSummary.local.foodItems }} / {{ rescueSummary.local.packages }}</strong></li>
+                <li>🛒 Centang Belanja: <strong>{{ rescueSummary.local.checkedItems }}</strong></li>
+              </ul>
+            </div>
+
+            <div class="p-3.5 rounded-2xl bg-sage-50/60 border border-sage-200 space-y-1.5">
+              <div class="font-bold text-espresso-900 flex items-center gap-1.5"><span>☁️</span><span>Di Supabase Server</span></div>
+              <ul class="space-y-1 text-[11px] text-espresso-800">
+                <li>🥕 Stok Pantry: <strong>{{ rescueSummary.remote.pantryStocks }}</strong></li>
+                <li>🧊 Sisa Kulkas: <strong>{{ rescueSummary.remote.manualStocks }}</strong></li>
+                <li>🍱 Menu Pekan: <strong>{{ rescueSummary.remote.weeklyMenuPool }}</strong></li>
+                <li>📅 Slot Jadwal: <strong>{{ rescueSummary.remote.mealPlanSlots }}</strong></li>
+                <li>🍲 Resep / Paket: <strong>{{ rescueSummary.remote.foodItems }} / {{ rescueSummary.remote.packages }}</strong></li>
+                <li>🥦 Master Bahan: <strong>{{ rescueSummary.remote.masterIngredients }}</strong></li>
+              </ul>
+            </div>
+          </div>
+
+          <div v-if="rescueStatusText" class="p-3 rounded-xl bg-cream-50 border border-cream-200 text-[11px] text-espresso-800 font-medium">
+            {{ rescueStatusText }}
+          </div>
+        </div>
+
+        <div class="p-4 border-t border-cream-200 bg-cream-50/50 flex flex-col sm:flex-row gap-2 justify-end">
+          <button type="button"
+                  :disabled="rescueBusy"
+                  @click="confirmUseCloudOnly"
+                  class="px-4 py-2.5 rounded-xl bg-white hover:bg-cream-100 border border-cream-300 text-espresso-800 text-xs font-bold transition cursor-pointer disabled:opacity-50">
+            ☁️ Pakai Data Supabase Saja
+          </button>
+          <button type="button"
+                  :disabled="rescueBusy"
+                  @click="confirmRescueMergeToSupabase"
+                  class="px-4 py-2.5 rounded-xl bg-caramel-600 hover:bg-caramel-700 text-white text-xs font-bold shadow-card transition cursor-pointer disabled:opacity-50">
+            {{ rescueBusy ? 'Menggabungkan...' : '🛟 Gabung & Unggah Data HP ke Supabase' }}
+          </button>
+        </div>
+      </div>
+    </div>
+
     <!-- iOS NATIVE-STYLE BOTTOM TAB BAR (Optimized for iPhone 11 & 11 Pro) -->
-    <nav class="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-xl border-t border-cream-200 ios-safe-bottom-nav shadow-ios-bottom">
+    <nav v-if="authReady && authUser && householdId" class="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-xl border-t border-cream-200 ios-safe-bottom-nav shadow-ios-bottom">
       <div class="grid grid-cols-6 items-center h-14 px-0.5 max-w-md mx-auto">
         <button v-for="tab in navTabs" :key="tab.id"
                 @click="setTab(tab.id)"
@@ -6505,7 +6740,7 @@
           <span>• Aplikasi Perencana Menu & Rincian Belanja Sehat</span>
         </div>
         <div>
-          <span>Dibuat dengan tema warm cream & taupe • Tersimpan otomatis lokal</span>
+          <span>Tema warm cream & taupe • Sinkron otomatis via Supabase PostgreSQL & Cache Lokal</span>
         </div>
       </div>
     </footer>
@@ -8112,27 +8347,13 @@
             const storedChecks = localStorage.getItem('seleraku_shopping_checked');
             checkedItems.value = storedChecks ? JSON.parse(storedChecks) : {};
 
-            // Migration flag: Kosongkan semua stok (manual sisa masakan & stok bahan dapur) agar user dapat mulai mengisi dari awal
-            const STOCK_RESET_FLAG = 'elfoody_stock_reset_v20261124_clean';
-            if (!localStorage.getItem(STOCK_RESET_FLAG)) {
-              manualStocks.value = {};
-              pantryStocks.value = {};
-              deletedManualStockIds.value = [];
-              deletedPantryIds.value = [];
-              localStorage.setItem('seleraku_manual_stocks', JSON.stringify({}));
-              localStorage.setItem('seleraku_pantry_stocks', JSON.stringify({}));
-              localStorage.setItem(STOCK_RESET_FLAG, 'true');
-              saveManualStocks();
-              savePantryStocks();
-            } else {
-              const storedStocks = localStorage.getItem('seleraku_manual_stocks');
-              manualStocks.value = storedStocks ? JSON.parse(storedStocks) : {};
+            const storedStocks = localStorage.getItem('seleraku_manual_stocks');
+            manualStocks.value = storedStocks ? JSON.parse(storedStocks) : {};
 
-              const storedPantry = localStorage.getItem('seleraku_pantry_stocks');
-              pantryStocks.value = storedPantry ? migratePantryStocksGroups(JSON.parse(storedPantry)) : {};
-              ensurePantryStaples();
-              localStorage.setItem('seleraku_pantry_stocks', JSON.stringify(pantryStocks.value));
-            }
+            const storedPantry = localStorage.getItem('seleraku_pantry_stocks');
+            pantryStocks.value = storedPantry ? migratePantryStocksGroups(JSON.parse(storedPantry)) : {};
+            ensurePantryStaples(true);
+            localStorage.setItem('seleraku_pantry_stocks', JSON.stringify(pantryStocks.value));
 
             const storedMaster = localStorage.getItem('seleraku_master_ingredients');
             if (storedMaster) {
@@ -8191,32 +8412,165 @@
           }
         };
 
-        const syncStatus = ref('local'); // 'local' | 'syncing' | 'synced'
+        // --- 2B. SUPABASE CLIENT, AUTH, REALTIME & RELATIONAL SYNC ---
+        const SUPABASE_URL = 'https://lkgleamepbydtniagcum.supabase.co';
+        const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_FK8Ml_W8AUawYvws-k-J9Q_QnVSfjw5';
+        const supabaseClient = (window.supabase && typeof window.supabase.createClient === 'function')
+          ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+              auth: {
+                persistSession: true,
+                autoRefreshToken: true,
+                detectSessionInUrl: true
+              }
+            })
+          : null;
+
+        const authReady = ref(false);
+        const authUser = ref(null);
+        const householdId = ref(null);
+        const householdName = ref('Keluarga Elfoody');
+        const householdRole = ref('member');
+        const householdError = ref('');
+
+        const authMode = ref('login'); // 'login' | 'signup'
+        const loginEmail = ref('');
+        const loginPassword = ref('');
+        const signupConfirmPassword = ref('');
+        const loginShowPassword = ref(false);
+        const loginLoading = ref(false);
+        const loginError = ref('');
+        const signupSuccessMessage = ref('');
+        const signupPendingEmail = ref('');
+        const resendLoading = ref(false);
+        const loginNeedsConfirmation = ref(false);
+
+        const syncStatus = ref('offline'); // 'synced' | 'syncing' | 'offline' | 'error'
+        const syncErrorMessage = ref('');
+        const realtimeConnected = ref(false);
+        const lastSyncedAt = ref(localStorage.getItem('seleraku_last_updated_label') || '');
         const showSyncModal = ref(false);
         const pastedBackupText = ref('');
         const showPasteInput = ref(false);
-        const cloudError = ref(null);
 
-        const storedFirebaseUrl = localStorage.getItem('seleraku_firebase_url') || '';
-        const firebaseUrl = ref(storedFirebaseUrl);
-        const firebaseUrlInput = ref(storedFirebaseUrl);
+        const showRescueModal = ref(false);
+        const rescueBusy = ref(false);
+        const rescueStatusText = ref('');
+        const rescueSummary = ref({
+          hasLocalData: false,
+          local: { pantryStocks: 0, manualStocks: 0, weeklyMenuPool: 0, mealPlanDays: 0, foodItems: 0, packages: 0, masterIngredients: 0, checkedItems: 0 },
+          remote: { pantryStocks: 0, manualStocks: 0, weeklyMenuPool: 0, mealPlanSlots: 0, foodItems: 0, packages: 0, masterIngredients: 0 }
+        });
 
-        const saveFirebaseUrl = () => {
-          let url = (firebaseUrlInput.value || '').trim();
-          if (url) {
-            url = url.replace(/\/+$/, '');
-            if (!url.startsWith('http://') && !url.startsWith('https://')) {
-              url = 'https://' + url;
+        let preCloudLocalSnapshot = null;
+        let syncTimer = null;
+        let realtimePullTimer = null;
+        let realtimeChannel = null;
+        let syncInFlight = false;
+        let localMutationGuardUntil = 0;
+        let lastLocalUpdate = localStorage.getItem('seleraku_last_updated') || '1970-01-01T00:00:00.000Z';
+
+        const PENDING_DOMAINS_KEY = 'seleraku_pending_sync_domains';
+        const loadPendingDomains = () => {
+          try {
+            const raw = JSON.parse(localStorage.getItem(PENDING_DOMAINS_KEY) || '[]');
+            return new Set(Array.isArray(raw) ? raw : []);
+          } catch (e) {
+            return new Set();
+          }
+        };
+        const dirtyDomains = loadPendingDomains();
+        const persistPendingDomains = () => {
+          try {
+            localStorage.setItem(PENDING_DOMAINS_KEY, JSON.stringify(Array.from(dirtyDomains)));
+          } catch (e) {}
+        };
+
+        const syncStatusLabel = computed(() => {
+          if (syncStatus.value === 'synced') return 'Tersinkron ke Supabase Cloud';
+          if (syncStatus.value === 'syncing') return 'Menyimpan perubahan ke Supabase...';
+          if (syncStatus.value === 'error') return syncErrorMessage.value || 'Gagal sinkronisasi ke Supabase';
+          return 'Mode offline (cache perangkat aktif)';
+        });
+
+        const syncStatusShortLabel = computed(() => {
+          if (syncStatus.value === 'synced') return 'Tersinkron';
+          if (syncStatus.value === 'syncing') return 'Menyimpan...';
+          if (syncStatus.value === 'error') return 'Sync Error';
+          return 'Offline';
+        });
+
+        const VALID_CATEGORIES = ['karbohidrat', 'protein', 'serat_sayur', 'serat_buah', 'tambahan', 'dessert'];
+        const isIsoDateStr = (val) => typeof val === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(val.trim());
+
+        const markSyncSuccessTimestamp = () => {
+          const nowIso = new Date().toISOString();
+          lastLocalUpdate = nowIso;
+          const label = new Date(nowIso).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+          lastSyncedAt.value = label;
+          localStorage.setItem('seleraku_last_updated', nowIso);
+          localStorage.setItem('seleraku_last_updated_label', label);
+        };
+
+        const writeLocalCacheAll = () => {
+          localStorage.setItem('seleraku_food_items', JSON.stringify(foodItems.value || []));
+          localStorage.setItem('seleraku_packages', JSON.stringify(packages.value || []));
+          localStorage.setItem('seleraku_meal_plans', JSON.stringify(mealPlans.value || {}));
+          localStorage.setItem('seleraku_shopping_checked', JSON.stringify(checkedItems.value || {}));
+          localStorage.setItem('seleraku_manual_stocks', JSON.stringify(manualStocks.value || {}));
+          localStorage.setItem('seleraku_pantry_stocks', JSON.stringify(pantryStocks.value || {}));
+          localStorage.setItem('seleraku_master_ingredients', JSON.stringify(masterIngredients.value || []));
+          localStorage.setItem('seleraku_manual_shopping', JSON.stringify(manualShoppingItems.value || []));
+          localStorage.setItem('seleraku_nutrition_targets', JSON.stringify(nutritionTargets.value || DEFAULT_NUTRITION_TARGETS));
+          localStorage.setItem('seleraku_actual_protein_weights', JSON.stringify(actualProteinWeights.value || {}));
+          localStorage.setItem('seleraku_weekly_menu_pool', JSON.stringify(weeklyMenuPool.value || []));
+          localStorage.setItem('seleraku_weekly_menu_target', String(weeklyMenuTarget.value || 10));
+          localStorage.setItem('seleraku_snack_list', JSON.stringify(snackList.value || []));
+          localStorage.setItem('seleraku_cycle_fruits', JSON.stringify(cycleFruits.value || {}));
+          localStorage.setItem('seleraku_data_version', DATA_VERSION);
+        };
+
+        const capturePreCloudLocalSnapshot = () => {
+          const snap = {
+            foodItems: Array.isArray(foodItems.value) ? JSON.parse(JSON.stringify(foodItems.value)) : [],
+            packages: Array.isArray(packages.value) ? JSON.parse(JSON.stringify(packages.value)) : [],
+            masterIngredients: Array.isArray(masterIngredients.value) ? JSON.parse(JSON.stringify(masterIngredients.value)) : [],
+            pantryStocks: (pantryStocks.value && typeof pantryStocks.value === 'object') ? JSON.parse(JSON.stringify(pantryStocks.value)) : {},
+            manualStocks: (manualStocks.value && typeof manualStocks.value === 'object') ? JSON.parse(JSON.stringify(manualStocks.value)) : {},
+            weeklyMenuPool: Array.isArray(weeklyMenuPool.value) ? JSON.parse(JSON.stringify(weeklyMenuPool.value)) : [],
+            weeklyMenuTarget: Number(weeklyMenuTarget.value) || 10,
+            mealPlans: (mealPlans.value && typeof mealPlans.value === 'object') ? JSON.parse(JSON.stringify(mealPlans.value)) : {},
+            actualProteinWeights: (actualProteinWeights.value && typeof actualProteinWeights.value === 'object') ? JSON.parse(JSON.stringify(actualProteinWeights.value)) : {},
+            checkedItems: (checkedItems.value && typeof checkedItems.value === 'object') ? JSON.parse(JSON.stringify(checkedItems.value)) : {},
+            manualShoppingItems: Array.isArray(manualShoppingItems.value) ? JSON.parse(JSON.stringify(manualShoppingItems.value)) : [],
+            nutritionTargets: (nutritionTargets.value && typeof nutritionTargets.value === 'object') ? JSON.parse(JSON.stringify(nutritionTargets.value)) : { ...DEFAULT_NUTRITION_TARGETS },
+            snackList: Array.isArray(snackList.value) ? JSON.parse(JSON.stringify(snackList.value)) : [],
+            cycleFruits: (cycleFruits.value && typeof cycleFruits.value === 'object') ? JSON.parse(JSON.stringify(cycleFruits.value)) : {}
+          };
+          const pantryCnt = Object.keys(snap.pantryStocks).length;
+          const manualCnt = Object.keys(snap.manualStocks).length;
+          const poolCnt = snap.weeklyMenuPool.length;
+          const mealDaysCnt = Object.keys(snap.mealPlans).length;
+          const foodsCnt = snap.foodItems.length;
+          const pkgsCnt = snap.packages.length;
+          const miCnt = snap.masterIngredients.length;
+          const checksCnt = Object.values(snap.checkedItems).filter(Boolean).length;
+          const hasLocalData = (pantryCnt + manualCnt + poolCnt + mealDaysCnt + foodsCnt + pkgsCnt + snap.manualShoppingItems.length) > 0;
+          preCloudLocalSnapshot = snap;
+          rescueSummary.value = {
+            ...rescueSummary.value,
+            hasLocalData,
+            local: {
+              pantryStocks: pantryCnt,
+              manualStocks: manualCnt,
+              weeklyMenuPool: poolCnt,
+              mealPlanDays: mealDaysCnt,
+              foodItems: foodsCnt,
+              packages: pkgsCnt,
+              masterIngredients: miCnt,
+              checkedItems: checksCnt
             }
-          }
-          firebaseUrl.value = url;
-          localStorage.setItem('seleraku_firebase_url', url);
-          if (url) {
-            showToast('Database Google Firebase berhasil dihubungkan! Menyinkronkan data...', 'success');
-            triggerSyncServer();
-          } else {
-            showToast('Koneksi database eksternal dinonaktifkan.', 'info');
-          }
+          };
+          return snap;
         };
 
         const openSyncModal = () => {
@@ -8226,314 +8580,1717 @@
           });
         };
 
-        // 24/7 Global Cloud Database (Works anywhere on Netlify, iPhone, Husband's phone, PC)
-        const CLOUD_SYNC_URL = 'https://kvdb.io/KHq6qXC8FpLdPUZ1F8CCbm/elfoody_data';
-        const LOCAL_SYNC_URL = '/api/sync';
-
-        let syncTimer = null;
-        let lastLocalUpdate = localStorage.getItem('seleraku_last_updated') || '1970-01-01T00:00:00.000Z';
-
-        const triggerSyncServer = () => {
-          const pendingIso = new Date().toISOString();
-          lastLocalUpdate = pendingIso;
-          localStorage.setItem('seleraku_last_updated', pendingIso);
-          syncStatus.value = 'syncing';
-          if (syncTimer) clearTimeout(syncTimer);
-          syncTimer = setTimeout(async () => {
-            const payload = {
-              foodItems: foodItems.value,
-              packages: packages.value,
-              deletedPackageIds: deletedPackageIds.value,
-              deletedFoodIds: deletedFoodIds.value,
-              deletedMasterIds: deletedMasterIds.value,
-              deletedPantryIds: deletedPantryIds.value,
-              deletedManualStockIds: deletedManualStockIds.value,
-              deletedMealDates: deletedMealDates.value,
-              mealPlans: mealPlans.value,
-              checkedItems: checkedItems.value,
-              manualStocks: manualStocks.value,
-              pantryStocks: pantryStocks.value,
-              masterIngredients: masterIngredients.value,
-              manualShoppingItems: manualShoppingItems.value,
-              nutritionTargets: nutritionTargets.value,
-              actualProteinWeights: actualProteinWeights.value,
-              weeklyMenuPool: weeklyMenuPool.value,
-              weeklyMenuTarget: weeklyMenuTarget.value,
-                snackList: snackList.value,
-                cycleFruits: cycleFruits.value,
-              updatedAt: lastLocalUpdate
-            };
-
-            let synced = false;
-
-            // 1. Send to Dedicated Google Firebase Realtime Database if configured
-            if (firebaseUrl.value) {
-              try {
-                const fbEndpoint = firebaseUrl.value.replace(/\/+$/, '') + '/elfoody_data.json';
-                const resFb = await fetch(fbEndpoint, {
-                  method: 'PUT',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify(payload)
-                });
-                if (resFb.ok) {
-                  synced = true;
-                  cloudError.value = null;
-                } else {
-                  console.warn('Firebase sync status:', resFb.status);
-                }
-              } catch (e) {
-                console.warn('Firebase sync error:', e);
-              }
-            }
-
-            // 2. Send to Global Cloud KVDB (fallback)
-            if (!synced) {
-              try {
-                const resCloud = await fetch(CLOUD_SYNC_URL, {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify(payload)
-                });
-                if (resCloud.ok) {
-                  synced = true;
-                  cloudError.value = null;
-                } else {
-                  if (!firebaseUrl.value) {
-                    cloudError.value = 'Server cloud cadangan sedang penuh (' + resCloud.status + '). Data Anda aman di memori HP.';
-                  }
-                }
-              } catch (e) {
-                console.warn('Cloud sync POST error:', e);
-                if (!firebaseUrl.value) {
-                  cloudError.value = 'Koneksi cloud terputus. Data Anda aman di memori HP.';
-                }
-              }
-            }
-
-            // 2. Also send to local Python server if accessible
-            try {
-              const resLocal = await fetch(LOCAL_SYNC_URL, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
-              });
-              if (resLocal.ok) synced = true;
-            } catch (e) {}
-
-            syncStatus.value = synced ? 'synced' : 'local';
-          }, 300);
+        const fetchCloudSummaryCounts = async (hid) => {
+          if (!supabaseClient || !hid) return;
+          const [pantryRes, manualRes, poolRes, slotsRes, foodsRes, pkgsRes, miRes] = await Promise.all([
+            supabaseClient.from('pantry_stocks').select('id', { count: 'exact', head: true }).eq('household_id', hid),
+            supabaseClient.from('manual_stocks').select('food_id', { count: 'exact', head: true }).eq('household_id', hid),
+            supabaseClient.from('weekly_menu_pool').select('id', { count: 'exact', head: true }).eq('household_id', hid),
+            supabaseClient.from('meal_plan_slots').select('id', { count: 'exact', head: true }).eq('household_id', hid),
+            supabaseClient.from('foods').select('id', { count: 'exact', head: true }).eq('household_id', hid),
+            supabaseClient.from('packages').select('id', { count: 'exact', head: true }).eq('household_id', hid),
+            supabaseClient.from('master_ingredients').select('id', { count: 'exact', head: true }).eq('household_id', hid)
+          ]);
+          rescueSummary.value.remote = {
+            pantryStocks: pantryRes.count || 0,
+            manualStocks: manualRes.count || 0,
+            weeklyMenuPool: poolRes.count || 0,
+            mealPlanSlots: slotsRes.count || 0,
+            foodItems: foodsRes.count || 0,
+            packages: pkgsRes.count || 0,
+            masterIngredients: miRes.count || 0
+          };
         };
 
-        const pullSyncFromServer = async (silent = false) => {
+        const getRescueMarkerKey = (hid) => `elfoody_supabase_rescued_v1_${hid}`;
+
+        const openRescueModalFromSettings = async () => {
+          if (!householdId.value) return;
+          capturePreCloudLocalSnapshot();
+          rescueStatusText.value = 'Memeriksa jumlah data lokal & server Supabase...';
+          showSyncModal.value = false;
+          showRescueModal.value = true;
           try {
-            let data = null;
-
-            // 1. Priority: Pull from Dedicated Google Firebase Database
-            if (firebaseUrl.value) {
-              try {
-                const fbEndpoint = firebaseUrl.value.replace(/\/+$/, '') + '/elfoody_data.json?t=' + Date.now();
-                const resFb = await fetch(fbEndpoint);
-                if (resFb.ok) {
-                  const fbJson = await resFb.json();
-                  if (fbJson && typeof fbJson === 'object' && fbJson.updatedAt) {
-                    data = fbJson;
-                    cloudError.value = null;
-                  }
-                }
-              } catch (e) {
-                console.warn('Firebase pull error:', e);
-              }
-            }
-
-            // 2. Fallback: Pull from Global Cloud KVDB
-            if (!data) {
-              try {
-                const resCloud = await fetch(CLOUD_SYNC_URL + '?t=' + Date.now());
-                if (resCloud.ok) {
-                  const cloudJson = await resCloud.json();
-                  if (cloudJson && typeof cloudJson === 'object' && cloudJson.updatedAt) {
-                    data = cloudJson;
-                    cloudError.value = null;
-                  }
-                } else {
-                  if (!firebaseUrl.value) {
-                    cloudError.value = 'Server cloud cadangan sedang penuh (' + resCloud.status + ').';
-                    if (!silent) {
-                      showToast('Server cloud sedang penuh. Gunakan fitur Pindah / Cadangkan Data.', 'warning');
-                    }
-                  }
-                }
-              } catch (e) {
-                console.warn('Cloud pull error:', e);
-                if (!firebaseUrl.value) {
-                  cloudError.value = 'Koneksi cloud terputus.';
-                  if (!silent) {
-                    showToast('Koneksi ke cloud terputus. Gunakan tombol Cadangkan / Pindah Data.', 'warning');
-                  }
-                }
-              }
-            }
-
-            // 2. Fallback to local server if cloud failed
-            if (!data) {
-              try {
-                const resLocal = await fetch(LOCAL_SYNC_URL);
-                if (resLocal.ok) {
-                  const localJson = await resLocal.json();
-                  if (localJson && typeof localJson === 'object' && localJson.updatedAt) {
-                    data = localJson;
-                  }
-                }
-              } catch (e) {}
-            }
-
-            if (data && data.updatedAt) {
-              const remoteTs = new Date(data.updatedAt).getTime() || 0;
-              const localTs = new Date(lastLocalUpdate).getTime() || 0;
-              const remotePackages = Array.isArray(data.packages) ? data.packages : [];
-              const remoteFoods = Array.isArray(data.foodItems) ? data.foodItems : [];
-              const remoteMealPlans = (data.mealPlans && typeof data.mealPlans === 'object') ? data.mealPlans : {};
-
-              if (Array.isArray(data.deletedFoodIds)) {
-                data.deletedFoodIds.forEach(id => {
-                  if (id && !deletedFoodIds.value.includes(id)) deletedFoodIds.value.push(id);
-                });
-                localStorage.setItem('seleraku_deleted_foods', JSON.stringify(deletedFoodIds.value));
-              }
-              if (Array.isArray(data.deletedPackageIds)) {
-                data.deletedPackageIds.forEach(id => {
-                  if (id && !deletedPackageIds.value.includes(id)) deletedPackageIds.value.push(id);
-                });
-                localStorage.setItem('seleraku_deleted_packages', JSON.stringify(deletedPackageIds.value));
-              }
-
-              if (remoteTs >= localTs) {
-                // Remote is authoritative: adopt remote state directly
-                packages.value = remotePackages.filter(p => p && p.id && !deletedPackageIds.value.includes(p.id));
-                foodItems.value = migrateFoodIngredientsGroups(
-                  remoteFoods.filter(f => f && f.id && !deletedFoodIds.value.includes(f.id))
-                );
-
-                const mergedPlans = { ...remoteMealPlans };
-                (deletedMealDates.value || []).forEach(d => { delete mergedPlans[d]; });
-                mealPlans.value = mergedPlans;
-
-                if (data.checkedItems && typeof data.checkedItems === 'object') {
-                  checkedItems.value = data.checkedItems;
-                }
-                if (data.manualStocks && typeof data.manualStocks === 'object') {
-                  const rStocks = { ...data.manualStocks };
-                  (deletedManualStockIds.value || []).forEach(delId => { delete rStocks[delId]; });
-                  manualStocks.value = rStocks;
-                }
-                if (data.pantryStocks && typeof data.pantryStocks === 'object') {
-                  const rPantry = { ...data.pantryStocks };
-                  (deletedPantryIds.value || []).forEach(delId => { delete rPantry[delId]; });
-                  pantryStocks.value = migratePantryStocksGroups(rPantry);
-                }
-                if (data.masterIngredients && Array.isArray(data.masterIngredients)) {
-                  masterIngredients.value = migrateMasterIngredientsGroups(
-                    data.masterIngredients.filter(m => m && m.id && !deletedMasterIds.value.includes(m.id))
-                  );
-                }
-                if (data.manualShoppingItems && Array.isArray(data.manualShoppingItems)) {
-                  manualShoppingItems.value = data.manualShoppingItems;
-                  localStorage.setItem('seleraku_manual_shopping', JSON.stringify(manualShoppingItems.value));
-                }
-                if (data.nutritionTargets && typeof data.nutritionTargets === 'object') {
-                  nutritionTargets.value = { ...DEFAULT_NUTRITION_TARGETS, ...data.nutritionTargets };
-                  localStorage.setItem('seleraku_nutrition_targets', JSON.stringify(nutritionTargets.value));
-                }
-                if (data.actualProteinWeights && typeof data.actualProteinWeights === 'object') {
-                  actualProteinWeights.value = data.actualProteinWeights;
-                  localStorage.setItem('seleraku_actual_protein_weights', JSON.stringify(actualProteinWeights.value));
-                }
-                if (Array.isArray(data.weeklyMenuPool)) {
-                  weeklyMenuPool.value = data.weeklyMenuPool;
-                  localStorage.setItem('seleraku_weekly_menu_pool', JSON.stringify(weeklyMenuPool.value));
-                }
-                if (data.weeklyMenuTarget && !isNaN(Number(data.weeklyMenuTarget))) {
-                  weeklyMenuTarget.value = Math.max(1, Math.min(28, Number(data.weeklyMenuTarget)));
-                  localStorage.setItem('seleraku_weekly_menu_target', String(weeklyMenuTarget.value));
-                }
-                if (Array.isArray(data.snackList)) {
-                  snackList.value = data.snackList;
-                  localStorage.setItem('seleraku_snack_list', JSON.stringify(snackList.value));
-                }
-                  if (data.cycleFruits && typeof data.cycleFruits === 'object') {
-                    cycleFruits.value = data.cycleFruits;
-                    localStorage.setItem('seleraku_cycle_fruits', JSON.stringify(cycleFruits.value));
-                  }
-
-                localStorage.setItem('seleraku_last_updated', data.updatedAt);
-                lastLocalUpdate = data.updatedAt;
-              } else {
-                // Local is strictly newer than remote: keep local edits and push to cloud
-                triggerSyncServer();
-              }
-
-              // Persist state to local storage
-              localStorage.setItem('seleraku_food_items', JSON.stringify(foodItems.value));
-              localStorage.setItem('seleraku_packages', JSON.stringify(packages.value));
-              localStorage.setItem('seleraku_meal_plans', JSON.stringify(mealPlans.value));
-              localStorage.setItem('seleraku_shopping_checked', JSON.stringify(checkedItems.value));
-              localStorage.setItem('seleraku_manual_stocks', JSON.stringify(manualStocks.value));
-              localStorage.setItem('seleraku_pantry_stocks', JSON.stringify(pantryStocks.value));
-              localStorage.setItem('seleraku_master_ingredients', JSON.stringify(masterIngredients.value));
-              localStorage.setItem('seleraku_manual_shopping', JSON.stringify(manualShoppingItems.value));
-              localStorage.setItem('seleraku_data_version', DATA_VERSION);
-
-              if (activeTab.value !== 'isi' || !isDraftDirty.value) {
-                loadDayIntoDraft(selectedDate.value);
-              }
-
-              syncStatus.value = 'synced';
-              if (!silent) {
-                showToast('Data berhasil disinkronkan dari cloud!', 'success');
-              }
-            } else {
-              triggerSyncServer();
-            }
+            await fetchCloudSummaryCounts(householdId.value);
+            rescueStatusText.value = '';
           } catch (e) {
-            syncStatus.value = 'local';
+            rescueStatusText.value = 'Gagal membaca ringkasan server: ' + e.message;
           }
+          nextTick(() => { if (window.lucide) window.lucide.createIcons(); });
+        };
+
+        const confirmRescueMergeToSupabase = async () => {
+          if (!supabaseClient || !householdId.value) return;
+          const hid = householdId.value;
+          const snap = preCloudLocalSnapshot || capturePreCloudLocalSnapshot();
+          rescueBusy.value = true;
+          rescueStatusText.value = 'Menggabungkan & mengunggah data perangkat ke Supabase...';
+          try {
+            const { data, error } = await supabaseClient.rpc('merge_household_snapshot', {
+              p_household_id: hid,
+              p_snapshot: snap
+            });
+            if (error) throw error;
+            localStorage.setItem(getRescueMarkerKey(hid), new Date().toISOString());
+            dirtyDomains.clear();
+            persistPendingDomains();
+            await pullSyncFromSupabase(true);
+            showRescueModal.value = false;
+            const pCnt = data?.pantryStocks || 0;
+            const mCnt = data?.manualStocks || 0;
+            const wCnt = data?.weeklyMenuPool || 0;
+            showToast(`Berhasil gabung data ke Supabase (${pCnt} stok dapur, ${mCnt} sisa kulkas, ${wCnt} menu pekan)!`, 'success');
+          } catch (e) {
+            rescueStatusText.value = 'Gagal menggabungkan data: ' + (e.message || e);
+            showToast('Gagal mengunggah data lokal: ' + (e.message || e), 'error');
+          } finally {
+            rescueBusy.value = false;
+          }
+        };
+
+        const confirmUseCloudOnly = async () => {
+          if (!householdId.value) return;
+          const hid = householdId.value;
+          rescueBusy.value = true;
+          rescueStatusText.value = 'Mengambil data terbaru dari Supabase...';
+          try {
+            localStorage.setItem(getRescueMarkerKey(hid), new Date().toISOString());
+            dirtyDomains.clear();
+            persistPendingDomains();
+            await pullSyncFromSupabase(false);
+            showRescueModal.value = false;
+          } catch (e) {
+            rescueStatusText.value = 'Gagal memuat data Supabase: ' + (e.message || e);
+          } finally {
+            rescueBusy.value = false;
+          }
+        };
+
+        // --- RELATIONAL MAPPERS & PER-DOMAIN SUPABASE SYNC ---
+        const buildMasterIdByNameMap = () => {
+          const map = new Map();
+          (masterIngredients.value || []).forEach(m => {
+            const k = (m.name || '').trim().toLowerCase();
+            if (k && m.id) map.set(k, m.id);
+          });
+          return map;
+        };
+
+        const chunkArray = (arr, size = 250) => {
+          const out = [];
+          for (let i = 0; i < arr.length; i += size) out.push(arr.slice(i, i + size));
+          return out;
+        };
+
+        const deleteObsoleteIds = async (table, hid, pkCol, remoteIds, keepSet) => {
+          const toDelete = (remoteIds || []).filter(id => !keepSet.has(id));
+          if (toDelete.length === 0) return;
+          for (const batch of chunkArray(toDelete, 200)) {
+            const { error } = await supabaseClient.from(table).delete().eq('household_id', hid).in(pkCol, batch);
+            if (error) throw error;
+          }
+        };
+
+        const syncMasterIngredientsToSupabase = async (hid) => {
+          const list = (masterIngredients.value || []).filter(m => m && m.id && (m.name || '').trim());
+          const rows = list.map(m => {
+            const nut = (m.nutrition && typeof m.nutrition === 'object') ? m.nutrition : null;
+            const numOrNull = (val) => (val !== '' && val !== null && val !== undefined && !isNaN(Number(val))) ? Number(val) : null;
+            const gpu = numOrNull(m.gramPerUnit);
+            return {
+              id: m.id,
+              household_id: hid,
+              name: String(m.name).trim(),
+              unit: String(m.unit || 'gram').trim() || 'gram',
+              ingredient_group: normalizeIngredientGroup(m.group, m.name),
+              note: String(m.note || ''),
+              icon: String(m.icon || getGroupIcon(m.group) || '📦'),
+              keywords: Array.isArray(m.keywords) ? m.keywords.map(k => String(k).trim()).filter(Boolean) : [String(m.name).trim().toLowerCase()],
+              gram_per_unit: (gpu !== null && gpu > 0) ? gpu : null,
+              custom_kalori: nut ? numOrNull(nut.kalori) : null,
+              custom_karbo: nut ? numOrNull(nut.karbo) : null,
+              custom_protein: nut ? numOrNull(nut.protein) : null,
+              custom_lemak: nut ? numOrNull(nut.lemak) : null,
+              custom_serat: nut ? numOrNull(nut.serat) : null,
+              custom_gula: nut ? numOrNull(nut.gula) : null,
+              custom_natrium: nut ? numOrNull(nut.natrium) : null
+            };
+          });
+          for (const batch of chunkArray(rows, 200)) {
+            const { error } = await supabaseClient.from('master_ingredients').upsert(batch, { onConflict: 'id' });
+            if (error) throw error;
+          }
+          const { data: existing, error: selErr } = await supabaseClient.from('master_ingredients').select('id').eq('household_id', hid).range(0, 4999);
+          if (selErr) throw selErr;
+          await deleteObsoleteIds('master_ingredients', hid, 'id', (existing || []).map(r => r.id), new Set(list.map(m => m.id)));
+        };
+
+        const syncFoodsToSupabase = async (hid) => {
+          const list = (foodItems.value || []).filter(f => f && f.id && (f.name || '').trim());
+          const foodIdSet = new Set(list.map(f => f.id));
+          const masterByName = buildMasterIdByNameMap();
+
+          const baseFirstRows = list.map(f => {
+            const cats = getFoodCategories(f);
+            const methods = getFoodCookingMethods(f);
+            const mode = ['per_saji', 'batch', 'weekly_once'].includes(f.batchMode) ? f.batchMode : 'per_saji';
+            const serv = Math.max(1, Math.min(50, Number(f.nutritionServings) || 1));
+            const bServ = mode === 'batch' ? Math.max(1, Math.min(50, parseInt(f.batchServings, 10) || 1)) : 1;
+            return {
+              id: f.id,
+              household_id: hid,
+              name: String(f.name).trim(),
+              category: cats[0] || 'protein',
+              categories: cats,
+              cooking_methods: methods,
+              portion: String(f.portion || ''),
+              nutrition_servings: serv,
+              notes: String(f.notes || ''),
+              recipe_url: String(f.recipeUrl || ''),
+              batch_mode: mode,
+              batch_servings: bServ,
+              base_batch_id: null
+            };
+          });
+
+          for (const batch of chunkArray(baseFirstRows, 150)) {
+            const { error } = await supabaseClient.from('foods').upsert(batch, { onConflict: 'id' });
+            if (error) throw error;
+          }
+
+          // Second pass: set valid base_batch_id references now that all foods exist
+          const linkedUpdates = list
+            .filter(f => f.baseBatchId && foodIdSet.has(f.baseBatchId) && f.baseBatchId !== f.id)
+            .map(f => ({
+              id: f.id,
+              base_batch_id: f.baseBatchId
+            }));
+          for (const lu of linkedUpdates) {
+            const { error } = await supabaseClient.from('foods').update({ base_batch_id: lu.base_batch_id }).eq('household_id', hid).eq('id', lu.id);
+            if (error) throw error;
+          }
+
+          // Replace child food_ingredients cleanly after parent upsert succeeded
+          const { error: delIngErr } = await supabaseClient.from('food_ingredients').delete().eq('household_id', hid);
+          if (delIngErr) throw delIngErr;
+
+          const ingRows = [];
+          list.forEach(f => {
+            (f.ingredients || []).forEach((ing, idx) => {
+              const nm = String(ing?.name || '').trim();
+              if (!nm) return;
+              ingRows.push({
+                household_id: hid,
+                food_id: f.id,
+                master_ingredient_id: ing.masterId || masterByName.get(nm.toLowerCase()) || null,
+                name: nm,
+                qty: String(ing.qty ?? ''),
+                unit: String(ing.unit ?? ''),
+                ingredient_group: normalizeIngredientGroup(ing.group, nm),
+                sort_order: idx
+              });
+            });
+          });
+          for (const batch of chunkArray(ingRows, 300)) {
+            const { error } = await supabaseClient.from('food_ingredients').insert(batch);
+            if (error) throw error;
+          }
+
+          const { data: existing, error: selErr } = await supabaseClient.from('foods').select('id').eq('household_id', hid).range(0, 4999);
+          if (selErr) throw selErr;
+          await deleteObsoleteIds('foods', hid, 'id', (existing || []).map(r => r.id), foodIdSet);
+        };
+
+        const syncPackagesToSupabase = async (hid) => {
+          const list = (packages.value || []).filter(p => p && p.id && (p.name || '').trim());
+          const pkgIdSet = new Set(list.map(p => p.id));
+          const foodIdSet = new Set((foodItems.value || []).map(f => f.id));
+          const masterByName = buildMasterIdByNameMap();
+
+          const pkgRows = list.map(p => ({
+            id: p.id,
+            household_id: hid,
+            name: String(p.name).trim(),
+            description: String(p.description || '')
+          }));
+          for (const batch of chunkArray(pkgRows, 150)) {
+            const { error } = await supabaseClient.from('packages').upsert(batch, { onConflict: 'id' });
+            if (error) throw error;
+          }
+
+          const { error: delItemErr } = await supabaseClient.from('package_items').delete().eq('household_id', hid);
+          if (delItemErr) throw delItemErr;
+          const { error: delExErr } = await supabaseClient.from('package_extras').delete().eq('household_id', hid);
+          if (delExErr) throw delExErr;
+
+          const itemRows = [];
+          const extraRows = [];
+          list.forEach(p => {
+            const seen = new Set();
+            VALID_CATEGORIES.forEach(cat => {
+              const arr = Array.isArray(p.items?.[cat]) ? p.items[cat] : [];
+              arr.forEach((fid, idx) => {
+                if (!foodIdSet.has(fid)) return;
+                const uk = `${p.id}__${cat}__${fid}`;
+                if (seen.has(uk)) return;
+                seen.add(uk);
+                itemRows.push({ household_id: hid, package_id: p.id, category: cat, food_id: fid, sort_order: idx });
+              });
+            });
+            (p.extras || []).forEach((ex, idx) => {
+              const nm = String(ex?.name || '').trim();
+              if (!nm) return;
+              extraRows.push({
+                household_id: hid,
+                package_id: p.id,
+                master_ingredient_id: ex.masterId || masterByName.get(nm.toLowerCase()) || null,
+                name: nm,
+                qty: String(ex.qty || '1').trim() || '1',
+                unit: String(ex.unit || 'pcs').trim() || 'pcs',
+                ingredient_group: normalizeIngredientGroup(ex.group, nm),
+                sort_order: idx
+              });
+            });
+          });
+          for (const batch of chunkArray(itemRows, 300)) {
+            const { error } = await supabaseClient.from('package_items').insert(batch);
+            if (error) throw error;
+          }
+          for (const batch of chunkArray(extraRows, 300)) {
+            const { error } = await supabaseClient.from('package_extras').insert(batch);
+            if (error) throw error;
+          }
+
+          const { data: existing, error: selErr } = await supabaseClient.from('packages').select('id').eq('household_id', hid).range(0, 4999);
+          if (selErr) throw selErr;
+          await deleteObsoleteIds('packages', hid, 'id', (existing || []).map(r => r.id), pkgIdSet);
+        };
+
+        const syncPantryStocksToSupabase = async (hid) => {
+          const masterByName = buildMasterIdByNameMap();
+          const entries = Object.values(pantryStocks.value || {}).filter(p => p && p.id && (p.name || '').trim());
+          const rows = entries.map(p => ({
+            id: p.id,
+            household_id: hid,
+            master_ingredient_id: p.masterId || masterByName.get(String(p.name).trim().toLowerCase()) || null,
+            name: String(p.name).trim(),
+            ingredient_group: normalizeIngredientGroup(p.group, p.name),
+            qty: String(p.qty || '1').trim() || '1',
+            unit: String(p.unit || 'gram').trim() || 'gram',
+            status: ['full', 'sedikit', 'habis'].includes(p.status) ? p.status : null,
+            note: String(p.note || '')
+          }));
+          for (const batch of chunkArray(rows, 200)) {
+            const { error } = await supabaseClient.from('pantry_stocks').upsert(batch, { onConflict: 'id' });
+            if (error) throw error;
+          }
+          const { data: existing, error: selErr } = await supabaseClient.from('pantry_stocks').select('id').eq('household_id', hid).range(0, 4999);
+          if (selErr) throw selErr;
+          await deleteObsoleteIds('pantry_stocks', hid, 'id', (existing || []).map(r => r.id), new Set(entries.map(p => p.id)));
+        };
+
+        const syncManualStocksToSupabase = async (hid) => {
+          const foodIdSet = new Set((foodItems.value || []).map(f => f.id));
+          const rows = [];
+          const keepIds = new Set();
+          Object.entries(manualStocks.value || {}).forEach(([foodId, val]) => {
+            if (!val || typeof val !== 'object' || !foodIdSet.has(foodId)) return;
+            keepIds.add(foodId);
+            rows.push({
+              household_id: hid,
+              food_id: foodId,
+              qty: Math.max(0, Math.min(50, parseInt(val.qty, 10) || 0)),
+              note: String(val.note || '')
+            });
+          });
+          if (rows.length > 0) {
+            const { error } = await supabaseClient.from('manual_stocks').upsert(rows, { onConflict: 'household_id,food_id' });
+            if (error) throw error;
+          }
+          const { data: existing, error: selErr } = await supabaseClient.from('manual_stocks').select('food_id').eq('household_id', hid).range(0, 4999);
+          if (selErr) throw selErr;
+          await deleteObsoleteIds('manual_stocks', hid, 'food_id', (existing || []).map(r => r.food_id), keepIds);
+        };
+
+        const syncWeeklyMenuPoolToSupabase = async (hid) => {
+          const list = (weeklyMenuPool.value || []).filter(e => e && e.id && isIsoDateStr(e.cycleKey));
+          const poolIdSet = new Set(list.map(e => e.id));
+          const pkgIdSet = new Set((packages.value || []).map(p => p.id));
+          const foodIdSet = new Set((foodItems.value || []).map(f => f.id));
+          const masterByName = buildMasterIdByNameMap();
+
+          const rows = list.map(e => {
+            const validDate = isIsoDateStr(e.assignedDate);
+            const validSlot = ['bekal', 'malam'].includes(e.assignedSlot);
+            const assignedDate = (validDate && validSlot) ? e.assignedDate : null;
+            const assignedSlot = (validDate && validSlot) ? e.assignedSlot : null;
+            return {
+              id: e.id,
+              household_id: hid,
+              cycle_key: e.cycleKey,
+              label: String(e.label || 'Menu Pekan').trim() || 'Menu Pekan',
+              entry_type: e.type === 'paket' ? 'paket' : 'satuan',
+              package_id: (e.packageId && pkgIdSet.has(e.packageId)) ? e.packageId : null,
+              assigned_date: assignedDate,
+              assigned_slot: assignedSlot,
+              status: e.status === 'cancelled' ? 'cancelled' : 'planned',
+              is_rollover: !!e.isRollover,
+              rollover_from_cycle: isIsoDateStr(e.rolloverFromCycle) ? e.rolloverFromCycle : null,
+              rollover_child_id: null,
+              created_at: e.createdAt || new Date().toISOString()
+            };
+          });
+
+          for (const batch of chunkArray(rows, 150)) {
+            const { error } = await supabaseClient.from('weekly_menu_pool').upsert(batch, { onConflict: 'id' });
+            if (error) throw error;
+          }
+
+          // Second pass: set rollover_child_id links cleanly
+          for (const e of list) {
+            if (e.rolloverChildId && poolIdSet.has(e.rolloverChildId) && e.rolloverChildId !== e.id) {
+              const { error } = await supabaseClient.from('weekly_menu_pool').update({ rollover_child_id: e.rolloverChildId }).eq('household_id', hid).eq('id', e.id);
+              if (error) throw error;
+            }
+          }
+
+          const { error: delItemsErr } = await supabaseClient.from('weekly_pool_items').delete().eq('household_id', hid);
+          if (delItemsErr) throw delItemsErr;
+          const { error: delExtrasErr } = await supabaseClient.from('weekly_pool_extras').delete().eq('household_id', hid);
+          if (delExtrasErr) throw delExtrasErr;
+          const { error: delFruitsErr } = await supabaseClient.from('weekly_pool_fruits').delete().eq('household_id', hid);
+          if (delFruitsErr) throw delFruitsErr;
+
+          const itemRows = [];
+          const extraRows = [];
+          const fruitRows = [];
+          list.forEach(e => {
+            const seen = new Set();
+            VALID_CATEGORIES.forEach(cat => {
+              const arr = Array.isArray(e.items?.[cat]) ? e.items[cat] : [];
+              arr.forEach((fid, idx) => {
+                if (!foodIdSet.has(fid)) return;
+                const uk = `${e.id}__${cat}__${fid}`;
+                if (seen.has(uk)) return;
+                seen.add(uk);
+                itemRows.push({ household_id: hid, pool_id: e.id, category: cat, food_id: fid, sort_order: idx });
+              });
+            });
+            (e.extras || []).forEach((ex, idx) => {
+              const nm = String(ex?.name || '').trim();
+              if (!nm) return;
+              extraRows.push({
+                household_id: hid,
+                pool_id: e.id,
+                master_ingredient_id: ex.masterId || masterByName.get(nm.toLowerCase()) || null,
+                name: nm,
+                qty: String(ex.qty || '1').trim() || '1',
+                unit: String(ex.unit || 'pcs').trim() || 'pcs',
+                ingredient_group: normalizeIngredientGroup(ex.group, nm),
+                sort_order: idx
+              });
+            });
+            (e.fruits || []).forEach((fr, idx) => {
+              const nm = String(fr?.name || '').trim();
+              if (!nm) return;
+              fruitRows.push({
+                household_id: hid,
+                pool_id: e.id,
+                fruit_key: String(fr.id || ''),
+                master_ingredient_id: fr.masterId || masterByName.get(nm.toLowerCase()) || null,
+                name: nm,
+                qty: String(fr.qty || '1').trim() || '1',
+                unit: String(fr.unit || 'Buah').trim() || 'Buah',
+                sort_order: idx
+              });
+            });
+          });
+          for (const batch of chunkArray(itemRows, 300)) {
+            const { error } = await supabaseClient.from('weekly_pool_items').insert(batch);
+            if (error) throw error;
+          }
+          for (const batch of chunkArray(extraRows, 300)) {
+            const { error } = await supabaseClient.from('weekly_pool_extras').insert(batch);
+            if (error) throw error;
+          }
+          for (const batch of chunkArray(fruitRows, 300)) {
+            const { error } = await supabaseClient.from('weekly_pool_fruits').insert(batch);
+            if (error) throw error;
+          }
+
+          // Clear pool_id references on obsolete weekly_menu_pool rows before deleting if needed (FK is ON DELETE SET NULL)
+          const { data: existing, error: selErr } = await supabaseClient.from('weekly_menu_pool').select('id').eq('household_id', hid).range(0, 4999);
+          if (selErr) throw selErr;
+          await deleteObsoleteIds('weekly_menu_pool', hid, 'id', (existing || []).map(r => r.id), poolIdSet);
+        };
+
+        const syncMealPlansToSupabase = async (hid) => {
+          const pkgIdSet = new Set((packages.value || []).map(p => p.id));
+          const poolIdSet = new Set((weeklyMenuPool.value || []).map(e => e.id));
+          const foodIdSet = new Set((foodItems.value || []).map(f => f.id));
+          const masterByName = buildMasterIdByNameMap();
+
+          const slotInputs = [];
+          Object.entries(mealPlans.value || {}).forEach(([dateStr, dayObj]) => {
+            if (!isIsoDateStr(dateStr) || !dayObj || typeof dayObj !== 'object') return;
+            ['bekal', 'malam'].forEach(slotName => {
+              const sObj = dayObj[slotName];
+              if (!sObj || typeof sObj !== 'object') return;
+              const sType = ['paket', 'satuan', 'tidak_masak'].includes(sObj.type) ? sObj.type : 'satuan';
+              slotInputs.push({
+                dateStr,
+                slotName,
+                sObj,
+                row: {
+                  household_id: hid,
+                  plan_date: dateStr,
+                  slot: slotName,
+                  slot_type: sType,
+                  package_id: (sObj.packageId && pkgIdSet.has(sObj.packageId)) ? sObj.packageId : null,
+                  pool_id: (sObj.poolId && poolIdSet.has(sObj.poolId)) ? sObj.poolId : null,
+                  no_cook_reason: String(sObj.reason || ''),
+                  is_rollover: !!sObj.isRollover
+                }
+              });
+            });
+          });
+
+          if (slotInputs.length === 0) {
+            const { error } = await supabaseClient.from('meal_plan_slots').delete().eq('household_id', hid);
+            if (error) throw error;
+            return;
+          }
+
+          const { data: upsertedSlots, error: upErr } = await supabaseClient
+            .from('meal_plan_slots')
+            .upsert(slotInputs.map(x => x.row), { onConflict: 'household_id,plan_date,slot' })
+            .select('id, plan_date, slot');
+          if (upErr) throw upErr;
+
+          const slotIdMap = new Map();
+          const activeSlotIdSet = new Set();
+          (upsertedSlots || []).forEach(r => {
+            slotIdMap.set(`${r.plan_date}__${r.slot}`, r.id);
+            activeSlotIdSet.add(r.id);
+          });
+
+          const { error: delItemsErr } = await supabaseClient.from('meal_plan_items').delete().eq('household_id', hid);
+          if (delItemsErr) throw delItemsErr;
+          const { error: delExtrasErr } = await supabaseClient.from('meal_plan_extras').delete().eq('household_id', hid);
+          if (delExtrasErr) throw delExtrasErr;
+          const { error: delFruitsErr } = await supabaseClient.from('meal_plan_fruits').delete().eq('household_id', hid);
+          if (delFruitsErr) throw delFruitsErr;
+
+          const itemRows = [];
+          const extraRows = [];
+          const fruitRows = [];
+          slotInputs.forEach(({ dateStr, slotName, sObj }) => {
+            const slotId = slotIdMap.get(`${dateStr}__${slotName}`);
+            if (!slotId) return;
+            const seen = new Set();
+            VALID_CATEGORIES.forEach(cat => {
+              const arr = Array.isArray(sObj.items?.[cat]) ? sObj.items[cat] : [];
+              arr.forEach((fid, idx) => {
+                if (!foodIdSet.has(fid)) return;
+                const uk = `${slotId}__${cat}__${fid}`;
+                if (seen.has(uk)) return;
+                seen.add(uk);
+                itemRows.push({ household_id: hid, slot_id: slotId, category: cat, food_id: fid, sort_order: idx });
+              });
+            });
+            (sObj.extras || []).forEach((ex, idx) => {
+              const nm = String(ex?.name || '').trim();
+              if (!nm) return;
+              extraRows.push({
+                household_id: hid,
+                slot_id: slotId,
+                master_ingredient_id: ex.masterId || masterByName.get(nm.toLowerCase()) || null,
+                name: nm,
+                qty: String(ex.qty || '1').trim() || '1',
+                unit: String(ex.unit || 'pcs').trim() || 'pcs',
+                ingredient_group: normalizeIngredientGroup(ex.group, nm),
+                sort_order: idx
+              });
+            });
+            (sObj.fruits || []).forEach((fr, idx) => {
+              const nm = String(fr?.name || '').trim();
+              if (!nm) return;
+              fruitRows.push({
+                household_id: hid,
+                slot_id: slotId,
+                fruit_key: String(fr.id || ''),
+                master_ingredient_id: fr.masterId || masterByName.get(nm.toLowerCase()) || null,
+                name: nm,
+                qty: String(fr.qty || '1').trim() || '1',
+                unit: String(fr.unit || 'Buah').trim() || 'Buah',
+                sort_order: idx
+              });
+            });
+          });
+
+          for (const batch of chunkArray(itemRows, 300)) {
+            const { error } = await supabaseClient.from('meal_plan_items').insert(batch);
+            if (error) throw error;
+          }
+          for (const batch of chunkArray(extraRows, 300)) {
+            const { error } = await supabaseClient.from('meal_plan_extras').insert(batch);
+            if (error) throw error;
+          }
+          for (const batch of chunkArray(fruitRows, 300)) {
+            const { error } = await supabaseClient.from('meal_plan_fruits').insert(batch);
+            if (error) throw error;
+          }
+
+          const { data: existingSlots, error: selErr } = await supabaseClient.from('meal_plan_slots').select('id').eq('household_id', hid).range(0, 4999);
+          if (selErr) throw selErr;
+          await deleteObsoleteIds('meal_plan_slots', hid, 'id', (existingSlots || []).map(r => r.id), activeSlotIdSet);
+        };
+
+        const syncActualProteinWeightsToSupabase = async (hid) => {
+          const foodIdSet = new Set((foodItems.value || []).map(f => f.id));
+          const poolIdSet = new Set((weeklyMenuPool.value || []).map(e => e.id));
+          const rowMap = new Map();
+
+          Object.entries(actualProteinWeights.value || {}).forEach(([wKey, val]) => {
+            const grams = Number(val?.grams);
+            if (!(grams > 0)) return;
+            const parts = String(wKey).split('__');
+            if (parts.length < 4) return;
+            const foodId = parts[2];
+            const ingName = parts.slice(3).join('__');
+            if (!foodIdSet.has(foodId)) return;
+
+            if (parts[0] === 'batch' && isIsoDateStr(parts[1])) {
+              rowMap.set(wKey, {
+                household_id: hid,
+                weight_key: wKey,
+                scope: 'batch',
+                plan_date: null,
+                slot: null,
+                cycle_key: parts[1],
+                pool_id: null,
+                food_id: foodId,
+                ingredient_name: ingName,
+                grams: Math.round(grams * 100) / 100
+              });
+            } else if (isIsoDateStr(parts[0]) && ['bekal', 'malam'].includes(parts[1])) {
+              rowMap.set(wKey, {
+                household_id: hid,
+                weight_key: wKey,
+                scope: 'schedule',
+                plan_date: parts[0],
+                slot: parts[1],
+                cycle_key: null,
+                pool_id: null,
+                food_id: foodId,
+                ingredient_name: ingName,
+                grams: Math.round(grams * 100) / 100
+              });
+            }
+          });
+
+          (weeklyMenuPool.value || []).forEach(entry => {
+            if (!entry || !entry.id || !poolIdSet.has(entry.id) || !entry.actualWeights) return;
+            Object.entries(entry.actualWeights).forEach(([subKey, rawG]) => {
+              const grams = Number(rawG);
+              if (!(grams > 0)) return;
+              const parts = String(subKey).split('__');
+              if (parts.length < 2) return;
+              const foodId = parts[0];
+              const ingName = parts.slice(1).join('__');
+              if (!foodIdSet.has(foodId)) return;
+              const fullKey = `pool__${entry.id}__${subKey}`;
+              rowMap.set(fullKey, {
+                household_id: hid,
+                weight_key: fullKey,
+                scope: 'pool',
+                plan_date: null,
+                slot: null,
+                cycle_key: null,
+                pool_id: entry.id,
+                food_id: foodId,
+                ingredient_name: ingName,
+                grams: Math.round(grams * 100) / 100
+              });
+            });
+          });
+
+          const rows = Array.from(rowMap.values());
+          for (const batch of chunkArray(rows, 200)) {
+            const { error } = await supabaseClient.from('actual_protein_weights').upsert(batch, { onConflict: 'household_id,weight_key' });
+            if (error) throw error;
+          }
+          const { data: existing, error: selErr } = await supabaseClient.from('actual_protein_weights').select('weight_key').eq('household_id', hid).range(0, 4999);
+          if (selErr) throw selErr;
+          await deleteObsoleteIds('actual_protein_weights', hid, 'weight_key', (existing || []).map(r => r.weight_key), new Set(rowMap.keys()));
+        };
+
+        const syncCheckedItemsToSupabase = async (hid) => {
+          const keepKeys = new Set();
+          const rows = [];
+          Object.entries(checkedItems.value || {}).forEach(([k, val]) => {
+            if (!val) return;
+            keepKeys.add(k);
+            rows.push({ household_id: hid, item_key: k, is_checked: true });
+          });
+          for (const batch of chunkArray(rows, 250)) {
+            const { error } = await supabaseClient.from('shopping_checked_items').upsert(batch, { onConflict: 'household_id,item_key' });
+            if (error) throw error;
+          }
+          const { data: existing, error: selErr } = await supabaseClient.from('shopping_checked_items').select('item_key').eq('household_id', hid).range(0, 4999);
+          if (selErr) throw selErr;
+          await deleteObsoleteIds('shopping_checked_items', hid, 'item_key', (existing || []).map(r => r.item_key), keepKeys);
+        };
+
+        const syncManualShoppingToSupabase = async (hid) => {
+          const list = (manualShoppingItems.value || []).filter(i => i && i.id && (i.name || '').trim());
+          const rows = list.map(i => ({
+            id: i.id,
+            household_id: hid,
+            name: String(i.name).trim(),
+            qty: String(i.qty || ''),
+            unit: String(i.unit || 'gram').trim() || 'gram',
+            ingredient_group: normalizeIngredientGroup(i.group, i.name),
+            note: String(i.note || '')
+          }));
+          if (rows.length > 0) {
+            const { error } = await supabaseClient.from('manual_shopping_items').upsert(rows, { onConflict: 'id' });
+            if (error) throw error;
+          }
+          const { data: existing, error: selErr } = await supabaseClient.from('manual_shopping_items').select('id').eq('household_id', hid).range(0, 4999);
+          if (selErr) throw selErr;
+          await deleteObsoleteIds('manual_shopping_items', hid, 'id', (existing || []).map(r => r.id), new Set(list.map(i => i.id)));
+        };
+
+        const syncNutritionTargetsToSupabase = async (hid) => {
+          const t = nutritionTargets.value || DEFAULT_NUTRITION_TARGETS;
+          const row = {
+            household_id: hid,
+            kalori: Math.max(500, Math.round(Number(t.kalori) || 2000)),
+            karbo: Math.max(20, Math.round(Number(t.karbo) || 275)),
+            protein: Math.max(10, Math.round(Number(t.protein) || 60)),
+            lemak: Math.max(10, Math.round(Number(t.lemak) || 65)),
+            serat: Math.max(5, Math.round(Number(t.serat) || 30)),
+            gula: Math.max(5, Math.round(Number(t.gula) || 50)),
+            natrium: Math.max(200, Math.round(Number(t.natrium) || 2000)),
+            default_recipe_servings: Math.max(1, Math.min(20, Math.round(Number(t.defaultRecipeServings) || 2)))
+          };
+          const { error } = await supabaseClient.from('nutrition_targets').upsert(row, { onConflict: 'household_id' });
+          if (error) throw error;
+        };
+
+        const syncHouseholdTargetToSupabase = async (hid) => {
+          const target = Math.max(1, Math.min(28, Number(weeklyMenuTarget.value) || 10));
+          const { error } = await supabaseClient.from('households').update({ weekly_menu_target: target }).eq('id', hid);
+          if (error) throw error;
+        };
+
+        const syncSnackListToSupabase = async (hid) => {
+          const foodIdSet = new Set((foodItems.value || []).map(f => f.id));
+          const list = (snackList.value || []).filter(s => s && s.id && isIsoDateStr(s.cycleKey));
+          const rows = list.map(s => ({
+            id: s.id,
+            household_id: hid,
+            food_id: (s.foodId && foodIdSet.has(s.foodId)) ? s.foodId : null,
+            food_name: String(s.foodName || 'Cemilan').trim() || 'Cemilan',
+            food_icon: String(s.foodIcon || '🍪'),
+            portion: String(s.portion || ''),
+            cycle_key: s.cycleKey,
+            status: ['belum_dibikin', 'tersedia', 'habis'].includes(s.status) ? s.status : 'belum_dibikin',
+            planned_date: isIsoDateStr(s.plannedDate) ? s.plannedDate : null,
+            created_at: s.createdAt || new Date().toISOString()
+          }));
+          if (rows.length > 0) {
+            const { error } = await supabaseClient.from('snack_list').upsert(rows, { onConflict: 'id' });
+            if (error) throw error;
+          }
+          const { data: existing, error: selErr } = await supabaseClient.from('snack_list').select('id').eq('household_id', hid).range(0, 4999);
+          if (selErr) throw selErr;
+          await deleteObsoleteIds('snack_list', hid, 'id', (existing || []).map(r => r.id), new Set(list.map(s => s.id)));
+        };
+
+        const syncCycleFruitsToSupabase = async (hid) => {
+          const masterByName = buildMasterIdByNameMap();
+          const rows = [];
+          const keepIds = new Set();
+          Object.entries(cycleFruits.value || {}).forEach(([cycleKey, arr]) => {
+            if (!isIsoDateStr(cycleKey) || !Array.isArray(arr)) return;
+            arr.forEach(fr => {
+              const nm = String(fr?.name || '').trim();
+              if (!fr || !fr.id || !nm) return;
+              keepIds.add(fr.id);
+              rows.push({
+                id: fr.id,
+                household_id: hid,
+                cycle_key: cycleKey,
+                master_ingredient_id: fr.masterId || masterByName.get(nm.toLowerCase()) || null,
+                name: nm,
+                qty: Math.max(0.1, Number(fr.qty) || 1),
+                unit: String(fr.unit || 'Buah').trim() || 'Buah',
+                icon: String(fr.icon || '🍎')
+              });
+            });
+          });
+          if (rows.length > 0) {
+            const { error } = await supabaseClient.from('cycle_fruits').upsert(rows, { onConflict: 'id' });
+            if (error) throw error;
+          }
+          const { data: existing, error: selErr } = await supabaseClient.from('cycle_fruits').select('id').eq('household_id', hid).range(0, 4999);
+          if (selErr) throw selErr;
+          await deleteObsoleteIds('cycle_fruits', hid, 'id', (existing || []).map(r => r.id), keepIds);
+        };
+
+        // Ordered in dependency order (master -> foods -> packages -> pool -> meal_plans -> dependents)
+        const DOMAIN_SYNC_ORDER = [
+          'nutrition_targets',
+          'household_target',
+          'master_ingredients',
+          'foods',
+          'packages',
+          'pantry_stocks',
+          'manual_stocks',
+          'weekly_menu_pool',
+          'meal_plans',
+          'actual_protein_weights',
+          'checked_items',
+          'manual_shopping_items',
+          'snack_list',
+          'cycle_fruits'
+        ];
+
+        const DOMAIN_HANDLERS = {
+          nutrition_targets: syncNutritionTargetsToSupabase,
+          household_target: syncHouseholdTargetToSupabase,
+          master_ingredients: syncMasterIngredientsToSupabase,
+          foods: syncFoodsToSupabase,
+          packages: syncPackagesToSupabase,
+          pantry_stocks: syncPantryStocksToSupabase,
+          manual_stocks: syncManualStocksToSupabase,
+          weekly_menu_pool: syncWeeklyMenuPoolToSupabase,
+          meal_plans: syncMealPlansToSupabase,
+          actual_protein_weights: syncActualProteinWeightsToSupabase,
+          checked_items: syncCheckedItemsToSupabase,
+          manual_shopping_items: syncManualShoppingToSupabase,
+          snack_list: syncSnackListToSupabase,
+          cycle_fruits: syncCycleFruitsToSupabase
+        };
+
+        const flushDirtyDomains = async () => {
+          if (syncInFlight) return;
+          if (!supabaseClient || !authUser.value || !householdId.value || !navigator.onLine) {
+            if (dirtyDomains.size > 0) {
+              syncStatus.value = 'offline';
+            }
+            return;
+          }
+          if (dirtyDomains.size === 0) {
+            if (syncStatus.value !== 'synced') syncStatus.value = 'synced';
+            return;
+          }
+
+          syncInFlight = true;
+          syncStatus.value = 'syncing';
+          syncErrorMessage.value = '';
+          const hid = householdId.value;
+          localMutationGuardUntil = Date.now() + 2500;
+
+          const toRun = dirtyDomains.has('all')
+            ? [...DOMAIN_SYNC_ORDER]
+            : DOMAIN_SYNC_ORDER.filter(d => dirtyDomains.has(d));
+
+          dirtyDomains.clear();
+          persistPendingDomains();
+
+          let lastErr = null;
+          for (let i = 0; i < toRun.length; i++) {
+            const domain = toRun[i];
+            const fn = DOMAIN_HANDLERS[domain];
+            if (!fn) continue;
+            try {
+              localMutationGuardUntil = Date.now() + 2500;
+              await fn(hid);
+            } catch (err) {
+              console.warn(`Supabase sync error [${domain}]:`, err);
+              lastErr = err;
+              for (let j = i; j < toRun.length; j++) {
+                dirtyDomains.add(toRun[j]);
+              }
+              persistPendingDomains();
+              break;
+            }
+          }
+
+          localMutationGuardUntil = Date.now() + 1800;
+          syncInFlight = false;
+
+          if (lastErr) {
+            syncErrorMessage.value = lastErr.message || String(lastErr);
+            syncStatus.value = navigator.onLine ? 'error' : 'offline';
+          } else if (dirtyDomains.size > 0) {
+            syncStatus.value = 'syncing';
+            setTimeout(() => { flushDirtyDomains(); }, 250);
+          } else {
+            syncErrorMessage.value = '';
+            markSyncSuccessTimestamp();
+            syncStatus.value = 'synced';
+          }
+        };
+
+        const queueSync = (...domains) => {
+          const list = domains.length > 0 ? domains : ['all'];
+          list.forEach(d => dirtyDomains.add(d));
+          persistPendingDomains();
+          syncStatus.value = (navigator.onLine && supabaseClient && authUser.value && householdId.value) ? 'syncing' : 'offline';
+          localMutationGuardUntil = Date.now() + 2500;
+          if (syncTimer) clearTimeout(syncTimer);
+          syncTimer = setTimeout(() => {
+            flushDirtyDomains();
+          }, 350);
+        };
+
+        const triggerSyncServer = () => {
+          queueSync('all');
+        };
+
+        // --- PULL FULL RELATIONAL SNAPSHOT FROM SUPABASE ---
+        const pullSyncFromSupabase = async (silent = false) => {
+          if (!supabaseClient || !authUser.value || !householdId.value) {
+            if (!silent) showToast('Silakan login akun Elfoody terlebih dahulu.', 'error');
+            return;
+          }
+          if (!navigator.onLine) {
+            syncStatus.value = 'offline';
+            if (!silent) showToast('Sedang offline. Menampilkan data dari cache lokal.', 'info');
+            return;
+          }
+          if (dirtyDomains.size > 0 || syncInFlight) {
+            await flushDirtyDomains();
+            if (dirtyDomains.size > 0) return;
+          }
+
+          const hid = householdId.value;
+          try {
+            if (!silent) syncStatus.value = 'syncing';
+            const [
+              hhRes,
+              nutRes,
+              miRes,
+              foodsRes,
+              fiRes,
+              pkgsRes,
+              pkgItemsRes,
+              pkgExtrasRes,
+              pantryRes,
+              manualRes,
+              poolRes,
+              poolItemsRes,
+              poolExtrasRes,
+              poolFruitsRes,
+              slotsRes,
+              slotItemsRes,
+              slotExtrasRes,
+              slotFruitsRes,
+              weightsRes,
+              checksRes,
+              mShopRes,
+              snacksRes,
+              cFruitsRes
+            ] = await Promise.all([
+              supabaseClient.from('households').select('id,name,weekly_menu_target').eq('id', hid).maybeSingle(),
+              supabaseClient.from('nutrition_targets').select('*').eq('household_id', hid).maybeSingle(),
+              supabaseClient.from('master_ingredients').select('*').eq('household_id', hid).range(0, 4999),
+              supabaseClient.from('foods').select('*').eq('household_id', hid).range(0, 4999),
+              supabaseClient.from('food_ingredients').select('*').eq('household_id', hid).order('sort_order', { ascending: true }).range(0, 4999),
+              supabaseClient.from('packages').select('*').eq('household_id', hid).range(0, 4999),
+              supabaseClient.from('package_items').select('*').eq('household_id', hid).order('sort_order', { ascending: true }).range(0, 4999),
+              supabaseClient.from('package_extras').select('*').eq('household_id', hid).order('sort_order', { ascending: true }).range(0, 4999),
+              supabaseClient.from('pantry_stocks').select('*').eq('household_id', hid).range(0, 4999),
+              supabaseClient.from('manual_stocks').select('*').eq('household_id', hid).range(0, 4999),
+              supabaseClient.from('weekly_menu_pool').select('*').eq('household_id', hid).order('created_at', { ascending: true }).range(0, 4999),
+              supabaseClient.from('weekly_pool_items').select('*').eq('household_id', hid).order('sort_order', { ascending: true }).range(0, 4999),
+              supabaseClient.from('weekly_pool_extras').select('*').eq('household_id', hid).order('sort_order', { ascending: true }).range(0, 4999),
+              supabaseClient.from('weekly_pool_fruits').select('*').eq('household_id', hid).order('sort_order', { ascending: true }).range(0, 4999),
+              supabaseClient.from('meal_plan_slots').select('*').eq('household_id', hid).range(0, 4999),
+              supabaseClient.from('meal_plan_items').select('*').eq('household_id', hid).order('sort_order', { ascending: true }).range(0, 4999),
+              supabaseClient.from('meal_plan_extras').select('*').eq('household_id', hid).order('sort_order', { ascending: true }).range(0, 4999),
+              supabaseClient.from('meal_plan_fruits').select('*').eq('household_id', hid).order('sort_order', { ascending: true }).range(0, 4999),
+              supabaseClient.from('actual_protein_weights').select('*').eq('household_id', hid).range(0, 4999),
+              supabaseClient.from('shopping_checked_items').select('*').eq('household_id', hid).range(0, 4999),
+              supabaseClient.from('manual_shopping_items').select('*').eq('household_id', hid).range(0, 4999),
+              supabaseClient.from('snack_list').select('*').eq('household_id', hid).order('created_at', { ascending: true }).range(0, 4999),
+              supabaseClient.from('cycle_fruits').select('*').eq('household_id', hid).range(0, 4999)
+            ]);
+
+            const allResults = [
+              hhRes, nutRes, miRes, foodsRes, fiRes, pkgsRes, pkgItemsRes, pkgExtrasRes,
+              pantryRes, manualRes, poolRes, poolItemsRes, poolExtrasRes, poolFruitsRes,
+              slotsRes, slotItemsRes, slotExtrasRes, slotFruitsRes, weightsRes,
+              checksRes, mShopRes, snacksRes, cFruitsRes
+            ];
+            for (const res of allResults) {
+              if (res.error) throw res.error;
+            }
+
+            if (hhRes.data) {
+              if (hhRes.data.name) householdName.value = hhRes.data.name;
+              if (hhRes.data.weekly_menu_target) {
+                weeklyMenuTarget.value = Math.max(1, Math.min(28, Number(hhRes.data.weekly_menu_target) || 10));
+              }
+            }
+
+            if (nutRes.data) {
+              nutritionTargets.value = {
+                kalori: Number(nutRes.data.kalori) || 2000,
+                karbo: Number(nutRes.data.karbo) || 275,
+                protein: Number(nutRes.data.protein) || 60,
+                lemak: Number(nutRes.data.lemak) || 65,
+                serat: Number(nutRes.data.serat) || 30,
+                gula: Number(nutRes.data.gula) || 50,
+                natrium: Number(nutRes.data.natrium) || 2000,
+                defaultRecipeServings: Number(nutRes.data.default_recipe_servings) || 2
+              };
+            }
+
+            // Master Ingredients
+            masterIngredients.value = migrateMasterIngredientsGroups((miRes.data || []).map(r => {
+              const hasCustomNut = ['custom_kalori', 'custom_karbo', 'custom_protein', 'custom_lemak', 'custom_serat', 'custom_gula', 'custom_natrium'].some(c => r[c] !== null && r[c] !== undefined);
+              return {
+                id: r.id,
+                name: r.name,
+                unit: r.unit || 'gram',
+                group: r.ingredient_group || 'Bumbu',
+                note: r.note || '',
+                icon: r.icon || getGroupIcon(r.ingredient_group),
+                keywords: Array.isArray(r.keywords) ? r.keywords : [String(r.name || '').toLowerCase()],
+                gramPerUnit: r.gram_per_unit != null ? Number(r.gram_per_unit) : '',
+                nutrition: hasCustomNut ? {
+                  kalori: r.custom_kalori != null ? Number(r.custom_kalori) : '',
+                  karbo: r.custom_karbo != null ? Number(r.custom_karbo) : '',
+                  protein: r.custom_protein != null ? Number(r.custom_protein) : '',
+                  lemak: r.custom_lemak != null ? Number(r.custom_lemak) : '',
+                  serat: r.custom_serat != null ? Number(r.custom_serat) : '',
+                  gula: r.custom_gula != null ? Number(r.custom_gula) : '',
+                  natrium: r.custom_natrium != null ? Number(r.custom_natrium) : ''
+                } : null,
+                updatedAt: r.updated_at || new Date().toISOString()
+              };
+            }));
+
+            // Foods + Ingredients
+            const ingByFood = {};
+            (fiRes.data || []).forEach(r => {
+              if (!ingByFood[r.food_id]) ingByFood[r.food_id] = [];
+              ingByFood[r.food_id].push({
+                name: r.name,
+                qty: r.qty ?? '',
+                unit: r.unit ?? '',
+                group: r.ingredient_group || 'Lainnya',
+                masterId: r.master_ingredient_id || ''
+              });
+            });
+            foodItems.value = migrateFoodIngredientsGroups((foodsRes.data || []).map(r => ({
+              id: r.id,
+              name: r.name,
+              category: r.category || (Array.isArray(r.categories) && r.categories[0]) || 'protein',
+              categories: Array.isArray(r.categories) && r.categories.length > 0 ? r.categories : [r.category || 'protein'],
+              cookingMethods: Array.isArray(r.cooking_methods) ? r.cooking_methods : [],
+              portion: r.portion || '',
+              nutritionServings: Number(r.nutrition_servings) || 1,
+              notes: r.notes || '',
+              recipeUrl: r.recipe_url || '',
+              batchMode: r.batch_mode || 'per_saji',
+              batchServings: Number(r.batch_servings) || 1,
+              baseBatchId: r.base_batch_id || '',
+              ingredients: ingByFood[r.id] || []
+            })));
+
+            // Packages + Items + Extras
+            const pkgItemsMap = {};
+            (pkgItemsRes.data || []).forEach(r => {
+              if (!pkgItemsMap[r.package_id]) pkgItemsMap[r.package_id] = createEmptyFormItems();
+              if (Array.isArray(pkgItemsMap[r.package_id][r.category])) {
+                pkgItemsMap[r.package_id][r.category].push(r.food_id);
+              }
+            });
+            const pkgExtrasMap = {};
+            (pkgExtrasRes.data || []).forEach(r => {
+              if (!pkgExtrasMap[r.package_id]) pkgExtrasMap[r.package_id] = [];
+              pkgExtrasMap[r.package_id].push({
+                masterId: r.master_ingredient_id || '',
+                name: r.name,
+                qty: r.qty || '1',
+                unit: r.unit || 'pcs',
+                group: r.ingredient_group || 'Alat'
+              });
+            });
+            packages.value = (pkgsRes.data || []).map(r => ({
+              id: r.id,
+              name: r.name,
+              description: r.description || '',
+              items: pkgItemsMap[r.id] || createEmptyFormItems(),
+              extras: pkgExtrasMap[r.id] || []
+            }));
+
+            // Pantry Stocks
+            const nextPantry = {};
+            (pantryRes.data || []).forEach(r => {
+              nextPantry[r.id] = {
+                id: r.id,
+                masterId: r.master_ingredient_id || '',
+                name: r.name,
+                group: r.ingredient_group || 'Bumbu',
+                qty: r.qty || '1',
+                unit: r.unit || 'gram',
+                status: r.status || undefined,
+                note: r.note || '',
+                updatedAt: r.updated_at || new Date().toISOString()
+              };
+            });
+            pantryStocks.value = migratePantryStocksGroups(nextPantry);
+            ensurePantryStaples(true);
+
+            // Manual Fridge Stocks
+            const nextManual = {};
+            (manualRes.data || []).forEach(r => {
+              nextManual[r.food_id] = {
+                qty: Number(r.qty) || 0,
+                note: r.note || '',
+                updatedAt: r.updated_at || new Date().toISOString()
+              };
+            });
+            manualStocks.value = nextManual;
+
+            // Actual Protein Weights (split into schedule/batch map AND pool subkeys)
+            const nextWeights = {};
+            const poolWeightsMap = {};
+            (weightsRes.data || []).forEach(r => {
+              if (r.scope === 'pool' && r.pool_id) {
+                if (!poolWeightsMap[r.pool_id]) poolWeightsMap[r.pool_id] = {};
+                poolWeightsMap[r.pool_id][`${r.food_id}__${r.ingredient_name}`] = Number(r.grams);
+              } else {
+                const entry = {
+                  grams: Number(r.grams),
+                  updatedAt: r.updated_at || new Date().toISOString()
+                };
+                if (r.scope === 'batch') {
+                  entry.isBatch = true;
+                  entry.baseBatchId = r.food_id;
+                  entry.ingName = r.ingredient_name;
+                }
+                nextWeights[r.weight_key] = entry;
+              }
+            });
+            actualProteinWeights.value = nextWeights;
+
+            // Weekly Menu Pool
+            const wpItemsMap = {};
+            (poolItemsRes.data || []).forEach(r => {
+              if (!wpItemsMap[r.pool_id]) wpItemsMap[r.pool_id] = createEmptyFormItems();
+              if (Array.isArray(wpItemsMap[r.pool_id][r.category])) {
+                wpItemsMap[r.pool_id][r.category].push(r.food_id);
+              }
+            });
+            const wpExtrasMap = {};
+            (poolExtrasRes.data || []).forEach(r => {
+              if (!wpExtrasMap[r.pool_id]) wpExtrasMap[r.pool_id] = [];
+              wpExtrasMap[r.pool_id].push({
+                masterId: r.master_ingredient_id || '',
+                name: r.name,
+                qty: r.qty || '1',
+                unit: r.unit || 'pcs',
+                group: r.ingredient_group || 'Alat'
+              });
+            });
+            const wpFruitsMap = {};
+            (poolFruitsRes.data || []).forEach(r => {
+              if (!wpFruitsMap[r.pool_id]) wpFruitsMap[r.pool_id] = [];
+              wpFruitsMap[r.pool_id].push({
+                id: r.fruit_key || ('fr_' + r.id),
+                masterId: r.master_ingredient_id || '',
+                name: r.name,
+                qty: r.qty || '1',
+                unit: r.unit || 'Buah'
+              });
+            });
+            weeklyMenuPool.value = (poolRes.data || []).map(r => ({
+              id: r.id,
+              cycleKey: r.cycle_key,
+              label: r.label,
+              type: r.entry_type || 'satuan',
+              packageId: r.package_id || null,
+              items: wpItemsMap[r.id] || createEmptyFormItems(),
+              extras: wpExtrasMap[r.id] || [],
+              fruits: wpFruitsMap[r.id] || [],
+              assignedDate: r.assigned_date || null,
+              assignedSlot: r.assigned_slot || null,
+              status: r.status || 'planned',
+              isRollover: !!r.is_rollover,
+              rolloverFromCycle: r.rollover_from_cycle || null,
+              rolloverChildId: r.rollover_child_id || null,
+              actualWeights: poolWeightsMap[r.id] || {},
+              createdAt: r.created_at || new Date().toISOString(),
+              updatedAt: r.updated_at || new Date().toISOString()
+            }));
+
+            // Meal Plans
+            const mpItemsMap = {};
+            (slotItemsRes.data || []).forEach(r => {
+              if (!mpItemsMap[r.slot_id]) mpItemsMap[r.slot_id] = createEmptyFormItems();
+              if (Array.isArray(mpItemsMap[r.slot_id][r.category])) {
+                mpItemsMap[r.slot_id][r.category].push(r.food_id);
+              }
+            });
+            const mpExtrasMap = {};
+            (slotExtrasRes.data || []).forEach(r => {
+              if (!mpExtrasMap[r.slot_id]) mpExtrasMap[r.slot_id] = [];
+              mpExtrasMap[r.slot_id].push({
+                masterId: r.master_ingredient_id || '',
+                name: r.name,
+                qty: r.qty || '1',
+                unit: r.unit || 'pcs',
+                group: r.ingredient_group || 'Alat'
+              });
+            });
+            const mpFruitsMap = {};
+            (slotFruitsRes.data || []).forEach(r => {
+              if (!mpFruitsMap[r.slot_id]) mpFruitsMap[r.slot_id] = [];
+              mpFruitsMap[r.slot_id].push({
+                id: r.fruit_key || ('fr_' + r.id),
+                masterId: r.master_ingredient_id || '',
+                name: r.name,
+                qty: r.qty || '1',
+                unit: r.unit || 'Buah'
+              });
+            });
+            const nextPlans = {};
+            (slotsRes.data || []).forEach(r => {
+              if (!nextPlans[r.plan_date]) {
+                nextPlans[r.plan_date] = { bekal: null, malam: null, updatedAt: r.updated_at || new Date().toISOString() };
+              }
+              const sType = r.slot_type || 'satuan';
+              const slotObj = {
+                type: sType,
+                packageId: r.package_id || null,
+                items: mpItemsMap[r.id] || createEmptyFormItems(),
+                extras: mpExtrasMap[r.id] || [],
+                fruits: mpFruitsMap[r.id] || [],
+                poolId: r.pool_id || null,
+                isRollover: !!r.is_rollover,
+                updatedAt: r.updated_at || new Date().toISOString()
+              };
+              if (sType === 'tidak_masak') {
+                slotObj.label = 'Tidak Masak';
+                slotObj.reason = r.no_cook_reason || 'Tidak Masak';
+                slotObj.isNoCook = true;
+              }
+              nextPlans[r.plan_date][r.slot] = slotObj;
+            });
+            mealPlans.value = nextPlans;
+
+            // Checked Items
+            const nextChecks = {};
+            (checksRes.data || []).forEach(r => {
+              if (r.is_checked) nextChecks[r.item_key] = true;
+            });
+            checkedItems.value = nextChecks;
+
+            // Manual Shopping Items
+            manualShoppingItems.value = (mShopRes.data || []).map(r => ({
+              id: r.id,
+              name: r.name,
+              qty: r.qty || '',
+              unit: r.unit || 'gram',
+              group: r.ingredient_group || 'Bumbu',
+              note: r.note || '',
+              updatedAt: r.updated_at || new Date().toISOString()
+            }));
+
+            // Snack List
+            snackList.value = (snacksRes.data || []).map(r => ({
+              id: r.id,
+              foodId: r.food_id || null,
+              foodName: r.food_name || 'Cemilan',
+              foodIcon: r.food_icon || '🍪',
+              portion: r.portion || '',
+              cycleKey: r.cycle_key,
+              status: r.status || 'belum_dibikin',
+              plannedDate: r.planned_date || null,
+              createdAt: r.created_at || new Date().toISOString(),
+              updatedAt: r.updated_at || new Date().toISOString()
+            }));
+
+            // Cycle Fruits
+            const nextCycleFruits = {};
+            (cFruitsRes.data || []).forEach(r => {
+              if (!nextCycleFruits[r.cycle_key]) nextCycleFruits[r.cycle_key] = [];
+              nextCycleFruits[r.cycle_key].push({
+                id: r.id,
+                masterId: r.master_ingredient_id || '',
+                name: r.name,
+                qty: Number(r.qty) || 1,
+                unit: r.unit || 'Buah',
+                icon: r.icon || '🍎'
+              });
+            });
+            cycleFruits.value = nextCycleFruits;
+
+            writeLocalCacheAll();
+            markSyncSuccessTimestamp();
+            syncErrorMessage.value = '';
+            syncStatus.value = 'synced';
+
+            if (activeTab.value !== 'isi' || !isDraftDirty.value) {
+              loadDayIntoDraft(selectedDate.value);
+            }
+            nextTick(() => { if (window.lucide) lucide.createIcons(); });
+
+            if (!silent) {
+              showToast('Data berhasil disinkronkan dari Supabase!', 'success');
+            }
+          } catch (err) {
+            console.warn('Pull sync error:', err);
+            syncErrorMessage.value = err.message || String(err);
+            syncStatus.value = navigator.onLine ? 'error' : 'offline';
+            if (!silent) {
+              showToast('Gagal memuat dari Supabase: ' + (err.message || err), 'error');
+            }
+          }
+        };
+
+        const pullSyncFromServer = (silent = false) => pullSyncFromSupabase(silent);
+
+        // --- REALTIME SUBSCRIPTION ---
+        const unsubscribeRealtime = async () => {
+          if (realtimeChannel && supabaseClient) {
+            try {
+              await supabaseClient.removeChannel(realtimeChannel);
+            } catch (e) {}
+          }
+          realtimeChannel = null;
+          realtimeConnected.value = false;
+        };
+
+        const subscribeRealtime = async (hid) => {
+          await unsubscribeRealtime();
+          if (!supabaseClient || !hid) return;
+
+          const tables = [
+            'households', 'nutrition_targets', 'master_ingredients', 'foods', 'food_ingredients',
+            'packages', 'package_items', 'package_extras', 'pantry_stocks', 'manual_stocks',
+            'weekly_menu_pool', 'weekly_pool_items', 'weekly_pool_extras', 'weekly_pool_fruits',
+            'meal_plan_slots', 'meal_plan_items', 'meal_plan_extras', 'meal_plan_fruits',
+            'actual_protein_weights', 'shopping_checked_items', 'manual_shopping_items',
+            'snack_list', 'cycle_fruits'
+          ];
+
+          let channel = supabaseClient.channel(`elfoody-household-${hid}`);
+          const handleChange = () => {
+            if (syncInFlight || dirtyDomains.size > 0 || Date.now() < localMutationGuardUntil) {
+              if (realtimePullTimer) clearTimeout(realtimePullTimer);
+              const waitMs = Math.max(600, localMutationGuardUntil - Date.now() + 250);
+              realtimePullTimer = setTimeout(() => {
+                if (!syncInFlight && dirtyDomains.size === 0 && Date.now() >= localMutationGuardUntil) {
+                  pullSyncFromSupabase(true);
+                }
+              }, waitMs);
+              return;
+            }
+            if (realtimePullTimer) clearTimeout(realtimePullTimer);
+            realtimePullTimer = setTimeout(() => {
+              pullSyncFromSupabase(true);
+            }, 450);
+          };
+
+          tables.forEach(tbl => {
+            const filterCol = tbl === 'households' ? 'id' : 'household_id';
+            channel = channel.on(
+              'postgres_changes',
+              { event: '*', schema: 'public', table: tbl, filter: `${filterCol}=eq.${hid}` },
+              handleChange
+            );
+          });
+
+          channel.subscribe((status) => {
+            realtimeConnected.value = status === 'SUBSCRIBED';
+          });
+          realtimeChannel = channel;
+        };
+
+        // --- HOUSEHOLD RESOLUTION & AUTH FLOW ---
+        const formatClaimErrorMessage = (rawMsg) => {
+          const msg = String(rawMsg || '');
+          if (/email_not_confirmed/i.test(msg)) {
+            return 'Email Anda belum diverifikasi. Silakan buka Inbox/Spam lalu klik tautan aktivasi dari Supabase, setelah itu tekan "Cek Ulang Akses".';
+          }
+          if (/email_not_invited/i.test(msg)) {
+            return 'Email ini belum terdaftar di daftar email keluarga Elfoody. Pastikan menggunakan email istri/suami yang didaftarkan.';
+          }
+          return 'Gagal menautkan akun ke dapur keluarga: ' + msg;
+        };
+
+        const resolveUserHousehold = async (uid) => {
+          if (!supabaseClient || !uid) return null;
+          const cacheKey = `elfoody_household_id_${uid}`;
+          const nameKey = `elfoody_household_name_${uid}`;
+          const roleKey = `elfoody_household_role_${uid}`;
+
+          if (!navigator.onLine) {
+            const cachedHid = localStorage.getItem(cacheKey);
+            if (cachedHid) {
+              householdId.value = cachedHid;
+              householdName.value = localStorage.getItem(nameKey) || 'Keluarga Elfoody';
+              householdRole.value = localStorage.getItem(roleKey) || 'member';
+              householdError.value = '';
+              return cachedHid;
+            }
+          }
+
+          let { data: memberRow, error: memErr } = await supabaseClient
+            .from('household_members')
+            .select('household_id, role, display_name')
+            .eq('user_id', uid)
+            .limit(1)
+            .maybeSingle();
+
+          if (memErr) {
+            const cachedHid = localStorage.getItem(cacheKey);
+            if (cachedHid && !navigator.onLine) {
+              householdId.value = cachedHid;
+              householdName.value = localStorage.getItem(nameKey) || 'Keluarga Elfoody';
+              householdRole.value = localStorage.getItem(roleKey) || 'member';
+              householdError.value = '';
+              return cachedHid;
+            }
+            householdError.value = 'Gagal memeriksa keanggotaan rumah tangga: ' + memErr.message;
+            householdId.value = null;
+            return null;
+          }
+
+          if (!memberRow || !memberRow.household_id) {
+            if (navigator.onLine) {
+              const { error: claimErr } = await supabaseClient.rpc('claim_household_membership');
+              if (claimErr) {
+                householdId.value = null;
+                householdError.value = formatClaimErrorMessage(claimErr.message);
+                return null;
+              }
+              const { data: claimedRow, error: claimedErr } = await supabaseClient
+                .from('household_members')
+                .select('household_id, role, display_name')
+                .eq('user_id', uid)
+                .limit(1)
+                .maybeSingle();
+              if (claimedErr) {
+                householdId.value = null;
+                householdError.value = 'Gagal memuat keanggotaan setelah aktivasi: ' + claimedErr.message;
+                return null;
+              }
+              memberRow = claimedRow;
+            }
+          }
+
+          if (!memberRow || !memberRow.household_id) {
+            householdId.value = null;
+            householdError.value = 'Email Anda belum terhubung ke Keluarga Elfoody. Pastikan menggunakan email keluarga yang didaftarkan dan sudah terverifikasi.';
+            return null;
+          }
+
+          householdId.value = memberRow.household_id;
+          householdRole.value = memberRow.role || 'member';
+          householdError.value = '';
+          localStorage.setItem(cacheKey, memberRow.household_id);
+          localStorage.setItem(roleKey, householdRole.value);
+
+          const { data: hhRow } = await supabaseClient
+            .from('households')
+            .select('name, weekly_menu_target')
+            .eq('id', memberRow.household_id)
+            .maybeSingle();
+          if (hhRow) {
+            householdName.value = hhRow.name || 'Keluarga Elfoody';
+            localStorage.setItem(nameKey, householdName.value);
+          }
+          return memberRow.household_id;
+        };
+
+        const onAuthenticatedSession = async (session) => {
+          authUser.value = session?.user ? { id: session.user.id, email: session.user.email } : null;
+          if (!authUser.value) {
+            householdId.value = null;
+            await unsubscribeRealtime();
+            syncStatus.value = 'offline';
+            authReady.value = true;
+            return;
+          }
+
+          const hid = await resolveUserHousehold(authUser.value.id);
+          authReady.value = true;
+          if (!hid) {
+            syncStatus.value = 'error';
+            return;
+          }
+
+          await subscribeRealtime(hid);
+
+          const rescuedDone = localStorage.getItem(getRescueMarkerKey(hid));
+          if (!rescuedDone && rescueSummary.value.hasLocalData && navigator.onLine) {
+            try {
+              await fetchCloudSummaryCounts(hid);
+              showRescueModal.value = true;
+              nextTick(() => { if (window.lucide) window.lucide.createIcons(); });
+              return;
+            } catch (e) {
+              console.warn('Could not check rescue counts:', e);
+            }
+          }
+
+          await flushDirtyDomains();
+          await pullSyncFromSupabase(true);
+        };
+
+        const retryResolveHousehold = async () => {
+          if (!authUser.value) return;
+          authReady.value = false;
+          const { data } = await supabaseClient.auth.getSession();
+          await onAuthenticatedSession(data?.session || null);
+        };
+
+        const getEmailRedirectUrl = () => {
+          if (typeof window !== 'undefined' && window.location && /^https?:/i.test(window.location.protocol)) {
+            return window.location.origin + window.location.pathname;
+          }
+          return undefined;
+        };
+
+        const switchAuthMode = (mode) => {
+          authMode.value = mode === 'signup' ? 'signup' : 'login';
+          loginError.value = '';
+          loginNeedsConfirmation.value = false;
+          if (authMode.value === 'login') {
+            signupSuccessMessage.value = '';
+            signupConfirmPassword.value = '';
+          }
+        };
+
+        const signupWithEmail = async () => {
+          if (!supabaseClient) {
+            loginError.value = 'SDK Supabase gagal dimuat. Periksa koneksi internet Anda lalu muat ulang halaman.';
+            return;
+          }
+          const email = (loginEmail.value || '').trim().toLowerCase();
+          const password = loginPassword.value || '';
+          const confirmPw = signupConfirmPassword.value || '';
+          loginError.value = '';
+          loginNeedsConfirmation.value = false;
+          signupSuccessMessage.value = '';
+
+          if (!email) {
+            loginError.value = 'Email keluarga wajib diisi.';
+            return;
+          }
+          if (password.length < 6) {
+            loginError.value = 'Password minimal 6 karakter.';
+            return;
+          }
+          if (password !== confirmPw) {
+            loginError.value = 'Konfirmasi password tidak sama dengan password baru.';
+            return;
+          }
+
+          loginLoading.value = true;
+          try {
+            const redirectUrl = getEmailRedirectUrl();
+            const signUpPayload = redirectUrl
+              ? { email, password, options: { emailRedirectTo: redirectUrl } }
+              : { email, password };
+            const { data, error } = await supabaseClient.auth.signUp(signUpPayload);
+            if (error) throw error;
+
+            if (data?.session) {
+              loginPassword.value = '';
+              signupConfirmPassword.value = '';
+              await onAuthenticatedSession(data.session);
+              showToast('Akun aktif & terhubung ke Dapur Elfoody!', 'success');
+              return;
+            }
+
+            if (data?.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+              signupPendingEmail.value = email;
+              loginNeedsConfirmation.value = true;
+              loginError.value = 'Email ini sudah pernah didaftarkan sebelumnya. Silakan buka tab "Masuk" untuk login, atau klik "Kirim Ulang Link Verifikasi" jika belum sempat konfirmasi email.';
+              return;
+            }
+
+            loginPassword.value = '';
+            signupConfirmPassword.value = '';
+            signupPendingEmail.value = email;
+            signupSuccessMessage.value = `Link aktivasi telah dikirim ke ${email}. Buka Inbox (atau folder Spam) lalu klik tautan konfirmasi di email tersebut. Jika browser mengarah ke halaman localhost atau halaman kosong, tidak masalah — email tetap sudah terkonfirmasi! Setelah itu klik "Kembali ke Tab Masuk" lalu login dengan email & password yang baru Anda buat.`;
+          } catch (err) {
+            const msg = String(err?.message || err || '');
+            if (/user already registered|already been registered/i.test(msg)) {
+              signupPendingEmail.value = email;
+              loginNeedsConfirmation.value = true;
+              loginError.value = 'Email ini sudah terdaftar. Silakan gunakan tab "Masuk" atau klik "Kirim Ulang Link Verifikasi".';
+            } else if (/rate limit|too many requests|over_email_send_rate_limit/i.test(msg)) {
+              loginError.value = 'Terlalu sering mengirim email verifikasi. Tunggu sekitar 1 menit lalu coba lagi.';
+            } else if (/password/i.test(msg)) {
+              loginError.value = 'Password minimal 6 karakter.';
+            } else {
+              loginError.value = msg;
+            }
+          } finally {
+            loginLoading.value = false;
+          }
+        };
+
+        const resendSignupEmail = async () => {
+          if (!supabaseClient) return;
+          const email = (signupPendingEmail.value || loginEmail.value || '').trim().toLowerCase();
+          if (!email) {
+            loginError.value = 'Masukkan email keluarga terlebih dahulu.';
+            return;
+          }
+          resendLoading.value = true;
+          loginError.value = '';
+          try {
+            const redirectUrl = getEmailRedirectUrl();
+            const resendPayload = redirectUrl
+              ? { type: 'signup', email, options: { emailRedirectTo: redirectUrl } }
+              : { type: 'signup', email };
+            const { error } = await supabaseClient.auth.resend(resendPayload);
+            if (error) throw error;
+            signupPendingEmail.value = email;
+            loginNeedsConfirmation.value = false;
+            signupSuccessMessage.value = `Link verifikasi baru telah dikirim ke ${email}. Cek Inbox atau folder Spam, klik tautannya, lalu masuk melalui tab "Masuk".`;
+            showToast('Link verifikasi berhasil dikirim ulang!', 'success');
+          } catch (err) {
+            const msg = String(err?.message || err || '');
+            if (/rate limit|too many requests|over_email_send_rate_limit/i.test(msg)) {
+              loginError.value = 'Harap tunggu 1 menit sebelum meminta pengiriman ulang email.';
+            } else {
+              loginError.value = 'Gagal mengirim ulang link verifikasi: ' + msg;
+            }
+          } finally {
+            resendLoading.value = false;
+          }
+        };
+
+        const loginWithPassword = async () => {
+          if (!supabaseClient) {
+            loginError.value = 'SDK Supabase gagal dimuat. Periksa koneksi internet Anda lalu muat ulang halaman.';
+            return;
+          }
+          const email = (loginEmail.value || '').trim().toLowerCase();
+          const password = loginPassword.value || '';
+          if (!email || !password) {
+            loginError.value = 'Email dan password wajib diisi.';
+            return;
+          }
+          loginLoading.value = true;
+          loginError.value = '';
+          loginNeedsConfirmation.value = false;
+          try {
+            const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+            if (error) throw error;
+            loginPassword.value = '';
+            await onAuthenticatedSession(data.session);
+            if (householdId.value) {
+              showToast('Login berhasil! Selamat datang di Dapur Elfoody.', 'success');
+            }
+          } catch (err) {
+            const msg = String(err?.message || err || '');
+            if (/email not confirmed/i.test(msg)) {
+              signupPendingEmail.value = email;
+              loginNeedsConfirmation.value = true;
+              loginError.value = 'Email belum diverifikasi. Cek Inbox/Spam lalu klik link aktivasi dari Supabase, atau klik tombol di bawah untuk kirim ulang.';
+            } else if (/invalid login credentials/i.test(msg)) {
+              loginError.value = 'Email atau password salah. Jika baru pertama kali memakai aplikasi ini, pilih tab "Aktivasi Akun Baru" terlebih dahulu.';
+            } else {
+              loginError.value = msg;
+            }
+          } finally {
+            loginLoading.value = false;
+          }
+        };
+
+        const signOutSupabase = async () => {
+          if (!supabaseClient) return;
+          if (dirtyDomains.size > 0 && navigator.onLine) {
+            await flushDirtyDomains();
+          }
+          await unsubscribeRealtime();
+          await supabaseClient.auth.signOut();
+          showSyncModal.value = false;
+          authUser.value = null;
+          householdId.value = null;
+          householdError.value = '';
+          syncStatus.value = 'offline';
+          showToast('Anda telah keluar dari akun Elfoody.', 'info');
+        };
+
+        const initSupabaseAuth = async () => {
+          if (!supabaseClient) {
+            authReady.value = true;
+            syncStatus.value = 'offline';
+            return;
+          }
+          try {
+            const { data } = await supabaseClient.auth.getSession();
+            await onAuthenticatedSession(data?.session || null);
+          } catch (e) {
+            console.warn('Supabase getSession error:', e);
+            authReady.value = true;
+          }
+
+          supabaseClient.auth.onAuthStateChange((event, session) => {
+            if (event === 'SIGNED_OUT') {
+              authUser.value = null;
+              householdId.value = null;
+              unsubscribeRealtime();
+              syncStatus.value = 'offline';
+            } else if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
+              if (session?.user && (!authUser.value || authUser.value.id !== session.user.id)) {
+                onAuthenticatedSession(session);
+              }
+            }
+          });
         };
 
         const saveFoods = () => {
           localStorage.setItem('seleraku_food_items', JSON.stringify(foodItems.value));
-          triggerSyncServer();
+          queueSync('foods');
         };
         const savePackages = () => {
           localStorage.setItem('seleraku_packages', JSON.stringify(packages.value));
-          triggerSyncServer();
+          queueSync('packages');
         };
         const saveMealPlans = () => {
           localStorage.setItem('seleraku_meal_plans', JSON.stringify(mealPlans.value));
-          triggerSyncServer();
+          queueSync('meal_plans');
         };
         const saveCheckedItems = () => {
           localStorage.setItem('seleraku_shopping_checked', JSON.stringify(checkedItems.value));
-          triggerSyncServer();
+          queueSync('checked_items');
         };
         const saveManualStocks = () => {
           localStorage.setItem('seleraku_manual_stocks', JSON.stringify(manualStocks.value));
-          triggerSyncServer();
+          queueSync('manual_stocks');
         };
         const savePantryStocks = () => {
           localStorage.setItem('seleraku_pantry_stocks', JSON.stringify(pantryStocks.value));
-          triggerSyncServer();
+          queueSync('pantry_stocks');
         };
         const saveMasterIngredients = () => {
           localStorage.setItem('seleraku_master_ingredients', JSON.stringify(masterIngredients.value));
-          triggerSyncServer();
+          queueSync('master_ingredients');
         };
         const saveManualShopping = () => {
           localStorage.setItem('seleraku_manual_shopping', JSON.stringify(manualShoppingItems.value));
-          triggerSyncServer();
+          queueSync('manual_shopping_items');
         };
         const saveNutritionTargets = () => {
           localStorage.setItem('seleraku_nutrition_targets', JSON.stringify(nutritionTargets.value));
-          triggerSyncServer();
+          queueSync('nutrition_targets');
         };
         const openNutritionTargetModal = () => {
           modalNutritionTarget.value = {
@@ -8733,7 +10490,7 @@
         // --- SATURDAY FOOD PREP: ACTUAL PROTEIN WEIGHTS (AYAM, UDANG, SAPI) ---
         const saveActualProteinWeights = () => {
           localStorage.setItem('seleraku_actual_protein_weights', JSON.stringify(actualProteinWeights.value));
-          triggerSyncServer();
+          queueSync('actual_protein_weights');
         };
 
         const getDatesInRange = (startStr, endStr) => {
@@ -8771,7 +10528,7 @@
         const saveWeeklyMenuPool = () => {
           localStorage.setItem('seleraku_weekly_menu_pool', JSON.stringify(weeklyMenuPool.value));
           localStorage.setItem('seleraku_weekly_menu_target', String(weeklyMenuTarget.value));
-          triggerSyncServer();
+          queueSync('weekly_menu_pool', 'household_target', 'actual_protein_weights');
         };
 
         const setWeeklyMenuTarget = (n) => {
@@ -8899,7 +10656,7 @@
             detachEntryFromMealPlans(target);
           }
           weeklyMenuPool.value = (weeklyMenuPool.value || []).filter(e => e.id !== target.id);
-          localStorage.setItem('seleraku_meal_plans', JSON.stringify(mealPlans.value));
+          saveMealPlans();
           saveWeeklyMenuPool();
           showToast('Paket dikurangi dari daftar menu pekan ini.');
           nextTick(() => { if (window.lucide) lucide.createIcons(); });
@@ -8950,7 +10707,7 @@
             deletedMealDates.value = deletedMealDates.value.filter(d => d !== dateStr);
             localStorage.setItem('seleraku_deleted_meals', JSON.stringify(deletedMealDates.value));
           }
-          localStorage.setItem('seleraku_meal_plans', JSON.stringify(mealPlans.value));
+          saveMealPlans();
           showToast(`Sesi ${slotId === 'bekal' ? 'Makan Siang' : 'Makan Malam'} ditandai Tidak Masak: ${reason}`);
           modalPickSlotPackage.value.show = false;
           nextTick(() => { if (window.lucide) lucide.createIcons(); });
@@ -8984,7 +10741,7 @@
               if (!dayPlan.bekal && !dayPlan.malam) {
                 delete mealPlans.value[dateStr];
               }
-              localStorage.setItem('seleraku_meal_plans', JSON.stringify(mealPlans.value));
+              saveMealPlans();
               showToast(wasNoCook ? 'Status Tidak Masak dibatalkan.' : 'Menu dilepas dari sesi ini.');
             }
           }
@@ -9237,7 +10994,7 @@
             }
           });
           actualProteinWeights.value = nextMap;
-          localStorage.setItem('seleraku_actual_protein_weights', JSON.stringify(actualProteinWeights.value));
+          saveActualProteinWeights();
         };
 
         const detachEntryFromMealPlans = (entry) => {
@@ -9309,7 +11066,7 @@
 
           syncEntryWeightsToDateSlot(entry, dateStr, slotId);
 
-          localStorage.setItem('seleraku_meal_plans', JSON.stringify(mealPlans.value));
+          saveMealPlans();
           saveWeeklyMenuPool();
           modalAssignWeeklyDay.value.show = false;
           const slotTxt = slotId === 'bekal' ? 'Menu Makan Siang' : 'Menu Makan Malam';
@@ -9321,7 +11078,7 @@
           if (!entry) return;
           detachEntryFromMealPlans(entry);
           entry.updatedAt = new Date().toISOString();
-          localStorage.setItem('seleraku_meal_plans', JSON.stringify(mealPlans.value));
+          saveMealPlans();
           saveWeeklyMenuPool();
           modalAssignWeeklyDay.value.show = false;
           showToast(`"${entry.label}" dilepas dari jadwal hari (kembali ke daftar pekan).`);
@@ -9374,7 +11131,7 @@
                 updatedAt: new Date().toISOString()
               });
 
-              localStorage.setItem('seleraku_meal_plans', JSON.stringify(mealPlans.value));
+              saveMealPlans();
               saveWeeklyMenuPool();
               modalConfirm.value.show = false;
               showToast(`"${entry.label}" dipindahkan ke Stok Minggu Depan (Skip beli ulang)!`);
@@ -9394,7 +11151,7 @@
           entry.status = 'planned';
           entry.rolloverChildId = null;
           entry.updatedAt = new Date().toISOString();
-          localStorage.setItem('seleraku_meal_plans', JSON.stringify(mealPlans.value));
+          saveMealPlans();
           saveWeeklyMenuPool();
           showToast(`Cancel dibatalkan — "${entry.label}" aktif kembali di pekan ini.`);
           nextTick(() => { if (window.lucide) lucide.createIcons(); });
@@ -9464,7 +11221,7 @@
                 updatedAt: new Date().toISOString()
               });
 
-              localStorage.setItem('seleraku_meal_plans', JSON.stringify(mealPlans.value));
+              saveMealPlans();
               saveWeeklyMenuPool();
               modalConfirm.value.show = false;
               showToast(`"${label}" dibatalkan hari ini & masuk Stok Minggu Depan!`);
@@ -9485,7 +11242,7 @@
             onConfirm: () => {
               detachEntryFromMealPlans(entry);
               weeklyMenuPool.value = weeklyMenuPool.value.filter(e => e.id !== entry.id);
-              localStorage.setItem('seleraku_meal_plans', JSON.stringify(mealPlans.value));
+              saveMealPlans();
               saveWeeklyMenuPool();
               modalConfirm.value.show = false;
               showToast(`"${entry.label}" dihapus dari rencana pekan.`);
@@ -9768,8 +11525,10 @@
           localStorage.setItem('seleraku_actual_protein_weights', JSON.stringify(actualProteinWeights.value));
           if (poolTouched) {
             localStorage.setItem('seleraku_weekly_menu_pool', JSON.stringify(weeklyMenuPool.value));
+            queueSync('actual_protein_weights', 'weekly_menu_pool');
+          } else {
+            queueSync('actual_protein_weights');
           }
-          triggerSyncServer();
           modalProteinPrep.value.show = false;
           showToast(updatedCount > 0
             ? `Berat aktual ${updatedCount} bahan protein disimpan & gizi otomatis dihitung ulang!`
@@ -10857,7 +12616,7 @@
           return Object.values(pantryStocks.value || {}).filter(item => item.group === grpName).length;
         };
 
-        const ensurePantryStaples = () => {
+        const ensurePantryStaples = (skipSync = false) => {
           if (!pantryStocks.value) pantryStocks.value = {};
           let changed = false;
           // Sinkronisasi kategori dan pastikan HANYA bahan Saus, Bumbu, dan Tepung yang memiliki status 3-indikator
@@ -10883,7 +12642,11 @@
             }
           });
           if (changed) {
-            savePantryStocks();
+            if (skipSync) {
+              localStorage.setItem('seleraku_pantry_stocks', JSON.stringify(pantryStocks.value));
+            } else {
+              savePantryStocks();
+            }
           }
         };
 
@@ -11783,7 +13546,7 @@
           // If this weekly entry is already assigned to a day in mealPlans, keep mealPlans in sync too
           if (entry.assignedDate && entry.assignedSlot && mealPlans.value[entry.assignedDate]?.[entry.assignedSlot]) {
             mealPlans.value[entry.assignedDate][entry.assignedSlot].items = normalizeFormItems(entry.items);
-            localStorage.setItem('seleraku_meal_plans', JSON.stringify(mealPlans.value));
+            saveMealPlans();
           }
 
           saveWeeklyMenuPool();
@@ -12338,7 +14101,7 @@
           }
           if (imported.checkedItems && typeof imported.checkedItems === 'object') {
             checkedItems.value = imported.checkedItems;
-            localStorage.setItem('seleraku_checked_items', JSON.stringify(checkedItems.value));
+            localStorage.setItem('seleraku_shopping_checked', JSON.stringify(checkedItems.value));
           }
           if (Array.isArray(imported.snackList)) {
             snackList.value = imported.snackList;
@@ -13439,14 +15202,30 @@
         // --- 11. LIFECYCLE & WATCHERS ---
         onMounted(() => {
           loadData();
+          capturePreCloudLocalSnapshot();
           loadDayIntoDraft(selectedDate.value);
-          pullSyncFromServer();
+          initSupabaseAuth();
           window.addEventListener('focus', () => {
-            pullSyncFromServer(true);
+            if (authUser.value && householdId.value && navigator.onLine) {
+              if (dirtyDomains.size > 0) {
+                flushDirtyDomains();
+              } else if (!showRescueModal.value) {
+                pullSyncFromSupabase(true);
+              }
+            }
           });
-          setInterval(() => {
-            pullSyncFromServer(true);
-          }, 12000);
+          window.addEventListener('online', () => {
+            if (authUser.value && householdId.value) {
+              flushDirtyDomains().then(() => {
+                if (!showRescueModal.value && dirtyDomains.size === 0) {
+                  pullSyncFromSupabase(true);
+                }
+              });
+            }
+          });
+          window.addEventListener('offline', () => {
+            syncStatus.value = 'offline';
+          });
           nextTick(() => {
             if (window.lucide) lucide.createIcons();
           });
@@ -13601,7 +15380,7 @@
 
           const saveCycleFruits = () => {
             localStorage.setItem('seleraku_cycle_fruits', JSON.stringify(cycleFruits.value));
-            triggerSyncServer();
+            queueSync('cycle_fruits');
           };
 
           const activeCycleFruits = computed(() => {
@@ -13751,7 +15530,7 @@
 
         const saveSnackList = () => {
           localStorage.setItem('seleraku_snack_list', JSON.stringify(snackList.value));
-          triggerSyncServer();
+          queueSync('snack_list');
         };
 
         const getSnackStatusLabel = (status) => {
@@ -13911,7 +15690,42 @@
         };
 
         return {
+          authReady,
+          authUser,
+          householdId,
+          householdName,
+          householdRole,
+          householdError,
+          authMode,
+          loginEmail,
+          loginPassword,
+          signupConfirmPassword,
+          loginShowPassword,
+          loginLoading,
+          loginError,
+          signupSuccessMessage,
+          signupPendingEmail,
+          resendLoading,
+          loginNeedsConfirmation,
+          switchAuthMode,
+          signupWithEmail,
+          resendSignupEmail,
+          loginWithPassword,
+          signOutSupabase,
+          retryResolveHousehold,
           syncStatus,
+          syncStatusLabel,
+          syncStatusShortLabel,
+          syncErrorMessage,
+          realtimeConnected,
+          lastSyncedAt,
+          showRescueModal,
+          rescueBusy,
+          rescueStatusText,
+          rescueSummary,
+          openRescueModalFromSettings,
+          confirmRescueMergeToSupabase,
+          confirmUseCloudOnly,
           pullSyncFromServer,
           activeTab,
           boardView,
@@ -14042,10 +15856,7 @@
           openSyncModal,
           pastedBackupText,
           showPasteInput,
-          cloudError,
-          firebaseUrl,
-          firebaseUrlInput,
-          saveFirebaseUrl,
+
           getPackageCategoryFoodIds,
           getPackageCategoryFoods,
           addDishToPackageCategory,
