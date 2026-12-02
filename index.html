@@ -392,7 +392,7 @@
           <div class="w-14 h-14 rounded-2xl overflow-hidden shadow-card border border-cream-300 mx-auto bg-cream-100">
             <img src="apple-touch-icon.png?v=4" alt="Elfoody" class="w-full h-full object-cover">
           </div>
-          <h1 class="font-serif text-2xl font-bold text-espresso-900">{{ pinConfigured ? 'Masuk ke Elfoody' : 'Buat PIN Dapur Elfoody' }}</h1>
+          <h1 class="font-serif text-xl sm:text-2xl font-bold text-espresso-900 leading-tight">{{ pinConfigured ? 'Masuk ke Elfoody' : 'Buat PIN Dapur Elfoody' }}</h1>
           <p class="text-xs text-taupe-600 leading-relaxed">
             Pilih akun <strong>Istri</strong> atau <strong>Suami</strong> lalu masukkan <strong>PIN 6 digit</strong>. Tanpa ketik email, login cukup <strong>1x per HP/komputer</strong>.
           </p>
@@ -587,7 +587,7 @@
         <!-- Header Bar (Compact Single Row) -->
         <div class="flex-shrink-0 flex items-center justify-between gap-2 pb-0.5">
           <div class="min-w-0">
-            <h1 class="font-serif text-lg sm:text-2xl font-bold text-espresso-900 leading-tight truncate">
+            <h1 class="font-serif text-xl sm:text-2xl font-bold text-espresso-900 leading-tight truncate">
               Papan Menu
             </h1>
             <div class="text-[10.5px] sm:text-xs text-taupe-500 font-medium truncate">
@@ -1092,8 +1092,8 @@
 
         <!-- Page Title + Week Cycle Selector (Outside Card) -->
         <div class="flex-shrink-0 flex items-center justify-between gap-2">
-          <h1 class="font-serif text-[16.5px] sm:text-2xl font-bold text-espresso-900 leading-tight truncate min-w-0">
-            Jadwal Masak Pekan Ini
+          <h1 class="font-serif text-xl sm:text-2xl font-bold text-espresso-900 leading-tight truncate min-w-0">
+            Jadwal Masak
           </h1>
           <select v-model="selectedWeeklyCycle"
                   aria-label="Pilih Pekan"
@@ -1554,7 +1554,7 @@
         
         <!-- Page Title (Outside Card) -->
         <div class="pb-0.5">
-          <h1 class="font-serif text-2xl sm:text-3xl font-bold text-espresso-900">
+          <h1 class="font-serif text-xl sm:text-2xl font-bold text-espresso-900 leading-tight">
             {{ nutrisiSubTab === 'dishes' ? 'Dapur Gizi & Resep Masakan' : 'Master List Bahan & Standarisasi Satuan' }}
           </h1>
         </div>
@@ -2068,8 +2068,8 @@
         
         <!-- Page Title + Week Cycle Selector (Single Clean Header Row) -->
         <div class="flex-shrink-0 flex items-center justify-between gap-2">
-          <h1 class="font-serif text-[16.5px] sm:text-2xl font-bold text-espresso-900 leading-tight truncate min-w-0">
-            <span v-if="paketSubTab === 'menu'">Rencana Menu Masak Seminggu</span>
+          <h1 class="font-serif text-xl sm:text-2xl font-bold text-espresso-900 leading-tight truncate min-w-0">
+            <span v-if="paketSubTab === 'menu'">Rencana Menu Masak</span>
             <span v-else-if="paketSubTab === 'buah'">Rencana Buah-buahan Seminggu</span>
             <span v-else>Rencana Cemilan Seminggu</span>
           </h1>
@@ -2697,7 +2697,7 @@
 
         <!-- Page Title (Outside Card) -->
         <div class="pb-0.5">
-          <h1 class="font-serif text-2xl sm:text-3xl font-bold text-espresso-900">
+          <h1 class="font-serif text-xl sm:text-2xl font-bold text-espresso-900 leading-tight">
             {{ stockSubTab === 'dishes' ? 'Stok Masakan & Sisa Porsi' : 'Stok Bahan Dapur (Pantry)' }}
           </h1>
         </div>
@@ -3399,7 +3399,7 @@
         
         <!-- Page Title (Outside Card) -->
         <div class="pb-0.5">
-          <h1 class="font-serif text-2xl sm:text-3xl font-bold text-espresso-900">
+          <h1 class="font-serif text-xl sm:text-2xl font-bold text-espresso-900 leading-tight">
             Rincian Belanja Mingguan
           </h1>
         </div>
