@@ -15028,14 +15028,23 @@
 
             if (cookBatches <= 0) return;
 
+            const displaySessionLabels = (sessionLabels || []).filter(lbl => lbl && !/^Rencana Pekan\b/i.test(String(lbl).trim()));
+            const displaySessionText = displaySessionLabels.join(', ');
+
             let dishSummaryLabel = null;
             if (batchCfg.mode === 'weekly_once') {
-              dishSummaryLabel = `${food.name} (stok 1x u/ ${scheduledCount} jadwal: ${sessionLabels.join(', ')})`;
+              dishSummaryLabel = displaySessionText
+                ? `${food.name} (stok 1x u/ ${scheduledCount} jadwal: ${displaySessionText})`
+                : `${food.name} (stok 1x u/ ${scheduledCount} jadwal)`;
             } else if (batchCfg.mode === 'batch') {
               const fridgeNote = usedFromFridge > 0 ? `, potong ${usedFromFridge} stok kulkas` : '';
-              dishSummaryLabel = `${food.name} (${cookBatches}x buat u/ ${scheduledCount} jadwal${fridgeNote}: ${sessionLabels.join(', ')})`;
+              dishSummaryLabel = displaySessionText
+                ? `${food.name} (${cookBatches}x buat u/ ${scheduledCount} jadwal${fridgeNote}: ${displaySessionText})`
+                : `${food.name} (${cookBatches}x buat u/ ${scheduledCount} jadwal${fridgeNote})`;
             } else if (usedFromFridge > 0) {
-              dishSummaryLabel = `${food.name} (${cookBatches}x buat, ${usedFromFridge} stok kulkas: ${sessionLabels.join(', ')})`;
+              dishSummaryLabel = displaySessionText
+                ? `${food.name} (${cookBatches}x buat, ${usedFromFridge} stok kulkas: ${displaySessionText})`
+                : `${food.name} (${cookBatches}x buat, ${usedFromFridge} stok kulkas)`;
             }
 
             food.ingredients.forEach(ing => {
@@ -15082,7 +15091,7 @@
                 dishId: food.id,
                 dishName: food.name,
                 category: food.category,
-                sessionText: sessionLabels.join(', '),
+                sessionText: displaySessionText,
                 sessionLabels: sessionLabels,
                 numQty: thisDishNum,
                 unit: displayUnit,
@@ -15119,13 +15128,15 @@
                 if (!ingredientMap[key].usedInDishes.includes(dishSummaryLabel)) {
                   ingredientMap[key].usedInDishes.push(dishSummaryLabel);
                 }
-              } else {
-                sessionLabels.forEach(sess => {
+              } else if (displaySessionLabels.length > 0) {
+                displaySessionLabels.forEach(sess => {
                   const dishUsage = `${sess} (${food.name})`;
                   if (!ingredientMap[key].usedInDishes.includes(dishUsage)) {
                     ingredientMap[key].usedInDishes.push(dishUsage);
                   }
                 });
+              } else if (!ingredientMap[key].usedInDishes.includes(food.name)) {
+                ingredientMap[key].usedInDishes.push(food.name);
               }
 
               if (thisDishNum !== null) {
@@ -15248,7 +15259,7 @@
               if (entry.status === 'cancelled' || entry.isRollover) return;
               if (countedExtraPoolIds.has(entry.id)) return;
               const extras = resolveSlotExtras(entry);
-              extras.forEach(ex => addExtraToShoppingMap(ex, `Rencana Pekan (Tambahan ${entry.label})`, entry.label, 'Rencana Pekan'));
+              extras.forEach(ex => addExtraToShoppingMap(ex, `Tambahan ${entry.label}`, entry.label, ''));
             });
           }
 
