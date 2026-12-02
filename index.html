@@ -1542,27 +1542,26 @@
       <!-- ======================================================== -->
       <!-- TAB 3: DAPUR GIZI & BAHAN (KATALOG PANGAN & NUTRISI)      -->
       <!-- ======================================================== -->
-      <section v-if="activeTab === 'nutrisi'" class="space-y-4 sm:space-y-6">
+      <section v-if="activeTab === 'nutrisi'" class="flex-1 min-h-0 flex flex-col gap-2 sm:gap-2.5 overflow-hidden">
         
-        <!-- Page Title (Outside Card) -->
-        <div class="pb-0.5">
+        <!-- Page Title (Frozen) -->
+        <div class="flex-shrink-0 pb-0.5">
           <h1 class="font-serif text-xl sm:text-2xl font-bold text-espresso-900 leading-tight">
             {{ nutrisiSubTab === 'dishes' ? 'Dapur Gizi & Resep Masakan' : 'Master List Bahan & Standarisasi Satuan' }}
           </h1>
         </div>
 
-        <!-- Controls Card -->
-        <div class="bg-white p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-cream-200 shadow-card">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-               :class="nutrisiSubTab === 'ingredients' ? 'pb-4 sm:pb-5 border-b border-cream-100' : ''">
+        <!-- Controls Card (Frozen) -->
+        <div class="flex-shrink-0 bg-white p-3 sm:p-4 rounded-2xl sm:rounded-3xl border border-cream-200 shadow-card">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
 
             <!-- SubTab Switcher & Context Action Buttons -->
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 w-full">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 w-full">
               <!-- Switcher: Resep vs Master Bahan -->
               <div class="inline-flex p-1 rounded-2xl bg-cream-100 border border-cream-200">
                 <button type="button"
                         @click="nutrisiSubTab = 'dishes'"
-                        class="flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer min-h-[40px]"
+                        class="flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer min-h-[38px]"
                         :class="nutrisiSubTab === 'dishes'
                           ? 'bg-white text-espresso-900 shadow-xs'
                           : 'text-taupe-600 hover:text-espresso-800'">
@@ -1574,7 +1573,7 @@
                 </button>
                 <button type="button"
                         @click="nutrisiSubTab = 'ingredients'"
-                        class="flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer min-h-[40px]"
+                        class="flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer min-h-[38px]"
                         :class="nutrisiSubTab === 'ingredients'
                           ? 'bg-white text-espresso-900 shadow-xs'
                           : 'text-taupe-600 hover:text-espresso-800'">
@@ -1589,7 +1588,7 @@
               <!-- Context Buttons for Dishes -->
               <div v-if="nutrisiSubTab === 'dishes'" class="flex flex-wrap items-center gap-2">
                 <button type="button" @click="openNutritionTargetModal"
-                        class="flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-2xl text-xs font-bold bg-cream-50 hover:bg-cream-100 text-espresso-800 border border-cream-200 transition cursor-pointer min-h-[40px]">
+                        class="flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-2xl text-xs font-bold bg-cream-50 hover:bg-cream-100 text-espresso-800 border border-cream-200 transition cursor-pointer min-h-[38px]">
                   <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-taupe-500"></i>
                   <span>Target Gizi</span>
                 </button>
@@ -1597,7 +1596,7 @@
                         @click="openAddFoodModal"
                         title="Tambah Masakan Baru"
                         aria-label="Tambah Masakan Baru"
-                        class="w-10 h-10 rounded-2xl bg-caramel-500 hover:bg-caramel-600 text-white shadow-card transition flex items-center justify-center cursor-pointer flex-shrink-0">
+                        class="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-caramel-500 hover:bg-caramel-600 text-white shadow-card transition flex items-center justify-center cursor-pointer flex-shrink-0">
                   <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
                 </button>
               </div>
@@ -1608,46 +1607,18 @@
                         @click="openAddMasterIngredientModal()"
                         title="Tambah Bahan Baru"
                         aria-label="Tambah Bahan Baru"
-                        class="w-10 h-10 rounded-2xl bg-caramel-500 hover:bg-caramel-600 active:bg-caramel-700 text-white shadow-card transition flex items-center justify-center cursor-pointer flex-shrink-0">
+                        class="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-caramel-500 hover:bg-caramel-600 active:bg-caramel-700 text-white shadow-card transition flex items-center justify-center cursor-pointer flex-shrink-0">
                   <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
                 </button>
               </div>
             </div>
           </div>
-
-          <!-- Summary Strip for Master Ingredients -->
-          <div v-if="nutrisiSubTab === 'ingredients'" class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-6">
-            <div class="p-3.5 rounded-2xl bg-cream-50 border border-cream-200">
-              <div class="text-[10px] font-bold uppercase tracking-wider text-taupe-500">Total Bahan Baku</div>
-              <div class="text-lg font-bold text-espresso-900 mt-0.5">{{ masterIngCounts.total }} Macam</div>
-              <div class="text-[10px] text-taupe-500">Bahan dapur terdaftar</div>
-            </div>
-            <div class="p-3.5 rounded-2xl bg-cream-50 border border-cream-200">
-              <div class="text-[10px] font-bold uppercase tracking-wider text-taupe-500">Bumbu &amp; Rempah</div>
-              <div class="text-lg font-bold text-caramel-700 mt-0.5">{{ masterIngCounts.bumbuRempah }} Macam</div>
-              <div class="text-[10px] text-taupe-500">Satuan siung, sdt, ruas, dll</div>
-            </div>
-            <div class="p-3.5 rounded-2xl bg-cream-50 border border-cream-200">
-              <div class="text-[10px] font-bold uppercase tracking-wider text-taupe-500">Sayur &amp; Daging</div>
-              <div class="text-lg font-bold text-emerald-700 mt-0.5">{{ masterIngCounts.fresh }} Macam</div>
-              <div class="text-[10px] text-taupe-500">Satuan gram, kg, ikat, dll</div>
-            </div>
-            <div class="p-3.5 rounded-2xl bg-cream-50 border border-cream-200">
-              <div class="text-[10px] font-bold uppercase tracking-wider text-taupe-500">Buah &amp; Lainnya</div>
-              <div class="text-lg font-bold text-espresso-800 mt-0.5">{{ masterIngCounts.others }} Macam</div>
-              <div class="text-[10px] text-taupe-500">Satuan buah, bungkus, dll</div>
-            </div>
-          </div>
         </div>
 
-        <!-- ======================================================== -->
-        <!-- SUB-TAB 1: RESEP MASAKAN (EXISTING DISHES VIEW)           -->
-        <!-- ======================================================== -->
-        <div v-if="nutrisiSubTab === 'dishes'" class="space-y-6">
-
-        <!-- Filter Category & Search Bar (Praktis & Ringkas) -->
-        <div class="bg-cream-50 p-3 sm:p-3.5 rounded-2xl border border-cream-200 shadow-2xs">
-          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+        <!-- Frozen Filter & Search Bar for Dishes -->
+        <div v-if="nutrisiSubTab === 'dishes'"
+             class="flex-shrink-0 bg-white p-2.5 sm:p-3.5 rounded-2xl border border-cream-200 shadow-card">
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
             <!-- Dropdown Pilihan Kategori -->
             <div class="relative flex-shrink-0 sm:w-64">
               <label class="sr-only">Filter Kategori</label>
@@ -1655,7 +1626,7 @@
                 <i data-lucide="layers" class="w-4 h-4"></i>
               </div>
               <select v-model="foodCategoryFilter"
-                      class="w-full pl-10 pr-9 py-2.5 rounded-xl text-xs font-bold text-espresso-900 bg-white border border-cream-300 focus:outline-none focus:ring-2 focus:ring-taupe-400 cursor-pointer shadow-2xs appearance-none min-h-[42px]">
+                      class="w-full pl-10 pr-9 py-2 rounded-xl text-xs font-bold text-espresso-900 bg-cream-50 border border-cream-200 focus:outline-none focus:ring-2 focus:ring-taupe-400 cursor-pointer shadow-2xs appearance-none min-h-[38px]">
                 <option value="all">Semua Kategori ({{ foodItems.length }})</option>
                 <option v-for="cat in nutritionCategories" :key="cat.id" :value="cat.id">
                   {{ cat.icon }} {{ cat.label }} ({{ getFoodItemsByCategory(cat.id).length }})
@@ -1672,7 +1643,7 @@
               <input type="text"
                      v-model="foodSearchQuery"
                      placeholder="Cari masakan atau bahan..."
-                     class="w-full pl-10 pr-9 py-2.5 rounded-xl text-xs bg-white border border-cream-300 font-semibold text-espresso-900 focus:outline-none focus:ring-2 focus:ring-taupe-400 shadow-2xs min-h-[42px]">
+                     class="w-full pl-10 pr-9 py-2 rounded-xl text-xs bg-cream-50 border border-cream-200 font-semibold text-espresso-900 focus:outline-none focus:ring-2 focus:ring-taupe-400 shadow-2xs min-h-[38px]">
               <button v-if="foodSearchQuery"
                       type="button"
                       @click="foodSearchQuery = ''"
@@ -1687,6 +1658,57 @@
             </div>
           </div>
         </div>
+
+        <!-- Frozen Filter & Search Bar for Master Ingredients -->
+        <div v-else-if="nutrisiSubTab === 'ingredients'"
+             class="flex-shrink-0 bg-white p-2.5 sm:p-3.5 rounded-2xl border border-cream-200 shadow-card">
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+            <!-- Practical Category Dropdown -->
+            <div class="relative flex-shrink-0 sm:w-64">
+              <label class="sr-only">Filter Kategori Bahan Baku</label>
+              <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-taupe-500">
+                <i data-lucide="layers" class="w-4 h-4"></i>
+              </div>
+              <select v-model="masterIngGroupFilter"
+                      class="w-full pl-10 pr-9 py-2 rounded-xl text-xs font-bold text-espresso-900 bg-cream-50 border border-cream-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer shadow-2xs appearance-none min-h-[38px]">
+                <option value="all">Semua Kategori ({{ masterIngredients.length }})</option>
+                <option v-for="grp in groceryGroups" :key="grp.name" :value="grp.name">
+                  {{ grp.icon }} {{ grp.name }} ({{ masterIngredients.filter(i => i.group === grp.name).length }})
+                </option>
+              </select>
+              <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-taupe-400">
+                <i data-lucide="chevron-down" class="w-4 h-4"></i>
+              </div>
+            </div>
+
+            <!-- Search Input -->
+            <div class="relative flex-1">
+              <i data-lucide="search" class="w-4 h-4 text-taupe-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+              <input type="text"
+                     v-model="masterIngSearchQuery"
+                     placeholder="Cari bahan baku (contoh: bawang, ayam, garam)..."
+                     class="w-full pl-10 pr-9 py-2 rounded-xl text-xs bg-cream-50 border border-cream-200 font-semibold text-espresso-900 focus:outline-none focus:ring-2 focus:ring-caramel-500 shadow-2xs min-h-[38px]">
+              <button v-if="masterIngSearchQuery"
+                      type="button"
+                      @click="masterIngSearchQuery = ''"
+                      class="absolute right-3 top-1/2 -translate-y-1/2 text-taupe-400 hover:text-espresso-800 cursor-pointer p-1">
+                <i data-lucide="x" class="w-4 h-4"></i>
+              </button>
+            </div>
+
+            <!-- Info Count -->
+            <div class="flex items-center justify-between sm:justify-end gap-2 flex-shrink-0 text-xs px-1">
+              <span class="text-taupe-500 font-medium whitespace-nowrap">
+                Menampilkan: <strong class="text-espresso-900 font-bold">{{ filteredMasterIngredients.length }}</strong> bahan
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ======================================================== -->
+        <!-- SUB-TAB 1: RESEP MASAKAN (SCROLLABLE LIST)                -->
+        <!-- ======================================================== -->
+        <div v-if="nutrisiSubTab === 'dishes'" class="flex-1 min-h-0 overflow-y-auto ios-scroll space-y-4 sm:space-y-5 pb-2 pr-0.5">
 
         <!-- Empty State when 0 food items in Dapur Gizi -->
         <div v-if="filteredFoodItems.length === 0" 
@@ -1895,61 +1917,31 @@
         </div>
 
         <!-- ======================================================== -->
-        <!-- SUB-TAB 2: MASTER LIST BAHAN BAKU                        -->
+        <!-- SUB-TAB 2: MASTER LIST BAHAN BAKU (SCROLLABLE LIST)      -->
         <!-- ======================================================== -->
-        <div v-else-if="nutrisiSubTab === 'ingredients'" class="space-y-6">
+        <div v-else-if="nutrisiSubTab === 'ingredients'" class="flex-1 min-h-0 overflow-y-auto ios-scroll space-y-4 sm:space-y-5 pb-2 pr-0.5">
 
-          <!-- Search & Filter Bar (Praktis & Ringkas) -->
-          <div class="bg-white p-3.5 sm:p-4 rounded-2xl border border-cream-200 shadow-card">
-            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-              
-              <!-- Practical Category Dropdown -->
-              <div class="relative flex-shrink-0 sm:w-64">
-                <label class="sr-only">Filter Kategori Bahan Baku</label>
-                <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-taupe-500">
-                  <i data-lucide="layers" class="w-4 h-4"></i>
-                </div>
-                <select v-model="masterIngGroupFilter"
-                        class="w-full pl-10 pr-9 py-2.5 rounded-xl text-xs font-bold text-espresso-900 bg-cream-50 border border-cream-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer shadow-2xs appearance-none min-h-[42px]">
-                  <option value="all">Semua Kategori ({{ masterIngredients.length }})</option>
-                  <option v-for="grp in groceryGroups" :key="grp.name" :value="grp.name">
-                    {{ grp.icon }} {{ grp.name }} ({{ masterIngredients.filter(i => i.group === grp.name).length }})
-                  </option>
-                </select>
-                <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-taupe-400">
-                  <i data-lucide="chevron-down" class="w-4 h-4"></i>
-                </div>
-              </div>
-
-              <!-- Search Input -->
-              <div class="relative flex-1">
-                <i data-lucide="search" class="w-4 h-4 text-taupe-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-                <input type="text"
-                       v-model="masterIngSearchQuery"
-                       placeholder="Cari bahan baku (contoh: bawang, ayam, garam)..."
-                       class="w-full pl-10 pr-9 py-2.5 rounded-xl text-xs bg-cream-50 border border-cream-200 font-semibold text-espresso-900 focus:outline-none focus:ring-2 focus:ring-caramel-500 shadow-2xs min-h-[42px]">
-                <button v-if="masterIngSearchQuery"
-                        type="button"
-                        @click="masterIngSearchQuery = ''"
-                        class="absolute right-3 top-1/2 -translate-y-1/2 text-taupe-400 hover:text-espresso-800 cursor-pointer p-1">
-                  <i data-lucide="x" class="w-4 h-4"></i>
-                </button>
-              </div>
-
-              <!-- Action & Info Count -->
-              <div class="flex items-center justify-between sm:justify-end gap-2 flex-shrink-0 text-xs px-1">
-                <span class="text-taupe-500 font-medium whitespace-nowrap">
-                  Menampilkan: <strong class="text-espresso-900 font-bold">{{ filteredMasterIngredients.length }}</strong> bahan
-                </span>
-                <button type="button"
-                        @click="openAddMasterIngredientModal()"
-                        title="Tambah Bahan Baru"
-                        aria-label="Tambah Bahan Baru"
-                        class="sm:hidden w-9 h-9 rounded-xl bg-caramel-500 hover:bg-caramel-600 active:bg-caramel-700 text-white flex items-center justify-center shadow-2xs cursor-pointer flex-shrink-0">
-                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
-                </button>
-              </div>
-
+          <!-- Summary Strip for Master Ingredients -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
+            <div class="p-3 rounded-2xl bg-white border border-cream-200 shadow-2xs">
+              <div class="text-[10px] font-bold uppercase tracking-wider text-taupe-500">Total Bahan Baku</div>
+              <div class="text-base sm:text-lg font-bold text-espresso-900 mt-0.5">{{ masterIngCounts.total }} Macam</div>
+              <div class="text-[10px] text-taupe-500">Bahan dapur terdaftar</div>
+            </div>
+            <div class="p-3 rounded-2xl bg-white border border-cream-200 shadow-2xs">
+              <div class="text-[10px] font-bold uppercase tracking-wider text-taupe-500">Bumbu &amp; Rempah</div>
+              <div class="text-base sm:text-lg font-bold text-caramel-700 mt-0.5">{{ masterIngCounts.bumbuRempah }} Macam</div>
+              <div class="text-[10px] text-taupe-500">Satuan siung, sdt, ruas, dll</div>
+            </div>
+            <div class="p-3 rounded-2xl bg-white border border-cream-200 shadow-2xs">
+              <div class="text-[10px] font-bold uppercase tracking-wider text-taupe-500">Sayur &amp; Daging</div>
+              <div class="text-base sm:text-lg font-bold text-emerald-700 mt-0.5">{{ masterIngCounts.fresh }} Macam</div>
+              <div class="text-[10px] text-taupe-500">Satuan gram, kg, ikat, dll</div>
+            </div>
+            <div class="p-3 rounded-2xl bg-white border border-cream-200 shadow-2xs">
+              <div class="text-[10px] font-bold uppercase tracking-wider text-taupe-500">Buah &amp; Lainnya</div>
+              <div class="text-base sm:text-lg font-bold text-espresso-800 mt-0.5">{{ masterIngCounts.others }} Macam</div>
+              <div class="text-[10px] text-taupe-500">Satuan buah, bungkus, dll</div>
             </div>
           </div>
 
@@ -2685,26 +2677,26 @@
       <!-- ======================================================== -->
       <!-- TAB 4B: STOK MASAKAN & SISA PORSI                        -->
       <!-- ======================================================== -->
-      <section v-if="activeTab === 'stok'" class="space-y-4 sm:space-y-6">
+      <section v-if="activeTab === 'stok'" class="flex-1 min-h-0 flex flex-col gap-2 sm:gap-2.5 overflow-hidden">
 
-        <!-- Page Title (Outside Card) -->
-        <div class="pb-0.5">
+        <!-- Page Title (Frozen) -->
+        <div class="flex-shrink-0 pb-0.5">
           <h1 class="font-serif text-xl sm:text-2xl font-bold text-espresso-900 leading-tight">
             {{ stockSubTab === 'dishes' ? 'Stok Masakan & Sisa Porsi' : 'Stok Bahan Dapur (Pantry)' }}
           </h1>
         </div>
 
-        <!-- Controls Card -->
-        <div class="bg-white p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-cream-200 shadow-card">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <!-- Controls Card (Frozen) -->
+        <div class="flex-shrink-0 bg-white p-3 sm:p-4 rounded-2xl sm:rounded-3xl border border-cream-200 shadow-card">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
 
             <!-- SubTab Switcher & Context Action Buttons -->
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 w-full">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 w-full">
               <!-- Sub-tab Switcher: Masakan vs Bahan Dapur -->
               <div class="inline-flex p-1 rounded-2xl bg-cream-100 border border-cream-200">
                 <button type="button"
                         @click="stockSubTab = 'dishes'"
-                        class="flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer min-h-[40px]"
+                        class="flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer min-h-[38px]"
                         :class="stockSubTab === 'dishes'
                           ? 'bg-white text-espresso-900 shadow-xs'
                           : 'text-taupe-600 hover:text-espresso-800'">
@@ -2717,7 +2709,7 @@
                 </button>
                 <button type="button"
                         @click="stockSubTab = 'pantry'"
-                        class="flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer min-h-[40px]"
+                        class="flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer min-h-[38px]"
                         :class="stockSubTab === 'pantry'
                           ? 'bg-white text-espresso-900 shadow-xs'
                           : 'text-taupe-600 hover:text-espresso-800'">
@@ -2736,7 +2728,7 @@
                 <div class="inline-flex p-1 rounded-xl bg-cream-100 border border-cream-200">
                   <button type="button"
                           @click="selectedStockCycle = 'current'"
-                          class="px-3 py-2 rounded-lg text-xs font-bold transition cursor-pointer min-h-[40px]"
+                          class="px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer min-h-[36px]"
                           :class="selectedStockCycle === 'current'
                             ? 'bg-white text-espresso-900 shadow-xs'
                             : 'text-taupe-600 hover:text-espresso-800'">
@@ -2744,7 +2736,7 @@
                   </button>
                   <button type="button"
                           @click="selectedStockCycle = 'next'"
-                          class="px-3 py-2 rounded-lg text-xs font-bold transition cursor-pointer min-h-[40px]"
+                          class="px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer min-h-[36px]"
                           :class="selectedStockCycle === 'next'
                             ? 'bg-white text-espresso-900 shadow-xs'
                             : 'text-taupe-600 hover:text-espresso-800'">
@@ -2757,7 +2749,7 @@
                         @click="openAddStockModal()"
                         title="Catat Sisa Masakan"
                         aria-label="Catat Sisa Masakan"
-                        class="w-10 h-10 rounded-2xl bg-caramel-500 hover:bg-caramel-600 text-white shadow-card transition flex items-center justify-center cursor-pointer flex-shrink-0">
+                        class="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-caramel-500 hover:bg-caramel-600 text-white shadow-card transition flex items-center justify-center cursor-pointer flex-shrink-0">
                   <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
                 </button>
               </div>
@@ -2767,7 +2759,7 @@
                 <!-- Tombol Kurangi Stok Masak / Prep di Header Pantry -->
                 <button type="button"
                         @click="openCookMenuDeductionModal()"
-                        class="flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-bold bg-espresso-800 hover:bg-espresso-900 active:bg-espresso-950 text-white shadow-card transition cursor-pointer min-h-[40px]">
+                        class="flex items-center justify-center gap-2 px-3.5 py-2 rounded-2xl text-xs font-bold bg-espresso-800 hover:bg-espresso-900 active:bg-espresso-950 text-white shadow-card transition cursor-pointer min-h-[38px]">
                   <i data-lucide="chef-hat" class="w-4 h-4 text-caramel-300"></i>
                   <span>Kurangi Stok Masak / Prep</span>
                 </button>
@@ -2775,22 +2767,64 @@
                         @click="openAddPantryModal()"
                         title="Catat Stok Bahan Baru"
                         aria-label="Catat Stok Bahan Baru"
-                        class="w-10 h-10 rounded-2xl bg-caramel-500 hover:bg-caramel-600 active:bg-caramel-700 text-white shadow-card transition flex items-center justify-center cursor-pointer flex-shrink-0">
+                        class="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-caramel-500 hover:bg-caramel-600 active:bg-caramel-700 text-white shadow-card transition flex items-center justify-center cursor-pointer flex-shrink-0">
                   <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
                 </button>
               </div>
             </div>
           </div>
+        </div>
 
+        <!-- Frozen Search & Filter Controls for Pantry -->
+        <div v-if="stockSubTab === 'pantry'"
+             class="flex-shrink-0 bg-white p-2.5 sm:p-3.5 rounded-2xl border border-cream-200 shadow-card">
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+            <!-- Practical Category Dropdown -->
+            <div class="relative flex-shrink-0 sm:w-64">
+              <label class="sr-only">Filter Kategori Stok Dapur</label>
+              <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-taupe-500">
+                <i data-lucide="layers" class="w-4 h-4"></i>
+              </div>
+              <select v-model="pantryGroupFilter"
+                      class="w-full pl-10 pr-9 py-2 rounded-xl text-xs font-bold text-espresso-900 bg-cream-50 border border-cream-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer shadow-2xs appearance-none min-h-[38px]">
+                <option value="all">Semua Kategori ({{ pantryItemCount }})</option>
+                <option v-for="grp in groceryGroups" :key="grp.name" :value="grp.name">
+                  {{ grp.icon }} {{ grp.name }} ({{ getPantryGroupCount(grp.name) }})
+                </option>
+              </select>
+              <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-taupe-400">
+                <i data-lucide="chevron-down" class="w-4 h-4"></i>
+              </div>
+            </div>
 
+            <!-- Search Input -->
+            <div class="relative flex-1">
+              <i data-lucide="search" class="w-4 h-4 text-taupe-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+              <input type="text"
+                     v-model="pantrySearchQuery"
+                     placeholder="Cari bahan dapur atau catatan..."
+                     class="w-full pl-10 pr-9 py-2 rounded-xl text-xs bg-cream-50 border border-cream-200 font-semibold text-espresso-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 shadow-2xs min-h-[38px]">
+              <button v-if="pantrySearchQuery"
+                      type="button"
+                      @click="pantrySearchQuery = ''"
+                      class="absolute right-3 top-1/2 -translate-y-1/2 text-taupe-400 hover:text-espresso-800 cursor-pointer p-1">
+                <i data-lucide="x" class="w-4 h-4"></i>
+              </button>
+            </div>
 
-
+            <!-- Info Count -->
+            <div class="flex items-center justify-between sm:justify-end gap-2 flex-shrink-0 text-xs px-1">
+              <span class="text-taupe-500 font-medium whitespace-nowrap">
+                Menampilkan: <strong class="text-espresso-900 font-bold">{{ filteredPantryList.length }}</strong> bahan
+              </span>
+            </div>
+          </div>
         </div>
 
         <!-- ======================================================== -->
-        <!-- SUB-TAB VIEW 1: SISA MASAKAN (BATCH & KULKAS)             -->
+        <!-- SUB-TAB VIEW 1: SISA MASAKAN (SCROLLABLE LIST)            -->
         <!-- ======================================================== -->
-        <div v-if="stockSubTab === 'dishes'" class="space-y-6">
+        <div v-if="stockSubTab === 'dishes'" class="flex-1 min-h-0 overflow-y-auto ios-scroll space-y-4 sm:space-y-5 pb-2 pr-0.5">
 
           <!-- STOK MENU BATAL (ROLLOVER MINGGU LALU -> SIAP DIMASAK MINGGU DEPAN) -->
           <div v-if="allRolloverStockEntries.length > 0"
@@ -3074,63 +3108,9 @@
         </div>
 
         <!-- ======================================================== -->
-        <!-- SUB-TAB VIEW 2: STOK BAHAN DAPUR (PANTRY DASHBOARD)      -->
+        <!-- SUB-TAB VIEW 2: STOK BAHAN DAPUR (SCROLLABLE LIST)      -->
         <!-- ======================================================== -->
-        <div v-else-if="stockSubTab === 'pantry'" class="space-y-6">
-
-          <!-- Search & Filter Controls (Praktis & Ringkas) -->
-          <div class="bg-white p-3.5 sm:p-4 rounded-2xl border border-cream-200 shadow-card">
-            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-              
-              <!-- Practical Category Dropdown -->
-              <div class="relative flex-shrink-0 sm:w-64">
-                <label class="sr-only">Filter Kategori Stok Dapur</label>
-                <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-taupe-500">
-                  <i data-lucide="layers" class="w-4 h-4"></i>
-                </div>
-                <select v-model="pantryGroupFilter"
-                        class="w-full pl-10 pr-9 py-2.5 rounded-xl text-xs font-bold text-espresso-900 bg-cream-50 border border-cream-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer shadow-2xs appearance-none min-h-[42px]">
-                  <option value="all">Semua Kategori ({{ pantryItemCount }})</option>
-                  <option v-for="grp in groceryGroups" :key="grp.name" :value="grp.name">
-                    {{ grp.icon }} {{ grp.name }} ({{ getPantryGroupCount(grp.name) }})
-                  </option>
-                </select>
-                <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-taupe-400">
-                  <i data-lucide="chevron-down" class="w-4 h-4"></i>
-                </div>
-              </div>
-
-              <!-- Search Input -->
-              <div class="relative flex-1">
-                <i data-lucide="search" class="w-4 h-4 text-taupe-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-                <input type="text"
-                       v-model="pantrySearchQuery"
-                       placeholder="Cari bahan dapur atau catatan..."
-                       class="w-full pl-10 pr-9 py-2.5 rounded-xl text-xs bg-cream-50 border border-cream-200 font-semibold text-espresso-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 shadow-2xs min-h-[42px]">
-                <button v-if="pantrySearchQuery"
-                        type="button"
-                        @click="pantrySearchQuery = ''"
-                        class="absolute right-3 top-1/2 -translate-y-1/2 text-taupe-400 hover:text-espresso-800 cursor-pointer p-1">
-                  <i data-lucide="x" class="w-4 h-4"></i>
-                </button>
-              </div>
-
-              <!-- Action & Info Count -->
-              <div class="flex items-center justify-between sm:justify-end gap-2 flex-shrink-0 text-xs px-1">
-                <span class="text-taupe-500 font-medium whitespace-nowrap">
-                  Menampilkan: <strong class="text-espresso-900 font-bold">{{ filteredPantryList.length }}</strong> bahan
-                </span>
-                <button type="button"
-                        @click="openAddPantryModal()"
-                        title="Tambah Stok Bahan"
-                        aria-label="Tambah Stok Bahan"
-                        class="sm:hidden w-9 h-9 rounded-xl bg-caramel-500 hover:bg-caramel-600 active:bg-caramel-700 text-white flex items-center justify-center shadow-2xs cursor-pointer flex-shrink-0">
-                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
-                </button>
-              </div>
-
-            </div>
-          </div>
+        <div v-else-if="stockSubTab === 'pantry'" class="flex-1 min-h-0 overflow-y-auto ios-scroll space-y-4 sm:space-y-5 pb-2 pr-0.5">
 
           <!-- Empty State Pantry -->
           <div v-if="filteredPantryList.length === 0"
@@ -3387,18 +3367,18 @@
       <!-- ======================================================== -->
       <!-- TAB 5: RINCIAN BELANJA (SMART GROCERY PLANNER)           -->
       <!-- ======================================================== -->
-      <section v-if="activeTab === 'belanja'" class="space-y-4 sm:space-y-6">
+      <section v-if="activeTab === 'belanja'" class="flex-1 min-h-0 flex flex-col gap-2 sm:gap-2.5 overflow-hidden">
         
-        <!-- Page Title (Outside Card) -->
-        <div class="pb-0.5">
+        <!-- Page Title (Frozen) -->
+        <div class="flex-shrink-0 pb-0.5">
           <h1 class="font-serif text-xl sm:text-2xl font-bold text-espresso-900 leading-tight">
             Rincian Belanja Mingguan
           </h1>
         </div>
 
-        <!-- Shopping Summary & Controls Card -->
-        <div class="bg-white p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-cream-200 shadow-card">
-          <div class="flex items-center justify-between gap-3 pb-3.5 border-b border-cream-100">
+        <!-- Shopping Summary & Controls Card (Frozen) -->
+        <div class="flex-shrink-0 bg-white p-3.5 sm:p-5 rounded-2xl sm:rounded-3xl border border-cream-200 shadow-card">
+          <div class="flex items-center justify-between gap-3 pb-2.5 border-b border-cream-100">
             <span class="text-xs font-bold text-espresso-800">Progress Belanja</span>
             <!-- Shopping Cycle Controls -->
             <div class="flex items-center gap-1.5 flex-shrink-0">
@@ -3413,7 +3393,7 @@
           </div>
 
           <!-- Progress Belanja (Tanpa Bingkai / Clean Frameless Bar) -->
-          <div class="mt-3.5 space-y-2">
+          <div class="mt-2.5 space-y-1.5">
             <div class="flex items-center justify-between text-xs font-bold text-espresso-800">
               <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                 <span class="text-taupe-600 font-semibold">
@@ -3431,13 +3411,13 @@
           </div>
 
           <!-- Action Toolbar: Add Manual & Filter -->
-          <div class="mt-5 pt-4 border-t border-cream-100 flex flex-wrap items-center justify-between gap-3">
+          <div class="mt-3 pt-3 border-t border-cream-100 flex flex-wrap items-center justify-between gap-2.5">
             <div class="flex flex-wrap items-center gap-2">
               <button type="button"
                       @click="openAddManualShoppingModal"
                       title="Tambah Belanja Stok"
                       aria-label="Tambah Belanja Stok"
-                      class="w-10 h-10 rounded-xl bg-caramel-500 hover:bg-caramel-600 text-white shadow-xs transition flex items-center justify-center cursor-pointer flex-shrink-0">
+                      class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-caramel-500 hover:bg-caramel-600 text-white shadow-xs transition flex items-center justify-center cursor-pointer flex-shrink-0">
                 <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
               </button>
             </div>
@@ -3457,6 +3437,9 @@
             </div>
           </div>
         </div>
+
+        <!-- Scrollable Shopping List Content -->
+        <div class="flex-1 min-h-0 overflow-y-auto ios-scroll space-y-4 sm:space-y-5 pb-2 pr-0.5">
 
         <!-- Rollover Stock Notice (Skip Re-buying Already-Bought Cancelled Menus) -->
         <div v-if="activeShoppingRolloverCount > 0"
@@ -3796,6 +3779,8 @@
             </div>
 
           </div>
+
+        </div>
 
         </div>
 
@@ -8849,7 +8834,7 @@
         const authReady = ref(false);
         const authUser = ref(null);
         const householdId = ref(null);
-        const isSingleFrameTab = computed(() => Boolean(authReady.value && authUser.value && householdId.value && (activeTab.value === 'paket' || activeTab.value === 'papan' || activeTab.value === 'isi')));
+        const isSingleFrameTab = computed(() => Boolean(authReady.value && authUser.value && householdId.value));
         const householdName = ref('Keluarga Elfoody');
         const householdRole = ref('member');
         const householdError = ref('');
@@ -17765,6 +17750,7 @@
           calculateFoodNutrition,
           calculatePackageNutrition,
           calculateSlotNutrition,
+          resolveSlotExtras,
           calculateDayNutrition,
           getNutritionPercent,
           getNutritionBarClass,
