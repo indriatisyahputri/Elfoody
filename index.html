@@ -568,9 +568,6 @@
               <span class="text-caramel-700 font-semibold">
                 {{ (getMealForSlot(currentDate, 'bekal') ? 1 : 0) + (getMealForSlot(currentDate, 'malam') ? 1 : 0) }}/2 Sesi Terisi
               </span>
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-cream-100 text-taupe-600 border border-cream-200">
-                👁️ Hanya Baca • Klik menu untuk lihat bahan
-              </span>
             </div>
           </div>
 
@@ -934,9 +931,6 @@
                 </div>
               </div>
             </div>
-            <span class="text-[10.5px] text-taupe-500 font-medium self-start sm:self-center">
-              Ubah status Tersedia / Habis / Belum di sini • Klik cemilan untuk lihat bahan
-            </span>
           </div>
 
           <!-- Empty State -->
@@ -1115,9 +1109,6 @@
                   <h3 class="text-sm sm:text-base font-bold text-espresso-900">
                     Paket Menu Terpilih untuk Pekan Ini ({{ activeWeeklyPoolEntries.length }})
                   </h3>
-                  <p class="text-[11px] text-taupe-500">
-                    Menu hasil pilihan Anda dari Tab Paket. Pasang ke hari di bawah atau klik tombol pasang hari.
-                  </p>
                 </div>
               </div>
 
@@ -1226,9 +1217,6 @@
                 <h3 class="text-lg sm:text-xl font-serif font-bold text-espresso-900">
                   Jadwal 7 Hari Pekan Masak
                 </h3>
-                <p class="text-xs text-taupe-500 mt-0.5">
-                  Klik tombol <strong>+ Pasang Paket</strong> untuk langsung memilih dari paket yang sudah disiapkan untuk pekan ini.
-                </p>
               </div>
 
               <!-- Quick Stats -->
@@ -2514,7 +2502,6 @@
                 <span class="text-xl">🍎</span>
                 <div>
                   <h3 class="font-bold text-base text-espresso-900">Katalog Buah (dari Master Bahan)</h3>
-                  <p class="text-[11px] text-taupe-500">Klik "+ Pilih" untuk memasukkan buah ke target belanja pekan ini.</p>
                 </div>
               </div>
 
@@ -2722,7 +2709,6 @@
                 <span class="text-xl">📖</span>
                 <div>
                   <h3 class="font-bold text-base text-espresso-900">Katalog Resep Cemilan (Dapur Gizi)</h3>
-                  <p class="text-[11px] text-taupe-500">Klik "+ Pilih" untuk memasukkan cemilan ke rencana pekan ini.</p>
                 </div>
               </div>
 
@@ -3996,7 +3982,6 @@
             </div>
             <div>
               <h3 class="font-bold text-base text-espresso-900">Tukar Menu Masak</h3>
-              <p class="text-[11px] text-taupe-500">Aturan: Hanya bisa ditukar antar hari di minggu yang sama</p>
             </div>
           </div>
           <button @click="modalSwap.show = false" class="text-taupe-400 hover:text-espresso-800 p-1">
@@ -4259,9 +4244,6 @@
                 {{ (modalFood.form.categories || []).length }} gizi terpilih
               </span>
             </div>
-            <p class="text-[11px] text-taupe-500">
-              Ketuk untuk memilih pilar gizi makanan ini (misal: Sayur + Protein untuk Sop Ayam):
-            </p>
             <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
               <button v-for="cat in nutritionCategories" :key="cat.id"
                       type="button"
@@ -6893,9 +6875,6 @@
             <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
             <span>✏️ Edit di Dapur Gizi</span>
           </button>
-          <span v-else class="text-[11px] font-medium text-taupe-500">
-            👁️ Mode hanya baca (edit resep tersedia di Dapur Gizi)
-          </span>
 
           <button type="button" @click="modalDishDetail.show = false"
                   class="px-5 py-2 rounded-xl text-xs font-bold text-white bg-espresso-800 hover:bg-espresso-900 shadow-card transition cursor-pointer ml-auto">
