@@ -272,8 +272,9 @@
       </button>
     </div>
 
-    <!-- MAIN HEADER (Mobile iPhone Optimized) -->
-    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-cream-200 ios-safe-top transition-all">
+    <!-- MAIN HEADER (Mobile: shown only on Papan Menu & Login; Desktop: keeps top nav accessible) -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-cream-200 ios-safe-top transition-all"
+            :class="(authReady && authUser && householdId && activeTab !== 'papan') ? 'hidden md:block' : ''">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex items-center justify-between h-16 sm:h-20">
           
@@ -546,7 +547,9 @@
     </section>
 
     <!-- MAIN BODY CONTENT (with generous bottom padding so iOS bottom nav bar never overlaps) -->
-    <main v-if="authReady && authUser && householdId" class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8 pb-36 md:pb-16 ios-scroll">
+    <main v-if="authReady && authUser && householdId"
+          class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8 pb-36 md:pb-16 ios-scroll"
+          :style="activeTab !== 'papan' ? { paddingTop: 'max(env(safe-area-inset-top, 0px), 20px)' } : {}">
 
       <!-- ======================================================== -->
       <!-- TAB 1: PAPAN MENU (HALAMAN UTAMA)                        -->
