@@ -291,136 +291,162 @@
         <p class="text-xs text-taupe-500">Memeriksa sesi login & koneksi Supabase Cloud</p>
       </div>
 
-      <!-- Login / Activation Form -->
+      <!-- PIN Auth & Account Selector Card -->
       <div v-else-if="!authUser" class="bg-white rounded-3xl border border-cream-200 shadow-hover p-6 sm:p-8 max-w-md w-full space-y-5">
         <div class="text-center space-y-2">
           <div class="w-14 h-14 rounded-2xl overflow-hidden shadow-card border border-cream-300 mx-auto bg-cream-100">
             <img src="apple-touch-icon.png?v=4" alt="Elfoody" class="w-full h-full object-cover">
           </div>
-          <h1 class="font-serif text-2xl font-bold text-espresso-900">{{ authMode === 'signup' ? 'Aktivasi Akun Keluarga' : 'Masuk ke Elfoody' }}</h1>
+          <h1 class="font-serif text-2xl font-bold text-espresso-900">{{ pinConfigured ? 'Masuk ke Elfoody' : 'Buat PIN Dapur Elfoody' }}</h1>
           <p class="text-xs text-taupe-600 leading-relaxed">
-            Login <strong>cukup 1x per HP/komputer</strong> menggunakan akun email keluarga (istri / suami). Sesi tersimpan otomatis &amp; sinkron real-time via Supabase.
+            Pilih akun <strong>Istri</strong> atau <strong>Suami</strong> lalu masukkan <strong>PIN 6 digit</strong>. Tanpa ketik email, login cukup <strong>1x per HP/komputer</strong>.
           </p>
-        </div>
-
-        <!-- Mode Switch Tabs -->
-        <div class="grid grid-cols-2 gap-1 p-1 rounded-2xl bg-cream-100 border border-cream-200">
-          <button id="elfoody-tab-login"
-                  type="button"
-                  @click="switchAuthMode('login')"
-                  :class="authMode === 'login' ? 'bg-white text-espresso-900 shadow-sm' : 'text-taupe-600 hover:text-espresso-800'"
-                  class="py-2 px-3 rounded-xl text-xs font-bold transition cursor-pointer">
-            Masuk
-          </button>
-          <button id="elfoody-tab-signup"
-                  type="button"
-                  @click="switchAuthMode('signup')"
-                  :class="authMode === 'signup' ? 'bg-white text-espresso-900 shadow-sm' : 'text-taupe-600 hover:text-espresso-800'"
-                  class="py-2 px-3 rounded-xl text-xs font-bold transition cursor-pointer">
-            Aktivasi Akun Baru
-          </button>
         </div>
 
         <div v-if="rescueSummary.hasLocalData" class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-950 space-y-1">
           <div class="font-bold flex items-center gap-1.5"><span>📱</span><span>Data Lokal HP/Browser Terdeteksi</span></div>
           <p class="text-[11px] leading-relaxed">
-            Tersimpan {{ rescueSummary.local.pantryStocks }} stok dapur, {{ rescueSummary.local.manualStocks }} sisa kulkas, dan {{ rescueSummary.local.weeklyMenuPool }} menu pekan. Setelah login, Anda bisa langsung menggabungkannya ke Supabase tanpa kehilangan data.
+            Tersimpan {{ rescueSummary.local.pantryStocks }} stok dapur, {{ rescueSummary.local.manualStocks }} sisa kulkas, dan {{ rescueSummary.local.weeklyMenuPool }} menu pekan. Setelah masuk, Anda bisa langsung menggabungkannya ke Supabase tanpa kehilangan data.
           </p>
         </div>
 
-        <div v-if="authMode === 'signup'" class="p-3 rounded-2xl bg-cream-50 border border-cream-200 text-[11px] text-espresso-800 leading-relaxed">
-          Khusus email keluarga yang sudah didaftarkan. Buat password sendiri (min. 6 karakter), lalu klik tautan aktivasi yang dikirim ke inbox email Anda.
+        <div v-if="!pinConfigured" class="p-3 rounded-2xl bg-cream-50 border border-cream-200 text-[11px] text-espresso-800 leading-relaxed">
+          PIN belum diatur. Buat PIN 6 digit pilihan Anda sekali saja di bawah ini — setelah tersimpan, masuk cukup pilih akun dan ketik PIN.
         </div>
 
-        <form @submit.prevent="authMode === 'signup' ? signupWithEmail() : loginWithPassword()" class="space-y-3.5">
-          <div class="space-y-1">
-            <label for="elfoody-login-email" class="block text-xs font-bold text-espresso-800">Email Keluarga</label>
-            <input id="elfoody-login-email"
-                   v-model="loginEmail"
-                   type="email"
-                   autocomplete="username email"
-                   required
-                   placeholder="contoh: nama@email.com"
-                   class="w-full px-3.5 py-2.5 rounded-xl border border-cream-300 bg-cream-50/40 text-sm text-espresso-900 focus:outline-none focus:border-caramel-500">
+        <form @submit.prevent="submitPinAuth" class="space-y-4">
+          <!-- Account Selector: Istri / Suami -->
+          <div class="space-y-1.5">
+            <label class="block text-xs font-bold text-espresso-800">Pilih Akun</label>
+            <div class="grid grid-cols-2 gap-3">
+              <button id="elfoody-select-istri"
+                      type="button"
+                      @click="selectPinProfile('istri')"
+                      :class="selectedPinProfile === 'istri'
+                        ? 'border-caramel-500 bg-caramel-50/80 ring-2 ring-caramel-400/40 text-espresso-900 shadow-xs'
+                        : 'border-cream-200 bg-cream-50/40 text-taupe-600 hover:border-cream-300 hover:bg-white'"
+                      class="relative p-3.5 rounded-2xl border-2 text-left transition cursor-pointer flex items-center gap-2.5">
+                <span class="w-9 h-9 rounded-xl bg-amber-100/80 border border-amber-200 flex items-center justify-center text-lg flex-shrink-0">👩</span>
+                <div class="min-w-0">
+                  <div class="text-sm font-bold leading-tight truncate">Istri</div>
+                  <div class="text-[10px] font-medium text-taupe-500">Pemilik Dapur</div>
+                </div>
+                <span v-if="selectedPinProfile === 'istri'"
+                      class="absolute top-2 right-2 w-4 h-4 rounded-full bg-caramel-600 text-white text-[10px] font-bold flex items-center justify-center">✓</span>
+              </button>
+
+              <button id="elfoody-select-suami"
+                      type="button"
+                      @click="selectPinProfile('suami')"
+                      :class="selectedPinProfile === 'suami'
+                        ? 'border-caramel-500 bg-caramel-50/80 ring-2 ring-caramel-400/40 text-espresso-900 shadow-xs'
+                        : 'border-cream-200 bg-cream-50/40 text-taupe-600 hover:border-cream-300 hover:bg-white'"
+                      class="relative p-3.5 rounded-2xl border-2 text-left transition cursor-pointer flex items-center gap-2.5">
+                <span class="w-9 h-9 rounded-xl bg-sage-100 border border-sage-200 flex items-center justify-center text-lg flex-shrink-0">👨</span>
+                <div class="min-w-0">
+                  <div class="text-sm font-bold leading-tight truncate">Suami</div>
+                  <div class="text-[10px] font-medium text-taupe-500">Anggota Keluarga</div>
+                </div>
+                <span v-if="selectedPinProfile === 'suami'"
+                      class="absolute top-2 right-2 w-4 h-4 rounded-full bg-caramel-600 text-white text-[10px] font-bold flex items-center justify-center">✓</span>
+              </button>
+            </div>
           </div>
 
-          <div class="space-y-1">
-            <label for="elfoody-login-password" class="block text-xs font-bold text-espresso-800">
-              {{ authMode === 'signup' ? 'Buat Password Baru (min. 6 karakter)' : 'Password' }}
-            </label>
+          <!-- Primary PIN Input (6 digits) -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between">
+              <label for="elfoody-pin-input" class="block text-xs font-bold text-espresso-800">
+                {{ pinConfigured ? ('PIN Akun ' + (selectedPinProfile === 'istri' ? 'Istri' : 'Suami') + ' (6 Digit)') : 'Buat PIN Baru (6 Digit Angka)' }}
+              </label>
+              <span class="text-[11px] font-mono font-bold text-taupe-500">{{ pinCode.length }}/6</span>
+            </div>
             <div class="relative">
-              <input id="elfoody-login-password"
-                     v-model="loginPassword"
-                     :type="loginShowPassword ? 'text' : 'password'"
-                     :autocomplete="authMode === 'signup' ? 'new-password' : 'current-password'"
-                     :minlength="authMode === 'signup' ? 6 : null"
+              <input id="elfoody-pin-input"
+                     :value="pinCode"
+                     @input="onPinInput($event, 'main')"
+                     :type="pinShowDigits ? 'text' : 'password'"
+                     inputmode="numeric"
+                     pattern="[0-9]*"
+                     maxlength="6"
+                     :autocomplete="pinConfigured ? 'current-password' : 'new-password'"
                      required
-                     :placeholder="authMode === 'signup' ? 'Minimal 6 karakter' : 'Masukkan password akun keluarga'"
-                     class="w-full px-3.5 py-2.5 pr-16 rounded-xl border border-cream-300 bg-cream-50/40 text-sm text-espresso-900 focus:outline-none focus:border-caramel-500">
-              <button id="elfoody-toggle-password"
+                     placeholder="••••••"
+                     class="w-full px-4 py-3 pr-16 rounded-2xl border border-cream-300 bg-cream-50/40 text-center font-mono text-xl font-bold tracking-[0.45em] text-espresso-900 focus:outline-none focus:border-caramel-500 placeholder:tracking-[0.35em]">
+              <button id="elfoody-toggle-pin"
                       type="button"
-                      @click="loginShowPassword = !loginShowPassword"
-                      class="absolute right-2.5 top-1/2 -translate-y-1/2 px-2 py-1 text-[11px] font-bold text-taupe-600 hover:text-espresso-900 cursor-pointer">
-                {{ loginShowPassword ? 'Tutup' : 'Lihat' }}
+                      @click="pinShowDigits = !pinShowDigits"
+                      class="absolute right-2.5 top-1/2 -translate-y-1/2 px-2.5 py-1 text-[11px] font-bold text-taupe-600 hover:text-espresso-900 cursor-pointer">
+                {{ pinShowDigits ? 'Tutup' : 'Lihat' }}
               </button>
+            </div>
+            <div class="flex justify-center gap-2 pt-1" aria-hidden="true">
+              <span v-for="n in 6" :key="n"
+                    :class="n <= pinCode.length ? 'bg-caramel-600 scale-110' : 'bg-cream-300'"
+                    class="w-2.5 h-2.5 rounded-full transition-all"></span>
             </div>
           </div>
 
-          <div v-if="authMode === 'signup'" class="space-y-1">
-            <label for="elfoody-signup-confirm-password" class="block text-xs font-bold text-espresso-800">Konfirmasi Password</label>
-            <input id="elfoody-signup-confirm-password"
-                   v-model="signupConfirmPassword"
-                   :type="loginShowPassword ? 'text' : 'password'"
-                   autocomplete="new-password"
-                   minlength="6"
-                   required
-                   placeholder="Ketik ulang password yang sama"
-                   class="w-full px-3.5 py-2.5 rounded-xl border border-cream-300 bg-cream-50/40 text-sm text-espresso-900 focus:outline-none focus:border-caramel-500">
-          </div>
-
-          <div v-if="loginError" class="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800 font-medium space-y-2">
-            <p>{{ loginError }}</p>
-            <button v-if="loginNeedsConfirmation && signupPendingEmail"
-                    type="button"
-                    :disabled="resendLoading"
-                    @click="resendSignupEmail"
-                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-red-100 text-red-900 border border-red-300 text-[11px] font-bold transition cursor-pointer disabled:opacity-60">
-              {{ resendLoading ? 'Mengirim ulang...' : 'Kirim Ulang Link Verifikasi' }}
-            </button>
-          </div>
-
-          <div v-if="signupSuccessMessage" class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-950 space-y-2.5">
-            <div class="font-bold flex items-center gap-1.5"><span>✉️</span><span>Cek Email Anda untuk Aktivasi</span></div>
-            <p class="text-[11px] leading-relaxed">{{ signupSuccessMessage }}</p>
-            <div class="flex flex-wrap gap-2 pt-0.5">
-              <button id="elfoody-resend-activation"
-                      type="button"
-                      :disabled="resendLoading"
-                      @click="resendSignupEmail"
-                      class="px-3 py-1.5 rounded-xl bg-white hover:bg-emerald-100 text-emerald-900 border border-emerald-300 text-[11px] font-bold transition cursor-pointer disabled:opacity-60">
-                {{ resendLoading ? 'Mengirim Ulang...' : 'Kirim Ulang Link Verifikasi' }}
-              </button>
-              <button id="elfoody-goto-login"
-                      type="button"
-                      @click="switchAuthMode('login')"
-                      class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition cursor-pointer">
-                Kembali ke Tab Masuk
-              </button>
+          <!-- First-time PIN Setup Extra Fields -->
+          <template v-if="!pinConfigured">
+            <div class="space-y-1">
+              <label for="elfoody-pin-confirm-input" class="block text-xs font-bold text-espresso-800">Ulangi PIN Baru (6 Digit)</label>
+              <input id="elfoody-pin-confirm-input"
+                     :value="pinConfirmCode"
+                     @input="onPinInput($event, 'confirm')"
+                     :type="pinShowDigits ? 'text' : 'password'"
+                     inputmode="numeric"
+                     pattern="[0-9]*"
+                     maxlength="6"
+                     autocomplete="new-password"
+                     required
+                     placeholder="••••••"
+                     class="w-full px-4 py-2.5 rounded-2xl border border-cream-300 bg-cream-50/40 text-center font-mono text-lg font-bold tracking-[0.45em] text-espresso-900 focus:outline-none focus:border-caramel-500 placeholder:tracking-[0.35em]">
             </div>
+
+            <label class="flex items-start gap-2.5 p-3 rounded-2xl bg-cream-50 border border-cream-200 cursor-pointer text-xs text-espresso-800">
+              <input id="elfoody-same-pin-checkbox"
+                     v-model="pinSameForBoth"
+                     type="checkbox"
+                     class="mt-0.5 w-4 h-4 rounded accent-caramel-600 cursor-pointer">
+              <span class="leading-relaxed">
+                <strong class="block">Samakan PIN untuk Akun Istri &amp; Suami</strong>
+                <span class="text-[11px] text-taupe-500">Praktis langsung aktif berdua — bisa diubah terpisah kapan saja di Pengaturan Sync.</span>
+              </span>
+            </label>
+
+            <div v-if="!pinSameForBoth" class="space-y-1">
+              <label for="elfoody-pin-other-input" class="block text-xs font-bold text-espresso-800">
+                Buat PIN untuk Akun {{ selectedPinProfile === 'istri' ? 'Suami' : 'Istri' }} (6 Digit)
+              </label>
+              <input id="elfoody-pin-other-input"
+                     :value="pinOtherCode"
+                     @input="onPinInput($event, 'other')"
+                     :type="pinShowDigits ? 'text' : 'password'"
+                     inputmode="numeric"
+                     pattern="[0-9]*"
+                     maxlength="6"
+                     autocomplete="new-password"
+                     required
+                     placeholder="••••••"
+                     class="w-full px-4 py-2.5 rounded-2xl border border-cream-300 bg-cream-50/40 text-center font-mono text-lg font-bold tracking-[0.45em] text-espresso-900 focus:outline-none focus:border-caramel-500 placeholder:tracking-[0.35em]">
+            </div>
+          </template>
+
+          <div v-if="loginError" id="elfoody-pin-error" class="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800 font-medium">
+            {{ loginError }}
           </div>
 
           <button id="elfoody-auth-submit"
                   type="submit"
                   :disabled="loginLoading"
                   class="w-full py-3 rounded-2xl bg-caramel-600 hover:bg-caramel-700 disabled:opacity-60 text-white font-bold text-sm shadow-card transition cursor-pointer">
-            {{ authMode === 'signup' ? (loginLoading ? 'Mengirim Link Aktivasi...' : 'Daftar & Kirim Link Aktivasi') : (loginLoading ? 'Sedang Masuk...' : 'Masuk & Buka Dapur') }}
+            {{ pinConfigured ? (loginLoading ? 'Memeriksa PIN...' : 'Masuk & Buka Dapur') : (loginLoading ? 'Menyimpan PIN...' : 'Simpan PIN & Buka Dapur') }}
           </button>
         </form>
 
         <div class="pt-2 border-t border-cream-200 text-[11px] text-taupe-500 text-center space-y-2">
-          <p v-if="authMode === 'login'">Belum pernah aktivasi akun? Pilih tab <strong>Aktivasi Akun Baru</strong> di atas.</p>
-          <p v-else>Sudah verifikasi link di email? Klik tab <strong>Masuk</strong> untuk login.</p>
-          <p>Mendukung simpan sandi otomatis / Face ID bawaan browser &amp; HP.</p>
+          <p>Dilindungi kunci otomatis sementara bila salah PIN 5x. Sesi tetap aktif di perangkat ini.</p>
           <button v-if="rescueSummary.hasLocalData"
                   type="button"
                   @click="exportDataBackup"
@@ -436,14 +462,11 @@
           <div class="w-11 h-11 rounded-2xl bg-amber-100 border border-amber-200 flex items-center justify-center text-xl">🔐</div>
           <div>
             <h2 class="font-serif text-lg font-bold text-espresso-900">Akun Belum Terhubung ke Dapur Keluarga</h2>
-            <p class="text-xs text-taupe-500">Login berhasil sebagai <strong>{{ authUser.email }}</strong></p>
+            <p class="text-xs text-taupe-500">Login aktif sebagai <strong>{{ currentProfileLabel }}</strong></p>
           </div>
         </div>
         <div class="p-3.5 rounded-2xl bg-cream-50 border border-cream-200 text-xs text-espresso-800 space-y-2">
-          <p class="leading-relaxed">{{ householdError || 'Pastikan Anda masuk menggunakan email keluarga yang terdaftar (istri / suami) dan tautan verifikasi di email sudah diklik, lalu tekan Cek Ulang Akses.' }}</p>
-          <div class="font-mono text-[11px] p-2 rounded-xl bg-white border border-cream-300 break-all">
-            User ID: {{ authUser.id }}
-          </div>
+          <p class="leading-relaxed">{{ householdError || 'Koneksi rumah tangga belum termuat. Tekan "Cek Ulang Akses" atau keluar lalu masuk ulang dengan PIN.' }}</p>
         </div>
         <div class="flex flex-wrap gap-2 justify-end">
           <button type="button" @click="retryResolveHousehold"
@@ -6523,8 +6546,8 @@
             </div>
 
             <div v-if="authUser" class="text-xs space-y-1 text-espresso-800 bg-white/80 p-3 rounded-xl border border-cream-200">
-              <div><strong>Email:</strong> {{ authUser.email }}</div>
-              <div><strong>Dapur:</strong> {{ householdName }} <span class="text-[10px] text-taupe-500">({{ householdRole }})</span></div>
+              <div><strong>Akun Aktif:</strong> {{ currentProfileLabel }} <span class="text-[10px] text-taupe-500">({{ householdRole === 'owner' ? 'Pemilik Dapur' : 'Anggota Keluarga' }})</span></div>
+              <div><strong>Dapur:</strong> {{ householdName }}</div>
               <div v-if="lastSyncedAt" class="text-[11px] text-taupe-500">Sinkron terakhir: {{ lastSyncedAt }}</div>
             </div>
 
@@ -6551,10 +6574,75 @@
               </button>
             </div>
 
-            <div v-if="authUser" class="pt-1 flex justify-end">
+            <div v-if="authUser" class="pt-1 flex items-center justify-between gap-2">
+              <button id="elfoody-open-change-pin"
+                      type="button"
+                      @click="togglePinChangePanel"
+                      class="text-xs font-bold text-espresso-800 hover:text-caramel-700 px-2.5 py-1.5 rounded-xl bg-white border border-cream-300 transition cursor-pointer">
+                {{ showPinChangePanel ? 'Tutup Pengaturan PIN' : '🔐 Ubah / Atur PIN 6 Digit' }}
+              </button>
               <button type="button" @click="signOutSupabase"
                       class="text-xs font-bold text-red-700 hover:text-red-900 px-2 py-1 rounded-lg hover:bg-red-50 transition cursor-pointer">
-                Keluar dari Akun Ini
+                Keluar / Ganti Akun
+              </button>
+            </div>
+
+            <!-- Panel Ubah / Atur PIN 6 Digit -->
+            <div v-if="authUser && showPinChangePanel" class="p-3.5 rounded-2xl bg-white border border-cream-300 space-y-3">
+              <div v-if="householdRole === 'owner'" class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-cream-100 border border-cream-200">
+                <button type="button"
+                        @click="pinChangeTarget = 'istri'; pinChangeError = ''; pinChangeSuccess = ''"
+                        :class="pinChangeTarget === 'istri' ? 'bg-white text-espresso-900 shadow-xs' : 'text-taupe-600'"
+                        class="py-1.5 px-2 rounded-lg text-[11px] font-bold transition cursor-pointer">
+                  PIN Saya (Istri)
+                </button>
+                <button type="button"
+                        @click="pinChangeTarget = 'suami'; pinChangeError = ''; pinChangeSuccess = ''"
+                        :class="pinChangeTarget === 'suami' ? 'bg-white text-espresso-900 shadow-xs' : 'text-taupe-600'"
+                        class="py-1.5 px-2 rounded-lg text-[11px] font-bold transition cursor-pointer">
+                  Atur PIN Suami
+                </button>
+              </div>
+
+              <div v-if="pinChangeTarget === currentProfileKey" class="space-y-1">
+                <label class="block text-[11px] font-bold text-espresso-800">PIN Lama (6 Digit)</label>
+                <input :value="pinChangeOld"
+                       @input="onPinInput($event, 'changeOld')"
+                       type="password"
+                       inputmode="numeric"
+                       maxlength="6"
+                       placeholder="••••••"
+                       class="w-full px-3 py-2 rounded-xl border border-cream-300 text-center font-mono text-sm font-bold tracking-[0.4em]">
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div class="space-y-1">
+                  <label class="block text-[11px] font-bold text-espresso-800">PIN Baru (6 Digit)</label>
+                  <input :value="pinChangeNew"
+                         @input="onPinInput($event, 'changeNew')"
+                         type="password"
+                         inputmode="numeric"
+                         maxlength="6"
+                         placeholder="••••••"
+                         class="w-full px-3 py-2 rounded-xl border border-cream-300 text-center font-mono text-sm font-bold tracking-[0.35em]">
+                </div>
+                <div class="space-y-1">
+                  <label class="block text-[11px] font-bold text-espresso-800">Ulangi PIN Baru</label>
+                  <input :value="pinChangeConfirm"
+                         @input="onPinInput($event, 'changeConfirm')"
+                         type="password"
+                         inputmode="numeric"
+                         maxlength="6"
+                         placeholder="••••••"
+                         class="w-full px-3 py-2 rounded-xl border border-cream-300 text-center font-mono text-sm font-bold tracking-[0.35em]">
+                </div>
+              </div>
+              <div v-if="pinChangeError" class="p-2 rounded-xl bg-red-50 border border-red-200 text-[11px] text-red-800">{{ pinChangeError }}</div>
+              <div v-if="pinChangeSuccess" class="p-2 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-800">{{ pinChangeSuccess }}</div>
+              <button type="button"
+                      :disabled="pinChangeBusy"
+                      @click="submitChangePin"
+                      class="w-full py-2 rounded-xl bg-espresso-800 hover:bg-espresso-900 disabled:opacity-60 text-white text-xs font-bold transition cursor-pointer">
+                {{ pinChangeBusy ? 'Menyimpan PIN...' : ('Simpan PIN Baru (' + (pinChangeTarget === 'istri' ? 'Istri' : 'Suami') + ')') }}
               </button>
             </div>
           </div>
@@ -8432,17 +8520,30 @@
         const householdRole = ref('member');
         const householdError = ref('');
 
-        const authMode = ref('login'); // 'login' | 'signup'
-        const loginEmail = ref('');
-        const loginPassword = ref('');
-        const signupConfirmPassword = ref('');
-        const loginShowPassword = ref(false);
+        const PIN_AUTH_URL = `${SUPABASE_URL}/functions/v1/pin-auth`;
+        const selectedPinProfile = ref(localStorage.getItem('elfoody_last_pin_profile') === 'suami' ? 'suami' : 'istri');
+        const pinConfigured = ref(true);
+        const pinStatusLoaded = ref(false);
+        const pinProfiles = ref([
+          { profile_key: 'istri', display_name: 'Istri', role: 'owner', has_pin: false },
+          { profile_key: 'suami', display_name: 'Suami', role: 'member', has_pin: false }
+        ]);
+        const pinCode = ref('');
+        const pinConfirmCode = ref('');
+        const pinOtherCode = ref('');
+        const pinSameForBoth = ref(true);
+        const pinShowDigits = ref(false);
         const loginLoading = ref(false);
         const loginError = ref('');
-        const signupSuccessMessage = ref('');
-        const signupPendingEmail = ref('');
-        const resendLoading = ref(false);
-        const loginNeedsConfirmation = ref(false);
+
+        const showPinChangePanel = ref(false);
+        const pinChangeTarget = ref('istri');
+        const pinChangeOld = ref('');
+        const pinChangeNew = ref('');
+        const pinChangeConfirm = ref('');
+        const pinChangeBusy = ref(false);
+        const pinChangeError = ref('');
+        const pinChangeSuccess = ref('');
 
         const syncStatus = ref('offline'); // 'synced' | 'syncing' | 'offline' | 'error'
         const syncErrorMessage = ref('');
@@ -9917,17 +10018,10 @@
         };
 
         // --- HOUSEHOLD RESOLUTION & AUTH FLOW ---
-        const formatClaimErrorMessage = (rawMsg) => {
-          const msg = String(rawMsg || '');
-          if (/email_not_confirmed/i.test(msg)) {
-            return 'Email Anda belum diverifikasi. Silakan buka Inbox/Spam lalu klik tautan aktivasi dari Supabase, setelah itu tekan "Cek Ulang Akses".';
-          }
-          if (/email_not_invited/i.test(msg)) {
-            return 'Email ini belum terdaftar di daftar email keluarga Elfoody. Pastikan menggunakan email istri/suami yang didaftarkan.';
-          }
-          return 'Gagal menautkan akun ke dapur keluarga: ' + msg;
-        };
+        const currentProfileKey = computed(() => (householdRole.value === 'owner' ? 'istri' : 'suami'));
+        const currentProfileLabel = computed(() => (householdRole.value === 'owner' ? '👩 Akun Istri' : '👨 Akun Suami'));
 
+        // --- HOUSEHOLD RESOLUTION & PIN AUTH FLOW ---
         const resolveUserHousehold = async (uid) => {
           if (!supabaseClient || !uid) return null;
           const cacheKey = `elfoody_household_id_${uid}`;
@@ -9971,7 +10065,7 @@
               const { error: claimErr } = await supabaseClient.rpc('claim_household_membership');
               if (claimErr) {
                 householdId.value = null;
-                householdError.value = formatClaimErrorMessage(claimErr.message);
+                householdError.value = 'Gagal menautkan akun ke Keluarga Elfoody: ' + claimErr.message;
                 return null;
               }
               const { data: claimedRow, error: claimedErr } = await supabaseClient
@@ -9991,7 +10085,7 @@
 
           if (!memberRow || !memberRow.household_id) {
             householdId.value = null;
-            householdError.value = 'Email Anda belum terhubung ke Keluarga Elfoody. Pastikan menggunakan email keluarga yang didaftarkan dan sudah terverifikasi.';
+            householdError.value = 'Akun belum terhubung ke Keluarga Elfoody. Silakan keluar lalu masuk ulang dengan PIN.';
             return null;
           }
 
@@ -10013,39 +10107,102 @@
           return memberRow.household_id;
         };
 
+        const callPinAuthApi = async (payload, bearerToken = '') => {
+          const headers = {
+            'Content-Type': 'application/json',
+            'apikey': SUPABASE_PUBLISHABLE_KEY
+          };
+          if (bearerToken) {
+            headers['Authorization'] = `Bearer ${bearerToken}`;
+          }
+          const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+          const timer = controller ? setTimeout(() => controller.abort(), 12000) : null;
+          try {
+            const res = await fetch(PIN_AUTH_URL, {
+              method: 'POST',
+              headers,
+              body: JSON.stringify(payload),
+              signal: controller ? controller.signal : undefined
+            });
+            const data = await res.json().catch(() => ({}));
+            return { ok: res.ok, status: res.status, data };
+          } finally {
+            if (timer) clearTimeout(timer);
+          }
+        };
+
+        const fetchPinStatus = async () => {
+          if (!navigator.onLine) {
+            pinStatusLoaded.value = true;
+            return;
+          }
+          try {
+            const { ok, data } = await callPinAuthApi({ action: 'status' });
+            if (ok && data) {
+              pinConfigured.value = Boolean(data.any_configured || data.configured);
+              if (Array.isArray(data.profiles) && data.profiles.length > 0) {
+                pinProfiles.value = data.profiles;
+              }
+            }
+          } catch (err) {
+            console.warn('Could not load PIN status:', err);
+          } finally {
+            pinStatusLoaded.value = true;
+          }
+        };
+
+        let inFlightAuthUid = null;
+        let inFlightAuthPromise = null;
+
         const onAuthenticatedSession = async (session) => {
-          authUser.value = session?.user ? { id: session.user.id, email: session.user.email } : null;
-          if (!authUser.value) {
+          const nextUser = session?.user ? { id: session.user.id, email: session.user.email } : null;
+          if (!nextUser) {
+            authUser.value = null;
             householdId.value = null;
             await unsubscribeRealtime();
+            await fetchPinStatus();
             syncStatus.value = 'offline';
             authReady.value = true;
             return;
           }
 
-          const hid = await resolveUserHousehold(authUser.value.id);
-          authReady.value = true;
-          if (!hid) {
-            syncStatus.value = 'error';
-            return;
+          if (inFlightAuthPromise && inFlightAuthUid === nextUser.id) {
+            return inFlightAuthPromise;
           }
 
-          await subscribeRealtime(hid);
-
-          const rescuedDone = localStorage.getItem(getRescueMarkerKey(hid));
-          if (!rescuedDone && rescueSummary.value.hasLocalData && navigator.onLine) {
-            try {
-              await fetchCloudSummaryCounts(hid);
-              showRescueModal.value = true;
-              nextTick(() => { if (window.lucide) window.lucide.createIcons(); });
+          inFlightAuthUid = nextUser.id;
+          authUser.value = nextUser;
+          inFlightAuthPromise = (async () => {
+            const hid = await resolveUserHousehold(nextUser.id);
+            authReady.value = true;
+            if (!hid) {
+              syncStatus.value = 'error';
               return;
-            } catch (e) {
-              console.warn('Could not check rescue counts:', e);
             }
-          }
 
-          await flushDirtyDomains();
-          await pullSyncFromSupabase(true);
+            await subscribeRealtime(hid);
+
+            const rescuedDone = localStorage.getItem(getRescueMarkerKey(hid));
+            if (!rescuedDone && rescueSummary.value.hasLocalData && navigator.onLine) {
+              try {
+                await fetchCloudSummaryCounts(hid);
+                showRescueModal.value = true;
+                nextTick(() => { if (window.lucide) window.lucide.createIcons(); });
+                return;
+              } catch (e) {
+                console.warn('Could not check rescue counts:', e);
+              }
+            }
+
+            await flushDirtyDomains();
+            await pullSyncFromSupabase(true);
+          })().finally(() => {
+            if (inFlightAuthUid === nextUser.id) {
+              inFlightAuthPromise = null;
+              inFlightAuthUid = null;
+            }
+          });
+          return inFlightAuthPromise;
         };
 
         const retryResolveHousehold = async () => {
@@ -10055,86 +10212,98 @@
           await onAuthenticatedSession(data?.session || null);
         };
 
-        const getEmailRedirectUrl = () => {
-          if (typeof window !== 'undefined' && window.location && /^https?:/i.test(window.location.protocol)) {
-            return window.location.origin + window.location.pathname;
-          }
-          return undefined;
-        };
-
-        const switchAuthMode = (mode) => {
-          authMode.value = mode === 'signup' ? 'signup' : 'login';
+        const selectPinProfile = (key) => {
+          selectedPinProfile.value = key === 'suami' ? 'suami' : 'istri';
+          localStorage.setItem('elfoody_last_pin_profile', selectedPinProfile.value);
           loginError.value = '';
-          loginNeedsConfirmation.value = false;
-          if (authMode.value === 'login') {
-            signupSuccessMessage.value = '';
-            signupConfirmPassword.value = '';
-          }
         };
 
-        const signupWithEmail = async () => {
+        const onPinInput = (event, target) => {
+          const clean = String(event?.target?.value || '').replace(/\D/g, '').slice(0, 6);
+          if (event?.target && event.target.value !== clean) {
+            event.target.value = clean;
+          }
+          if (target === 'main') pinCode.value = clean;
+          else if (target === 'confirm') pinConfirmCode.value = clean;
+          else if (target === 'other') pinOtherCode.value = clean;
+          else if (target === 'changeOld') pinChangeOld.value = clean;
+          else if (target === 'changeNew') pinChangeNew.value = clean;
+          else if (target === 'changeConfirm') pinChangeConfirm.value = clean;
+        };
+
+        const submitPinAuth = async () => {
           if (!supabaseClient) {
-            loginError.value = 'SDK Supabase gagal dimuat. Periksa koneksi internet Anda lalu muat ulang halaman.';
+            loginError.value = 'SDK Supabase gagal dimuat. Periksa koneksi internet lalu muat ulang halaman.';
             return;
           }
-          const email = (loginEmail.value || '').trim().toLowerCase();
-          const password = loginPassword.value || '';
-          const confirmPw = signupConfirmPassword.value || '';
+          const profileKey = selectedPinProfile.value === 'suami' ? 'suami' : 'istri';
+          const pin = (pinCode.value || '').replace(/\D/g, '');
           loginError.value = '';
-          loginNeedsConfirmation.value = false;
-          signupSuccessMessage.value = '';
 
-          if (!email) {
-            loginError.value = 'Email keluarga wajib diisi.';
+          if (pin.length !== 6) {
+            loginError.value = 'PIN harus tepat 6 digit angka.';
             return;
           }
-          if (password.length < 6) {
-            loginError.value = 'Password minimal 6 karakter.';
-            return;
-          }
-          if (password !== confirmPw) {
-            loginError.value = 'Konfirmasi password tidak sama dengan password baru.';
-            return;
+
+          if (!pinConfigured.value) {
+            const confirm = (pinConfirmCode.value || '').replace(/\D/g, '');
+            if (pin !== confirm) {
+              loginError.value = 'Ulangi PIN tidak sama dengan PIN baru.';
+              return;
+            }
+            if (!pinSameForBoth.value) {
+              const other = (pinOtherCode.value || '').replace(/\D/g, '');
+              if (other.length !== 6) {
+                loginError.value = 'PIN untuk akun kedua juga harus 6 digit angka.';
+                return;
+              }
+            }
           }
 
           loginLoading.value = true;
           try {
-            const redirectUrl = getEmailRedirectUrl();
-            const signUpPayload = redirectUrl
-              ? { email, password, options: { emailRedirectTo: redirectUrl } }
-              : { email, password };
-            const { data, error } = await supabaseClient.auth.signUp(signUpPayload);
-            if (error) throw error;
+            const payload = !pinConfigured.value
+              ? {
+                  action: 'bootstrap',
+                  profile_key: profileKey,
+                  pin,
+                  same_pin_for_both: Boolean(pinSameForBoth.value),
+                  other_pin: pinSameForBoth.value ? pin : (pinOtherCode.value || '').replace(/\D/g, '')
+                }
+              : {
+                  action: 'login',
+                  profile_key: profileKey,
+                  pin
+                };
 
-            if (data?.session) {
-              loginPassword.value = '';
-              signupConfirmPassword.value = '';
-              await onAuthenticatedSession(data.session);
-              showToast('Akun aktif & terhubung ke Dapur Elfoody!', 'success');
-              return;
+            const { ok, status, data } = await callPinAuthApi(payload);
+            if (!ok || !data?.session?.access_token || !data?.session?.refresh_token) {
+              if (!pinConfigured.value && status === 403) {
+                await fetchPinStatus();
+              }
+              throw new Error(data?.error || 'PIN tidak valid atau gagal terhubung ke server.');
             }
 
-            if (data?.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
-              signupPendingEmail.value = email;
-              loginNeedsConfirmation.value = true;
-              loginError.value = 'Email ini sudah pernah didaftarkan sebelumnya. Silakan buka tab "Masuk" untuk login, atau klik "Kirim Ulang Link Verifikasi" jika belum sempat konfirmasi email.';
-              return;
-            }
+            pinCode.value = '';
+            pinConfirmCode.value = '';
+            pinOtherCode.value = '';
+            pinConfigured.value = true;
 
-            loginPassword.value = '';
-            signupConfirmPassword.value = '';
-            signupPendingEmail.value = email;
-            signupSuccessMessage.value = `Link aktivasi telah dikirim ke ${email}. Buka Inbox (atau folder Spam) lalu klik tautan konfirmasi di email tersebut. Jika browser mengarah ke halaman localhost atau halaman kosong, tidak masalah — email tetap sudah terkonfirmasi! Setelah itu klik "Kembali ke Tab Masuk" lalu login dengan email & password yang baru Anda buat.`;
+            const { data: sessData, error: sessErr } = await supabaseClient.auth.setSession({
+              access_token: data.session.access_token,
+              refresh_token: data.session.refresh_token
+            });
+            if (sessErr) throw sessErr;
+
+            await onAuthenticatedSession(sessData?.session || null);
+            showToast(
+              `Masuk berhasil sebagai Akun ${profileKey === 'istri' ? 'Istri' : 'Suami'}!`,
+              'success'
+            );
           } catch (err) {
             const msg = String(err?.message || err || '');
-            if (/user already registered|already been registered/i.test(msg)) {
-              signupPendingEmail.value = email;
-              loginNeedsConfirmation.value = true;
-              loginError.value = 'Email ini sudah terdaftar. Silakan gunakan tab "Masuk" atau klik "Kirim Ulang Link Verifikasi".';
-            } else if (/rate limit|too many requests|over_email_send_rate_limit/i.test(msg)) {
-              loginError.value = 'Terlalu sering mengirim email verifikasi. Tunggu sekitar 1 menit lalu coba lagi.';
-            } else if (/password/i.test(msg)) {
-              loginError.value = 'Password minimal 6 karakter.';
+            if (/AbortError/i.test(err?.name || '') || /aborted/i.test(msg)) {
+              loginError.value = 'Koneksi ke server lambat. Periksa internet Anda lalu coba lagi.';
             } else {
               loginError.value = msg;
             }
@@ -10143,73 +10312,61 @@
           }
         };
 
-        const resendSignupEmail = async () => {
-          if (!supabaseClient) return;
-          const email = (signupPendingEmail.value || loginEmail.value || '').trim().toLowerCase();
-          if (!email) {
-            loginError.value = 'Masukkan email keluarga terlebih dahulu.';
-            return;
-          }
-          resendLoading.value = true;
-          loginError.value = '';
-          try {
-            const redirectUrl = getEmailRedirectUrl();
-            const resendPayload = redirectUrl
-              ? { type: 'signup', email, options: { emailRedirectTo: redirectUrl } }
-              : { type: 'signup', email };
-            const { error } = await supabaseClient.auth.resend(resendPayload);
-            if (error) throw error;
-            signupPendingEmail.value = email;
-            loginNeedsConfirmation.value = false;
-            signupSuccessMessage.value = `Link verifikasi baru telah dikirim ke ${email}. Cek Inbox atau folder Spam, klik tautannya, lalu masuk melalui tab "Masuk".`;
-            showToast('Link verifikasi berhasil dikirim ulang!', 'success');
-          } catch (err) {
-            const msg = String(err?.message || err || '');
-            if (/rate limit|too many requests|over_email_send_rate_limit/i.test(msg)) {
-              loginError.value = 'Harap tunggu 1 menit sebelum meminta pengiriman ulang email.';
-            } else {
-              loginError.value = 'Gagal mengirim ulang link verifikasi: ' + msg;
-            }
-          } finally {
-            resendLoading.value = false;
-          }
+        const togglePinChangePanel = () => {
+          showPinChangePanel.value = !showPinChangePanel.value;
+          pinChangeTarget.value = currentProfileKey.value;
+          pinChangeOld.value = '';
+          pinChangeNew.value = '';
+          pinChangeConfirm.value = '';
+          pinChangeError.value = '';
+          pinChangeSuccess.value = '';
         };
 
-        const loginWithPassword = async () => {
-          if (!supabaseClient) {
-            loginError.value = 'SDK Supabase gagal dimuat. Periksa koneksi internet Anda lalu muat ulang halaman.';
+        const submitChangePin = async () => {
+          pinChangeError.value = '';
+          pinChangeSuccess.value = '';
+          const targetKey = pinChangeTarget.value === 'suami' ? 'suami' : 'istri';
+          const needsOld = targetKey === currentProfileKey.value;
+          if (needsOld && pinChangeOld.value.length !== 6) {
+            pinChangeError.value = 'Masukkan PIN lama (6 digit) dengan benar.';
             return;
           }
-          const email = (loginEmail.value || '').trim().toLowerCase();
-          const password = loginPassword.value || '';
-          if (!email || !password) {
-            loginError.value = 'Email dan password wajib diisi.';
+          if (pinChangeNew.value.length !== 6) {
+            pinChangeError.value = 'PIN baru harus tepat 6 digit angka.';
             return;
           }
-          loginLoading.value = true;
-          loginError.value = '';
-          loginNeedsConfirmation.value = false;
+          if (pinChangeNew.value !== pinChangeConfirm.value) {
+            pinChangeError.value = 'Konfirmasi PIN baru tidak sama.';
+            return;
+          }
+
+          pinChangeBusy.value = true;
           try {
-            const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
-            if (error) throw error;
-            loginPassword.value = '';
-            await onAuthenticatedSession(data.session);
-            if (householdId.value) {
-              showToast('Login berhasil! Selamat datang di Dapur Elfoody.', 'success');
+            const { data: sessWrap } = await supabaseClient.auth.getSession();
+            const token = sessWrap?.session?.access_token;
+            if (!token) throw new Error('Sesi tidak aktif. Silakan masuk ulang.');
+
+            const { ok, data } = await callPinAuthApi(
+              {
+                action: 'change_pin',
+                target_profile_key: targetKey,
+                current_pin: needsOld ? pinChangeOld.value : undefined,
+                new_pin: pinChangeNew.value
+              },
+              token
+            );
+            if (!ok || !data?.ok) {
+              throw new Error(data?.error || 'Gagal memperbarui PIN.');
             }
+            pinChangeOld.value = '';
+            pinChangeNew.value = '';
+            pinChangeConfirm.value = '';
+            pinChangeSuccess.value = `PIN Akun ${targetKey === 'istri' ? 'Istri' : 'Suami'} berhasil diperbarui!`;
+            showToast(pinChangeSuccess.value, 'success');
           } catch (err) {
-            const msg = String(err?.message || err || '');
-            if (/email not confirmed/i.test(msg)) {
-              signupPendingEmail.value = email;
-              loginNeedsConfirmation.value = true;
-              loginError.value = 'Email belum diverifikasi. Cek Inbox/Spam lalu klik link aktivasi dari Supabase, atau klik tombol di bawah untuk kirim ulang.';
-            } else if (/invalid login credentials/i.test(msg)) {
-              loginError.value = 'Email atau password salah. Jika baru pertama kali memakai aplikasi ini, pilih tab "Aktivasi Akun Baru" terlebih dahulu.';
-            } else {
-              loginError.value = msg;
-            }
+            pinChangeError.value = String(err?.message || err || 'Gagal menyimpan PIN.');
           } finally {
-            loginLoading.value = false;
+            pinChangeBusy.value = false;
           }
         };
 
@@ -10221,11 +10378,15 @@
           await unsubscribeRealtime();
           await supabaseClient.auth.signOut();
           showSyncModal.value = false;
+          showPinChangePanel.value = false;
           authUser.value = null;
           householdId.value = null;
           householdError.value = '';
+          pinCode.value = '';
+          loginError.value = '';
           syncStatus.value = 'offline';
-          showToast('Anda telah keluar dari akun Elfoody.', 'info');
+          await fetchPinStatus();
+          showToast('Anda telah keluar. Pilih akun & masukkan PIN untuk masuk lagi.', 'info');
         };
 
         const initSupabaseAuth = async () => {
@@ -10239,6 +10400,7 @@
             await onAuthenticatedSession(data?.session || null);
           } catch (e) {
             console.warn('Supabase getSession error:', e);
+            await fetchPinStatus();
             authReady.value = true;
           }
 
@@ -10247,6 +10409,7 @@
               authUser.value = null;
               householdId.value = null;
               unsubscribeRealtime();
+              fetchPinStatus();
               syncStatus.value = 'offline';
             } else if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
               if (session?.user && (!authUser.value || authUser.value.id !== session.user.id)) {
@@ -15696,21 +15859,32 @@
           householdName,
           householdRole,
           householdError,
-          authMode,
-          loginEmail,
-          loginPassword,
-          signupConfirmPassword,
-          loginShowPassword,
+          selectedPinProfile,
+          pinConfigured,
+          pinStatusLoaded,
+          pinProfiles,
+          pinCode,
+          pinConfirmCode,
+          pinOtherCode,
+          pinSameForBoth,
+          pinShowDigits,
           loginLoading,
           loginError,
-          signupSuccessMessage,
-          signupPendingEmail,
-          resendLoading,
-          loginNeedsConfirmation,
-          switchAuthMode,
-          signupWithEmail,
-          resendSignupEmail,
-          loginWithPassword,
+          currentProfileKey,
+          currentProfileLabel,
+          selectPinProfile,
+          onPinInput,
+          submitPinAuth,
+          showPinChangePanel,
+          pinChangeTarget,
+          pinChangeOld,
+          pinChangeNew,
+          pinChangeConfirm,
+          pinChangeBusy,
+          pinChangeError,
+          pinChangeSuccess,
+          togglePinChangePanel,
+          submitChangePin,
           signOutSupabase,
           retryResolveHousehold,
           syncStatus,
