@@ -573,7 +573,7 @@
     <!-- MAIN BODY CONTENT (with generous bottom padding so iOS bottom nav bar never overlaps) -->
     <main v-if="authReady && authUser && householdId"
           class="max-w-7xl w-full mx-auto ios-scroll"
-          :class="activeTab === 'paket'
+          :class="activeTab === 'paket' || activeTab === 'isi'
             ? 'flex-1 min-h-0 px-3 sm:px-6 lg:px-8 md:pt-4 md:pb-4 main-paket-safe flex flex-col overflow-hidden'
             : (activeTab === 'papan'
               ? 'flex-1 min-h-0 px-3 sm:px-6 lg:px-8 md:pt-4 md:pb-4 main-papan-safe flex flex-col overflow-hidden'
@@ -1086,419 +1086,462 @@
 
 
       <!-- ======================================================== -->
-      <!-- TAB 2: ISI MENU (JADWAL HARIAN DARI PAKET TERPILIH)       -->
+      <!-- TAB 2: ISI MENU (JADWAL HARIAN - SINGLE FRAME SWIPE)     -->
       <!-- ======================================================== -->
-      <section v-if="activeTab === 'isi'" class="space-y-4 sm:space-y-5">
+      <section v-if="activeTab === 'isi'" class="flex-1 min-h-0 flex flex-col gap-1.5 sm:gap-2 overflow-hidden">
 
-        <!-- Page Title (Outside Card) -->
-        <div class="pb-0.5">
-          <h1 class="font-serif text-2xl sm:text-3xl font-bold text-espresso-900">
+        <!-- Page Title + Week Cycle Selector (Outside Card) -->
+        <div class="flex-shrink-0 flex items-center justify-between gap-2">
+          <h1 class="font-serif text-[16.5px] sm:text-2xl font-bold text-espresso-900 leading-tight truncate min-w-0">
             Jadwal Masak Pekan Ini
           </h1>
+          <select v-model="selectedWeeklyCycle"
+                  aria-label="Pilih Pekan"
+                  class="compact-control px-2.5 h-8 rounded-xl text-[10.5px] sm:text-xs font-bold text-espresso-900 bg-white border border-cream-300 shadow-2xs focus:outline-none focus:ring-2 focus:ring-caramel-400 flex-shrink-0 cursor-pointer">
+            <option value="ongoing">📅 {{ formatShortDate(ongoingFridayRange.start) }} – {{ formatShortDate(ongoingFridayRange.end) }}</option>
+            <option value="current">📅 {{ formatShortDate(fridayRange.start) }} – {{ formatShortDate(fridayRange.end) }}</option>
+            <option value="next">📅 {{ formatShortDate(nextFridayRange.start) }} – {{ formatShortDate(nextFridayRange.end) }}</option>
+          </select>
         </div>
 
-        <!-- Controls & Cycle Selector -->
-        <div class="bg-white p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-cream-200 shadow-card space-y-3.5 sm:space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2.5 pb-3 border-b border-cream-100">
+        <!-- Compact Status Badges + Actions Bar -->
+        <div class="flex-shrink-0 bg-white px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-2xl border border-cream-200 shadow-card flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1 sm:gap-1.5 text-[10px] sm:text-[11px] font-semibold text-taupe-600 overflow-x-auto hide-scrollbar min-w-0">
+            <span class="px-2 py-0.5 rounded-lg bg-cream-50 border border-cream-200 flex-shrink-0 whitespace-nowrap">
+              📦 <strong class="text-espresso-900">{{ activeWeeklyPoolEntries.length }}</strong> Siap
+            </span>
+            <span class="px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 flex-shrink-0 whitespace-nowrap">
+              ✓ <strong class="text-emerald-900">{{ assignedWeeklyEntries.length }}</strong> Jadwal
+            </span>
+            <span v-if="unassignedWeeklyEntries.length > 0"
+                  class="px-2 py-0.5 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 flex-shrink-0 whitespace-nowrap">
+              ⏳ <strong class="text-amber-900">{{ unassignedWeeklyEntries.length }}</strong> Belum
+            </span>
+          </div>
+
+          <div class="flex items-center gap-1.5 flex-shrink-0">
+            <button type="button"
+                    @click="openProteinPrepModal('cycle')"
+                    title="Sesuaikan gramasi riil protein segar hasil belanja pasar/supermarket (Sabtu Food Prep)"
+                    class="px-2.5 h-8 rounded-lg text-[10.5px] sm:text-xs font-bold bg-amber-600 hover:bg-amber-700 active:bg-amber-800 text-white shadow-xs transition flex items-center gap-1 cursor-pointer whitespace-nowrap">
+              <span>⚖️</span>
+              <span>Timbang<span class="hidden sm:inline"> Protein</span></span>
+            </button>
+            <button type="button"
+                    @click="setTab('paket')"
+                    title="Pilih Paket Menu"
+                    aria-label="Pilih Paket Menu"
+                    class="w-8 h-8 rounded-lg bg-caramel-500 hover:bg-caramel-600 text-white shadow-xs transition flex items-center justify-center cursor-pointer flex-shrink-0">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- ======================================================== -->
+        <!-- BAGIAN 1: PAKET MENU MASAK (SWIPE KANAN-KIRI)            -->
+        <!-- ======================================================== -->
+        <div class="flex-shrink-0 bg-white px-2.5 py-2 sm:p-3 rounded-2xl border border-cream-200 shadow-card space-y-1.5">
+          <!-- Carousel Header Bar -->
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="text-xs sm:text-sm flex-shrink-0">🍱</span>
+              <h3 class="text-xs sm:text-sm font-bold text-espresso-900 truncate">
+                Paket Menu Pekan Ini
+              </h3>
+              <span v-if="activeWeeklyPoolEntries.length > 0"
+                    class="text-[10px] font-extrabold text-espresso-900 bg-cream-100 px-2 py-0.2 rounded-full border border-cream-200 flex-shrink-0">
+                {{ Math.min(activePoolSlideIdx + 1, activeWeeklyPoolEntries.length) }} / {{ activeWeeklyPoolEntries.length }}
+              </span>
+            </div>
+
             <div class="flex items-center gap-1.5 flex-shrink-0">
-              <label class="text-[10px] font-bold uppercase tracking-wider text-taupe-500 flex-shrink-0">Pekan:</label>
-              <select v-model="selectedWeeklyCycle"
-                      class="compact-control px-2.5 py-1 rounded-lg text-[11px] font-bold text-espresso-900 bg-cream-50 border border-cream-300 focus:outline-none focus:ring-2 focus:ring-caramel-400 min-h-[30px] w-auto cursor-pointer">
-                <option value="ongoing">{{ formatShortDate(ongoingFridayRange.start) }} – {{ formatShortDate(ongoingFridayRange.end) }}</option>
-                <option value="current">{{ formatShortDate(fridayRange.start) }} – {{ formatShortDate(fridayRange.end) }}</option>
-                <option value="next">{{ formatShortDate(nextFridayRange.start) }} – {{ formatShortDate(nextFridayRange.end) }}</option>
-              </select>
-            </div>
-
-            <!-- Quick Actions: Timbang Protein & Pilih Paket -->
-            <div class="flex items-center gap-2 flex-wrap">
-              <button type="button"
-                      @click="openProteinPrepModal('cycle')"
-                      title="Sesuaikan gramasi riil protein segar hasil belanja pasar/supermarket (Sabtu Food Prep)"
-                      class="px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-700 active:bg-amber-800 text-white shadow-xs transition flex items-center gap-1.5 cursor-pointer min-h-[36px]">
-                <span>⚖️</span>
-                <span>Timbang Protein</span>
+              <button type="button" @click="setTab('paket')"
+                      class="text-[10.5px] sm:text-xs font-bold text-caramel-600 hover:text-caramel-800 cursor-pointer whitespace-nowrap">
+                + Rencana &rarr;
               </button>
-              <button type="button"
-                      @click="setTab('paket')"
-                      title="Pilih Paket Menu"
-                      aria-label="Pilih Paket Menu"
-                      class="w-9 h-9 rounded-xl bg-caramel-500 hover:bg-caramel-600 text-white shadow-xs transition flex items-center justify-center cursor-pointer flex-shrink-0">
-                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
-              </button>
-            </div>
-          </div>
-
-          <div class="flex items-center gap-2 text-xs font-semibold text-taupe-600 flex-wrap">
-            <span class="px-2.5 py-1 rounded-xl bg-cream-50 border border-cream-200">
-              📦 <strong class="text-espresso-900">{{ activeWeeklyPoolEntries.length }}</strong> Paket Siap
-            </span>
-            <span class="px-2.5 py-1 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200">
-              ✓ <strong class="text-emerald-900">{{ assignedWeeklyEntries.length }}</strong> Terjadwal
-            </span>
-            <span v-if="unassignedWeeklyEntries.length > 0" class="px-2.5 py-1 rounded-xl bg-amber-50 text-amber-800 border border-amber-200">
-              ⏳ <strong class="text-amber-900">{{ unassignedWeeklyEntries.length }}</strong> Belum Ditentukan
-            </span>
-          </div>
-        </div>
-
-        <!-- ======================================================== -->
-        <!-- FITUR 2: PENJADWALAN TIAP HARINYA DI MINGGU TERSEBUT     -->
-        <!-- ======================================================== -->
-        <div class="space-y-5">
-          
-          <!-- Pool Paket Terpilih Section -->
-          <div class="bg-white p-5 sm:p-6 rounded-3xl border border-cream-200 shadow-card space-y-4">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-cream-100">
-              <div class="flex items-center gap-2">
-                <span class="w-7 h-7 rounded-xl bg-caramel-100 text-caramel-800 flex items-center justify-center text-sm font-bold">🍱</span>
-                <div>
-                  <h3 class="text-sm sm:text-base font-bold text-espresso-900">
-                    Paket Menu Terpilih untuk Pekan Ini ({{ activeWeeklyPoolEntries.length }})
-                  </h3>
-                </div>
-              </div>
-
-              <div class="flex items-center gap-2">
-                <button type="button" @click="setTab('paket')"
-                        class="text-xs font-bold text-caramel-600 hover:text-caramel-800 flex items-center gap-1 cursor-pointer">
-                  <span>+ Tambah Paket Lagi</span>
-                  <span>&rarr;</span>
+              <div v-if="activeWeeklyPoolEntries.length > 1" class="flex items-center gap-1">
+                <button type="button"
+                        @click="scrollPoolCarousel(activePoolSlideIdx - 1)"
+                        :disabled="activePoolSlideIdx <= 0"
+                        title="Paket Sebelumnya"
+                        class="w-6 h-6 sm:w-7 sm:h-7 rounded-lg border flex items-center justify-center transition cursor-pointer"
+                        :class="activePoolSlideIdx <= 0 ? 'bg-cream-50 text-taupe-300 border-cream-200 cursor-not-allowed' : 'bg-white hover:bg-cream-100 text-espresso-900 border-cream-300 shadow-2xs active:scale-95'">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+                </button>
+                <button type="button"
+                        @click="scrollPoolCarousel(activePoolSlideIdx + 1)"
+                        :disabled="activePoolSlideIdx >= activeWeeklyPoolEntries.length - 1"
+                        title="Paket Berikutnya"
+                        class="w-6 h-6 sm:w-7 sm:h-7 rounded-lg border flex items-center justify-center transition cursor-pointer"
+                        :class="activePoolSlideIdx >= activeWeeklyPoolEntries.length - 1 ? 'bg-cream-50 text-taupe-300 border-cream-200 cursor-not-allowed' : 'bg-white hover:bg-cream-100 text-espresso-900 border-cream-300 shadow-2xs active:scale-95'">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
                 </button>
               </div>
             </div>
+          </div>
 
-            <!-- Empty State if 0 packages chosen yet -->
-            <div v-if="activeWeeklyPoolEntries.length === 0"
-                 class="p-8 rounded-2xl bg-cream-50/70 border border-dashed border-cream-300 text-center space-y-3">
-              <div class="text-4xl">🍱</div>
-              <div class="text-sm font-bold text-espresso-900">Belum Ada Paket Menu Dipilih</div>
-              <button @click="setTab('paket')"
-                      class="px-5 py-2.5 rounded-xl text-xs font-bold bg-caramel-500 hover:bg-caramel-600 text-white shadow-card inline-flex items-center gap-2 cursor-pointer min-h-[42px]">
-                <i data-lucide="layers" class="w-4 h-4"></i>
-                <span>Buka Menu Paket &rarr;</span>
-              </button>
-            </div>
+          <!-- Empty State if 0 packages chosen yet -->
+          <div v-if="activeWeeklyPoolEntries.length === 0"
+               class="py-2 px-3 rounded-xl bg-cream-50/70 border border-dashed border-cream-300 flex items-center justify-between gap-2">
+            <span class="text-[11px] font-bold text-espresso-900">🍱 Belum Ada Paket Menu Dipilih</span>
+            <button type="button" @click="setTab('paket')"
+                    class="px-3 py-1.5 rounded-lg text-[10.5px] font-bold bg-caramel-500 hover:bg-caramel-600 text-white shadow-2xs cursor-pointer flex-shrink-0 whitespace-nowrap">
+              Buka Rencana &rarr;
+            </button>
+          </div>
 
-            <!-- Chosen Packages List / Cards -->
-            <div v-else class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+          <!-- Horizontal Swipe Deck of Weekly Menu Packages -->
+          <template v-else>
+            <div ref="poolCarousel"
+                 @scroll.passive="onPoolCarouselScroll"
+                 class="flex items-start gap-3 md:gap-4 overflow-x-auto overflow-y-hidden snap-x snap-mandatory hide-scrollbar scroll-smooth ios-scroll">
               <div v-for="entry in activeWeeklyPoolEntries" :key="entry.id"
-                   class="p-4 rounded-2xl border transition shadow-card flex flex-col justify-between gap-3 bg-white hover:border-caramel-300"
+                   class="w-full md:w-[calc(50%-8px)] lg:w-[calc(33.333%-11px)] flex-shrink-0 snap-start snap-always p-2.5 sm:p-3 rounded-xl border transition shadow-2xs flex flex-col gap-1.5 bg-white hover:border-caramel-300"
                    :class="entry.assignedDate ? 'border-emerald-200 bg-emerald-50/15' : 'border-amber-200 bg-amber-50/15'">
                 
-                <div class="space-y-2">
-                  <!-- Header: Label & Status -->
-                  <div class="flex items-start justify-between gap-2">
-                    <div class="min-w-0">
-                      <div class="flex items-center gap-1.5 flex-wrap">
-                        <span class="text-xs font-bold text-espresso-900 truncate">{{ entry.label }}</span>
-                        <span v-if="entry.isRollover" class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 border border-sky-200">
-                          ❄️ Stok Minggu Lalu
-                        </span>
-                      </div>
-                      <div class="text-[10px] text-taupe-500 mt-0.5">
-                        🔥 {{ calculateWeeklyEntryNutrition(entry).kalori }} kkal • 💪 {{ calculateWeeklyEntryNutrition(entry).protein }}g protein
-                      </div>
+                <!-- Header: Label, Calories & Status -->
+                <div class="flex items-start justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="text-xs font-bold text-espresso-900 truncate">{{ entry.label }}</span>
+                      <span v-if="entry.isRollover" class="text-[9px] font-bold px-1.5 py-0.2 rounded bg-sky-100 text-sky-800 border border-sky-200">
+                        ❄️ Stok Lalu
+                      </span>
                     </div>
-
-                    <!-- Status Badge -->
-                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full flex-shrink-0"
-                          :class="entry.assignedDate ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' : 'bg-amber-100 text-amber-800 border border-amber-300'">
-                      {{ entry.assignedDate ? '✓ Terjadwal' : '⏳ Belum Terjadwal' }}
-                    </span>
+                    <div class="text-[10px] text-taupe-500 mt-0.5">
+                      🔥 {{ calculateWeeklyEntryNutrition(entry).kalori }} kkal • 💪 {{ calculateWeeklyEntryNutrition(entry).protein }}g prot
+                    </div>
                   </div>
 
-                  <!-- Dishes tags -->
-                  <div class="flex flex-wrap gap-1">
-                    <span v-for="food in getWeeklyEntryUniqueFoods(entry)" :key="food.id"
-                          class="text-[10px] px-2 py-0.5 rounded-lg bg-cream-50 text-espresso-800 border border-cream-200">
-                      {{ food.icon || '🍲' }} {{ food.name }}
-                    </span>
-                  </div>
-
-                  <!-- Assignment indicator -->
-                  <div v-if="entry.assignedDate" class="text-[11px] font-semibold text-emerald-800 flex items-center gap-1 bg-emerald-50/80 px-2.5 py-1 rounded-xl border border-emerald-200">
-                    <span>📅</span>
-                    <span>{{ formatTanggalIndo(entry.assignedDate, true) }} ({{ entry.assignedSlot === 'bekal' ? '☀️ Makan Siang' : '🌙 Makan Malam' }})</span>
-                  </div>
+                  <span class="text-[9.5px] font-bold px-2 py-0.5 rounded-full flex-shrink-0 whitespace-nowrap"
+                        :class="entry.assignedDate ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' : 'bg-amber-100 text-amber-800 border border-amber-300'">
+                    {{ entry.assignedDate ? '✓ Terjadwal' : '⏳ Belum' }}
+                  </span>
                 </div>
 
-                <!-- Action buttons -->
-                <div class="pt-2 border-t border-cream-100 flex items-center justify-between gap-2">
-                  <div class="flex items-center gap-1.5">
+                <!-- Single-row scrollable dish tags -->
+                <div class="flex items-center gap-1 overflow-x-auto hide-scrollbar ios-scroll">
+                  <span v-for="food in getWeeklyEntryUniqueFoods(entry)" :key="food.id"
+                        class="flex-shrink-0 text-[10px] px-1.5 py-0.5 rounded-md bg-cream-50 text-espresso-800 border border-cream-200 whitespace-nowrap">
+                    {{ food.icon || '🍲' }} {{ food.name }}
+                  </span>
+                </div>
+
+                <!-- Actions & Schedule Assignment -->
+                <div class="pt-1.5 border-t border-cream-100 flex items-center justify-between gap-1.5">
+                  <div class="flex items-center gap-1.5 min-w-0 flex-1">
                     <button type="button" @click="openAssignWeeklyDayModal(entry)"
-                            class="px-3 py-1.5 rounded-xl text-xs font-bold text-white transition flex items-center gap-1 cursor-pointer shadow-2xs"
+                            class="px-2.5 py-1 rounded-lg text-[10.5px] sm:text-xs font-bold text-white transition flex items-center gap-1 cursor-pointer shadow-2xs truncate"
                             :class="entry.assignedDate ? 'bg-espresso-800 hover:bg-espresso-900' : 'bg-caramel-500 hover:bg-caramel-600'">
-                      <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
-                      <span>{{ entry.assignedDate ? 'Pindah Hari' : '📅 Pasang ke Hari' }}</span>
+                      <span>📅</span>
+                      <span class="truncate">{{ entry.assignedDate ? (formatShortDate(entry.assignedDate) + ' (' + (entry.assignedSlot === 'bekal' ? 'Siang' : 'Malam') + ')') : 'Pasang ke Hari' }}</span>
                     </button>
                     <button v-if="entry.assignedDate" type="button" @click="unassignWeeklyEntry(entry)"
-                            title="Lepas dari jadwal hari (kembali belum terjadwal)"
-                            class="px-2.5 py-1.5 rounded-xl text-xs font-semibold text-taupe-600 hover:text-espresso-900 hover:bg-cream-100 border border-cream-200 transition cursor-pointer">
+                            title="Lepas dari jadwal hari"
+                            class="px-2 py-1 rounded-lg text-[10.5px] font-semibold text-taupe-600 hover:text-espresso-900 hover:bg-cream-100 border border-cream-200 transition cursor-pointer flex-shrink-0">
                       Lepas
                     </button>
                   </div>
 
                   <button type="button" @click="confirmDeleteWeeklyEntry(entry)"
                           title="Hapus paket dari rencana pekan ini"
-                          class="p-1.5 text-taupe-300 hover:text-red-600 hover:bg-red-50 rounded-xl transition cursor-pointer">
-                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                          class="p-1.5 text-taupe-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition cursor-pointer flex-shrink-0">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
                   </button>
                 </div>
 
               </div>
             </div>
-          </div>
 
-          <!-- Kalender 7 Hari Pekan Terpilih (Penjadwalan Tiap Harinya) -->
-          <div class="bg-white p-5 sm:p-7 rounded-3xl border border-cream-200 shadow-card space-y-5">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-cream-100">
-              <div>
-                <h3 class="text-lg sm:text-xl font-serif font-bold text-espresso-900">
-                  Jadwal 7 Hari Pekan Masak
-                </h3>
-              </div>
-
-              <!-- Quick Stats -->
-              <div class="text-xs text-taupe-600 bg-cream-50 px-3 py-2 rounded-xl border border-cream-200 font-semibold self-start sm:self-center">
-                Pekan: <strong class="text-espresso-900">{{ formatShortDate(activeWeeklyRange.start) }} - {{ formatShortDate(activeWeeklyRange.end) }}</strong>
+            <!-- Dots indicator for Paket Pool Carousel -->
+            <div v-if="activeWeeklyPoolEntries.length > 1" class="flex items-center justify-center gap-1.5 pt-0.5">
+              <template v-if="activeWeeklyPoolEntries.length <= 15">
+                <button v-for="(eItem, eIdx) in activeWeeklyPoolEntries" :key="eItem.id"
+                        type="button"
+                        @click="scrollPoolCarousel(eIdx)"
+                        :aria-label="'Lihat paket terpilih ' + (eIdx + 1)"
+                        class="h-1.5 rounded-full transition-all duration-200 cursor-pointer"
+                        :class="activePoolSlideIdx === eIdx ? 'w-5 bg-caramel-500' : 'w-1.5 bg-cream-300 hover:bg-cream-400'">
+                </button>
+              </template>
+              <div v-else class="w-32 h-1.5 rounded-full bg-cream-200 overflow-hidden">
+                <div class="h-full bg-caramel-500 rounded-full transition-all duration-200"
+                     :style="{ width: (((activePoolSlideIdx + 1) / activeWeeklyPoolEntries.length) * 100) + '%' }"></div>
               </div>
             </div>
+          </template>
+        </div>
 
-            <!-- 7 Days Grid -->
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-              <div v-for="day in activeWeeklyScheduleDays" :key="day.dateStr"
-                   class="rounded-3xl border p-4 sm:p-5 flex flex-col justify-between gap-4 transition shadow-card bg-white"
-                   :class="day.isToday ? 'border-caramel-400 ring-2 ring-caramel-300/40 bg-amber-50/10' : 'border-cream-200 hover:border-cream-300'">
+        <!-- ======================================================== -->
+        <!-- BAGIAN 2: JADWAL 7 HARI (SWIPE KANAN-KIRI)               -->
+        <!-- ======================================================== -->
+        <div class="flex-1 min-h-0 bg-white p-2.5 sm:p-3.5 rounded-2xl border border-cream-200 shadow-card flex flex-col gap-1.5 overflow-hidden">
+          <!-- 7-Day Carousel Header Bar -->
+          <div class="flex-shrink-0 flex items-center justify-between gap-2 pb-1.5 border-b border-cream-100">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="text-xs sm:text-sm flex-shrink-0">📅</span>
+              <h3 class="text-xs sm:text-base font-serif font-bold text-espresso-900 truncate">
+                Jadwal 7 Hari
+              </h3>
+              <span class="text-[10px] font-extrabold text-espresso-900 bg-cream-100 px-2 py-0.2 rounded-full border border-cream-200 flex-shrink-0">
+                {{ Math.min(activeScheduleSlideIdx + 1, activeWeeklyScheduleDays.length) }} / {{ activeWeeklyScheduleDays.length }}
+              </span>
+              <button v-if="todayScheduleSlideIdx >= 0 && activeScheduleSlideIdx !== todayScheduleSlideIdx"
+                      type="button"
+                      @click="scrollScheduleCarousel(todayScheduleSlideIdx)"
+                      class="text-[10px] font-bold text-caramel-700 hover:underline cursor-pointer truncate">
+                Ke Hari Ini
+              </button>
+            </div>
+
+            <div class="flex items-center gap-1 flex-shrink-0">
+              <button type="button"
+                      @click="scrollScheduleCarousel(activeScheduleSlideIdx - 1)"
+                      :disabled="activeScheduleSlideIdx <= 0"
+                      title="Hari Sebelumnya"
+                      class="w-6 h-6 sm:w-7 sm:h-7 rounded-lg border flex items-center justify-center transition cursor-pointer"
+                      :class="activeScheduleSlideIdx <= 0 ? 'bg-cream-50 text-taupe-300 border-cream-200 cursor-not-allowed' : 'bg-white hover:bg-cream-100 text-espresso-900 border-cream-300 shadow-2xs active:scale-95'">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+              </button>
+              <button type="button"
+                      @click="scrollScheduleCarousel(activeScheduleSlideIdx + 1)"
+                      :disabled="activeScheduleSlideIdx >= activeWeeklyScheduleDays.length - 1"
+                      title="Hari Berikutnya"
+                      class="w-6 h-6 sm:w-7 sm:h-7 rounded-lg border flex items-center justify-center transition cursor-pointer"
+                      :class="activeScheduleSlideIdx >= activeWeeklyScheduleDays.length - 1 ? 'bg-cream-50 text-taupe-300 border-cream-200 cursor-not-allowed' : 'bg-white hover:bg-cream-100 text-espresso-900 border-cream-300 shadow-2xs active:scale-95'">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Horizontal Snap Carousel of 7 Days -->
+          <div ref="scheduleCarousel"
+               @scroll.passive="onScheduleCarouselScroll"
+               class="flex-1 min-h-0 flex items-start gap-3 md:gap-4 overflow-x-auto overflow-y-hidden snap-x snap-mandatory hide-scrollbar scroll-smooth ios-scroll">
+            <div v-for="day in activeWeeklyScheduleDays" :key="day.dateStr"
+                 class="w-full md:w-[calc(50%-8px)] lg:w-[calc(33.333%-11px)] max-h-full flex-shrink-0 snap-start snap-always rounded-2xl border p-2.5 sm:p-3 flex flex-col transition shadow-2xs bg-white overflow-hidden"
+                 :class="day.isToday ? 'border-caramel-400 ring-2 ring-caramel-300/40 bg-amber-50/10' : 'border-cream-200 hover:border-cream-300'">
+              
+              <!-- Day Header -->
+              <div class="flex-shrink-0 flex items-center justify-between pb-1.5 border-b border-cream-100">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl flex items-center justify-center font-bold text-[11px] flex-shrink-0"
+                        :class="day.isToday ? 'bg-caramel-500 text-white shadow-xs' : 'bg-cream-100 text-espresso-800'">
+                    {{ day.dayName.substr(0, 3) }}
+                  </span>
+                  <div class="min-w-0">
+                    <div class="text-xs sm:text-sm font-bold text-espresso-900 flex items-center gap-1.5">
+                      <span class="truncate">{{ day.dayName }}</span>
+                      <span v-if="day.isToday" class="px-1.5 py-0.2 rounded text-[9px] font-extrabold bg-caramel-100 text-caramel-800 border border-caramel-300 flex-shrink-0">
+                        Hari Ini
+                      </span>
+                    </div>
+                    <div class="text-[10px] sm:text-[11px] text-taupe-500">{{ day.shortDate }}</div>
+                  </div>
+                </div>
+
+                <!-- Swap Day Action -->
+                <button type="button" @click="openSwapModalWithDate(day.dateStr)"
+                        title="Tukar jadwal hari ini dengan hari lain"
+                        class="p-1.5 rounded-lg text-taupe-500 hover:text-espresso-800 hover:bg-cream-100 transition cursor-pointer flex-shrink-0">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></svg>
+                </button>
+              </div>
+
+              <!-- Day Slots Content (Scrolls inside card only if needed) -->
+              <div class="flex-1 min-h-0 overflow-y-auto ios-scroll pt-1.5 space-y-2">
                 
-                <!-- Day Header -->
-                <div class="flex items-center justify-between pb-3 border-b border-cream-100">
-                  <div class="flex items-center gap-2">
-                    <span class="w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs"
-                          :class="day.isToday ? 'bg-caramel-500 text-white shadow-xs' : 'bg-cream-100 text-espresso-800'">
-                      {{ day.dayName.substr(0, 3) }}
+                <!-- Slot 1: Makan Siang -->
+                <div class="space-y-1">
+                  <div class="flex items-center justify-between text-[11px]">
+                    <span class="font-bold text-espresso-800 flex items-center gap-1">
+                      <span>☀️</span>
+                      <span>Makan Siang</span>
                     </span>
-                    <div>
-                      <div class="text-sm font-bold text-espresso-900 flex items-center gap-1.5">
-                        <span>{{ day.dayName }}</span>
-                        <span v-if="day.isToday" class="px-1.5 py-0.2 rounded text-[9px] font-extrabold bg-caramel-100 text-caramel-800 border border-caramel-300">
-                          Hari Ini
-                        </span>
+                    <span v-if="day.bekalNut && day.bekalNut.kalori > 0" class="text-[10px] font-semibold text-taupe-500">
+                      🔥 {{ day.bekalNut.kalori }} kkal
+                    </span>
+                  </div>
+
+                  <!-- If Bekal Assigned & Tidak Masak -->
+                  <div v-if="day.bekalMeal && day.bekalMeal.type === 'tidak_masak'"
+                       class="p-2 sm:p-2.5 rounded-xl bg-rose-50/60 border border-rose-200 space-y-1 transition">
+                    <div class="flex items-center justify-between gap-1.5">
+                      <div class="flex items-center gap-1.5 text-xs font-bold text-rose-900 truncate">
+                        <span>🚫</span>
+                        <span>Tidak Masak</span>
+                        <span class="text-[10px] font-normal text-rose-700 truncate">({{ day.bekalMeal.reason || 'Libur' }})</span>
                       </div>
-                      <div class="text-[11px] text-taupe-500">{{ day.shortDate }}</div>
+                      <button type="button" @click="unassignDaySlot(day.dateStr, 'bekal')" title="Batalkan status tidak masak"
+                              class="w-5 h-5 rounded-md text-rose-400 hover:text-rose-700 hover:bg-rose-100 flex items-center justify-center cursor-pointer flex-shrink-0">
+                        ✕
+                      </button>
+                    </div>
+                    <div class="flex items-center justify-end">
+                      <button type="button" @click="openPickPackageForSlot(day.dateStr, 'bekal')"
+                              class="text-[10px] font-bold text-rose-700 hover:text-rose-900 cursor-pointer">
+                        Ubah / Ganti Menu &rarr;
+                      </button>
                     </div>
                   </div>
 
-                  <!-- Swap Day Action -->
-                  <button type="button" @click="openSwapModalWithDate(day.dateStr)"
-                          title="Tukar jadwal hari ini dengan hari lain"
-                          class="p-1.5 rounded-xl text-taupe-400 hover:text-espresso-800 hover:bg-cream-100 transition cursor-pointer">
-                    <i data-lucide="arrow-left-right" class="w-4 h-4"></i>
-                  </button>
+                  <!-- If Bekal Assigned -->
+                  <div v-else-if="day.bekalMeal"
+                       class="p-2 sm:p-2.5 rounded-xl bg-amber-50/50 border border-amber-200/80 space-y-1">
+                    <div class="flex items-start justify-between gap-1.5">
+                      <div class="text-xs font-bold text-espresso-900 leading-tight truncate">
+                        {{ getSlotPackageName(day.bekalMeal) || getDishSummary(day.bekalMeal) }}
+                      </div>
+                      <button type="button" @click="unassignDaySlot(day.dateStr, 'bekal')" title="Lepas paket ini"
+                              class="w-5 h-5 rounded-md text-taupe-400 hover:text-red-600 hover:bg-red-50 flex items-center justify-center cursor-pointer flex-shrink-0">
+                        ✕
+                      </button>
+                    </div>
+
+                    <div class="text-[10px] text-taupe-600 truncate">
+                      {{ getDishSummary(day.bekalMeal) }}
+                    </div>
+
+                    <div class="pt-1 border-t border-amber-200/50 flex items-center justify-between">
+                      <span v-if="day.bekalNut" class="text-[10px] text-amber-900 font-bold">
+                        💪 {{ day.bekalNut.protein }}g prot
+                      </span>
+                      <button type="button" @click="openPickPackageForSlot(day.dateStr, 'bekal')"
+                              class="text-[10px] font-bold text-caramel-700 hover:text-caramel-900 cursor-pointer">
+                        Ganti Paket &rarr;
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- If Bekal Empty -->
+                  <div v-else>
+                    <button type="button" @click="openPickPackageForSlot(day.dateStr, 'bekal')"
+                            class="w-full py-2 px-3 rounded-xl border border-dashed border-cream-300 hover:border-caramel-400 bg-cream-50/50 hover:bg-cream-100 text-taupe-600 hover:text-espresso-900 text-[11px] font-bold transition flex items-center justify-center gap-1.5 cursor-pointer">
+                      <span>+ Pasang Paket Makan Siang</span>
+                    </button>
+                  </div>
                 </div>
 
-                <!-- Day Slots Content -->
-                <div class="space-y-3 flex-grow">
-                  
-                  <!-- Slot 1: Makan Siang -->
-                  <div class="space-y-1.5">
-                    <div class="flex items-center justify-between text-[11px]">
-                      <span class="font-bold text-espresso-800 flex items-center gap-1">
-                        <span>☀️</span>
-                        <span>Makan Siang</span>
-                      </span>
-                      <span v-if="day.bekalNut && day.bekalNut.kalori > 0" class="text-[10px] font-semibold text-taupe-500">
-                        🔥 {{ day.bekalNut.kalori }} kkal
-                      </span>
-                    </div>
-
-                    <!-- If Bekal Assigned & Tidak Masak -->
-                    <div v-if="day.bekalMeal && day.bekalMeal.type === 'tidak_masak'"
-                         class="p-3 rounded-2xl bg-rose-50/60 border border-rose-200 space-y-1.5 transition">
-                      <div class="flex items-start justify-between gap-1.5">
-                        <div class="flex items-center gap-1.5 text-xs font-bold text-rose-900">
-                          <span class="text-sm">🚫</span>
-                          <span>Tidak Masak</span>
-                        </div>
-                        <button type="button" @click="unassignDaySlot(day.dateStr, 'bekal')" title="Batalkan status tidak masak"
-                                class="w-5 h-5 rounded-md text-rose-400 hover:text-rose-700 hover:bg-rose-100 flex items-center justify-center cursor-pointer flex-shrink-0">
-                          ✕
-                        </button>
-                      </div>
-                      <div class="text-[11px] text-rose-800 font-medium bg-white/70 px-2 py-1 rounded-lg border border-rose-100 flex items-center gap-1.5">
-                        <span class="text-[10px] text-rose-500 uppercase font-bold tracking-wider">Alasan:</span>
-                        <span class="truncate">{{ day.bekalMeal.reason || 'Tidak Masak' }}</span>
-                      </div>
-                      <div class="pt-1 border-t border-rose-100 flex items-center justify-between">
-                        <span class="text-[10px] text-rose-500 italic">Libur masak</span>
-                        <button type="button" @click="openPickPackageForSlot(day.dateStr, 'bekal')"
-                                class="text-[10px] font-bold text-rose-700 hover:text-rose-900 cursor-pointer">
-                          Ubah / Ganti Menu &rarr;
-                        </button>
-                      </div>
-                    </div>
-
-                    <!-- If Bekal Assigned -->
-                    <div v-else-if="day.bekalMeal"
-                         class="p-3 rounded-2xl bg-amber-50/50 border border-amber-200/80 space-y-2">
-                      <div class="flex items-start justify-between gap-1.5">
-                        <div class="text-xs font-bold text-espresso-900 leading-tight">
-                          {{ getSlotPackageName(day.bekalMeal) || getDishSummary(day.bekalMeal) }}
-                        </div>
-                        <button type="button" @click="unassignDaySlot(day.dateStr, 'bekal')" title="Lepas paket ini"
-                                class="w-5 h-5 rounded-md text-taupe-400 hover:text-red-600 hover:bg-red-50 flex items-center justify-center cursor-pointer flex-shrink-0">
-                          ✕
-                        </button>
-                      </div>
-
-                      <!-- Dish items preview -->
-                      <div class="text-[10.5px] text-taupe-600 line-clamp-2">
-                        {{ getDishSummary(day.bekalMeal) }}
-                      </div>
-
-                      <div class="pt-1 border-t border-amber-200/50 flex items-center justify-between">
-                        <span v-if="day.bekalNut" class="text-[10px] text-amber-900 font-bold">
-                          💪 {{ day.bekalNut.protein }}g prot
-                        </span>
-                        <button type="button" @click="openPickPackageForSlot(day.dateStr, 'bekal')"
-                                class="text-[10px] font-bold text-caramel-700 hover:text-caramel-900 cursor-pointer">
-                          Ganti Paket &rarr;
-                        </button>
-                      </div>
-                    </div>
-
-                    <!-- If Bekal Empty -->
-                    <div v-else>
-                      <button type="button" @click="openPickPackageForSlot(day.dateStr, 'bekal')"
-                              class="w-full py-2.5 px-3 rounded-2xl border border-dashed border-cream-300 hover:border-caramel-400 bg-cream-50/50 hover:bg-cream-100 text-taupe-600 hover:text-espresso-900 text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer">
-                        <i data-lucide="plus" class="w-3.5 h-3.5 text-caramel-600"></i>
-                        <span>Pasang Paket Makan Siang</span>
-                      </button>
-                    </div>
+                <!-- Slot 2: Makan Malam -->
+                <div class="space-y-1">
+                  <div class="flex items-center justify-between text-[11px]">
+                    <span class="font-bold text-espresso-800 flex items-center gap-1">
+                      <span>🌙</span>
+                      <span>Makan Malam</span>
+                    </span>
+                    <span v-if="day.malamNut && day.malamNut.kalori > 0" class="text-[10px] font-semibold text-taupe-500">
+                      🔥 {{ day.malamNut.kalori }} kkal
+                    </span>
                   </div>
 
-                  <!-- Slot 2: Makan Malam -->
-                  <div class="space-y-1.5">
-                    <div class="flex items-center justify-between text-[11px]">
-                      <span class="font-bold text-espresso-800 flex items-center gap-1">
-                        <span>🌙</span>
-                        <span>Makan Malam</span>
-                      </span>
-                      <span v-if="day.malamNut && day.malamNut.kalori > 0" class="text-[10px] font-semibold text-taupe-500">
-                        🔥 {{ day.malamNut.kalori }} kkal
-                      </span>
+                  <!-- If Malam Assigned & Tidak Masak -->
+                  <div v-if="day.malamMeal && day.malamMeal.type === 'tidak_masak'"
+                       class="p-2 sm:p-2.5 rounded-xl bg-rose-50/60 border border-rose-200 space-y-1 transition">
+                    <div class="flex items-center justify-between gap-1.5">
+                      <div class="flex items-center gap-1.5 text-xs font-bold text-rose-900 truncate">
+                        <span>🚫</span>
+                        <span>Tidak Masak</span>
+                        <span class="text-[10px] font-normal text-rose-700 truncate">({{ day.malamMeal.reason || 'Libur' }})</span>
+                      </div>
+                      <button type="button" @click="unassignDaySlot(day.dateStr, 'malam')" title="Batalkan status tidak masak"
+                              class="w-5 h-5 rounded-md text-rose-400 hover:text-rose-700 hover:bg-rose-100 flex items-center justify-center cursor-pointer flex-shrink-0">
+                        ✕
+                      </button>
                     </div>
-
-                    <!-- If Malam Assigned & Tidak Masak -->
-                    <div v-if="day.malamMeal && day.malamMeal.type === 'tidak_masak'"
-                         class="p-3 rounded-2xl bg-rose-50/60 border border-rose-200 space-y-1.5 transition">
-                      <div class="flex items-start justify-between gap-1.5">
-                        <div class="flex items-center gap-1.5 text-xs font-bold text-rose-900">
-                          <span class="text-sm">🚫</span>
-                          <span>Tidak Masak</span>
-                        </div>
-                        <button type="button" @click="unassignDaySlot(day.dateStr, 'malam')" title="Batalkan status tidak masak"
-                                class="w-5 h-5 rounded-md text-rose-400 hover:text-rose-700 hover:bg-rose-100 flex items-center justify-center cursor-pointer flex-shrink-0">
-                          ✕
-                        </button>
-                      </div>
-                      <div class="text-[11px] text-rose-800 font-medium bg-white/70 px-2 py-1 rounded-lg border border-rose-100 flex items-center gap-1.5">
-                        <span class="text-[10px] text-rose-500 uppercase font-bold tracking-wider">Alasan:</span>
-                        <span class="truncate">{{ day.malamMeal.reason || 'Tidak Masak' }}</span>
-                      </div>
-                      <div class="pt-1 border-t border-rose-100 flex items-center justify-between">
-                        <span class="text-[10px] text-rose-500 italic">Libur masak</span>
-                        <button type="button" @click="openPickPackageForSlot(day.dateStr, 'malam')"
-                                class="text-[10px] font-bold text-rose-700 hover:text-rose-900 cursor-pointer">
-                          Ubah / Ganti Menu &rarr;
-                        </button>
-                      </div>
-                    </div>
-
-                    <!-- If Malam Assigned -->
-                    <div v-else-if="day.malamMeal"
-                         class="p-3 rounded-2xl bg-indigo-50/30 border border-indigo-200/80 space-y-2">
-                      <div class="flex items-start justify-between gap-1.5">
-                        <div class="text-xs font-bold text-espresso-900 leading-tight">
-                          {{ getSlotPackageName(day.malamMeal) || getDishSummary(day.malamMeal) }}
-                        </div>
-                        <button type="button" @click="unassignDaySlot(day.dateStr, 'malam')" title="Lepas paket ini"
-                                class="w-5 h-5 rounded-md text-taupe-400 hover:text-red-600 hover:bg-red-50 flex items-center justify-center cursor-pointer flex-shrink-0">
-                          ✕
-                        </button>
-                      </div>
-
-                      <!-- Dish items preview -->
-                      <div class="text-[10.5px] text-taupe-600 line-clamp-2">
-                        {{ getDishSummary(day.malamMeal) }}
-                      </div>
-
-                      <div class="pt-1 border-t border-indigo-200/50 flex items-center justify-between">
-                        <span v-if="day.malamNut" class="text-[10px] text-indigo-900 font-bold">
-                          💪 {{ day.malamNut.protein }}g prot
-                        </span>
-                        <button type="button" @click="openPickPackageForSlot(day.dateStr, 'malam')"
-                                class="text-[10px] font-bold text-caramel-700 hover:text-caramel-900 cursor-pointer">
-                          Ganti Paket &rarr;
-                        </button>
-                      </div>
-                    </div>
-
-                    <!-- If Malam Empty -->
-                    <div v-else>
+                    <div class="flex items-center justify-end">
                       <button type="button" @click="openPickPackageForSlot(day.dateStr, 'malam')"
-                              class="w-full py-2.5 px-3 rounded-2xl border border-dashed border-cream-300 hover:border-caramel-400 bg-cream-50/50 hover:bg-cream-100 text-taupe-600 hover:text-espresso-900 text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer">
-                        <i data-lucide="plus" class="w-3.5 h-3.5 text-caramel-600"></i>
-                        <span>Pasang Paket Malam</span>
+                              class="text-[10px] font-bold text-rose-700 hover:text-rose-900 cursor-pointer">
+                        Ubah / Ganti Menu &rarr;
                       </button>
                     </div>
                   </div>
 
-                  <!-- Slot 3: Cemilan Terencana Hari Ini -->
-                  <div class="pt-2 border-t border-cream-100 space-y-1.5">
-                    <div class="flex items-center justify-between text-[11px]">
-                      <span class="font-bold text-espresso-800 flex items-center gap-1">
-                        <span>🍪</span>
-                        <span>Cemilan:</span>
-                      </span>
-                      <button type="button" @click="openPlanSnackForDate(day.dateStr)"
-                              class="text-[10px] font-bold text-caramel-600 hover:text-caramel-800 flex items-center gap-0.5 cursor-pointer">
-                        <span>+ Cemilan</span>
-                      </button>
-                    </div>
-
-                    <div v-if="day.snacks && day.snacks.length > 0" class="space-y-1">
-                      <div v-for="snk in day.snacks" :key="snk.id"
-                           class="p-2 rounded-xl border flex items-center justify-between gap-1.5 text-xs"
-                           :class="snk.status === 'tersedia' ? 'bg-emerald-50/70 border-emerald-200' : 'bg-amber-50/70 border-amber-200'">
-                        <div class="flex items-center gap-1.5 truncate">
-                          <span>{{ snk.foodIcon || '🍪' }}</span>
-                          <span class="font-bold text-espresso-900 truncate">{{ snk.foodName }}</span>
-                        </div>
-                        <div class="flex items-center gap-1">
-                          <span class="text-[9px] font-bold px-1.5 py-0.5 rounded-full flex-shrink-0"
-                                :class="snk.status === 'tersedia' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'">
-                            {{ snk.status === 'tersedia' ? 'Tersedia' : 'Belum' }}
-                          </span>
-                          <button type="button" @click="openPlanSnackDateModal(snk)" title="Ubah rencana hari"
-                                  class="text-taupe-400 hover:text-espresso-800 p-0.5 cursor-pointer">
-                            <i data-lucide="calendar" class="w-3 h-3"></i>
-                          </button>
-                        </div>
+                  <!-- If Malam Assigned -->
+                  <div v-else-if="day.malamMeal"
+                       class="p-2 sm:p-2.5 rounded-xl bg-indigo-50/30 border border-indigo-200/80 space-y-1">
+                    <div class="flex items-start justify-between gap-1.5">
+                      <div class="text-xs font-bold text-espresso-900 leading-tight truncate">
+                        {{ getSlotPackageName(day.malamMeal) || getDishSummary(day.malamMeal) }}
                       </div>
+                      <button type="button" @click="unassignDaySlot(day.dateStr, 'malam')" title="Lepas paket ini"
+                              class="w-5 h-5 rounded-md text-taupe-400 hover:text-red-600 hover:bg-red-50 flex items-center justify-center cursor-pointer flex-shrink-0">
+                        ✕
+                      </button>
                     </div>
-                    <div v-else class="text-[10px] text-taupe-400 italic">
-                      Tidak ada rencana cemilan
+
+                    <div class="text-[10px] text-taupe-600 truncate">
+                      {{ getDishSummary(day.malamMeal) }}
+                    </div>
+
+                    <div class="pt-1 border-t border-indigo-200/50 flex items-center justify-between">
+                      <span v-if="day.malamNut" class="text-[10px] text-indigo-900 font-bold">
+                        💪 {{ day.malamNut.protein }}g prot
+                      </span>
+                      <button type="button" @click="openPickPackageForSlot(day.dateStr, 'malam')"
+                              class="text-[10px] font-bold text-caramel-700 hover:text-caramel-900 cursor-pointer">
+                        Ganti Paket &rarr;
+                      </button>
                     </div>
                   </div>
 
+                  <!-- If Malam Empty -->
+                  <div v-else>
+                    <button type="button" @click="openPickPackageForSlot(day.dateStr, 'malam')"
+                            class="w-full py-2 px-3 rounded-xl border border-dashed border-cream-300 hover:border-caramel-400 bg-cream-50/50 hover:bg-cream-100 text-taupe-600 hover:text-espresso-900 text-[11px] font-bold transition flex items-center justify-center gap-1.5 cursor-pointer">
+                      <span>+ Pasang Paket Malam</span>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Slot 3: Cemilan Terencana Hari Ini -->
+                <div class="pt-1.5 border-t border-cream-100 space-y-1">
+                  <div class="flex items-center justify-between text-[11px]">
+                    <span class="font-bold text-espresso-800 flex items-center gap-1">
+                      <span>🍪</span>
+                      <span>Cemilan</span>
+                    </span>
+                    <button type="button" @click="openPlanSnackForDate(day.dateStr)"
+                            class="text-[10px] font-bold text-caramel-600 hover:text-caramel-800 flex items-center gap-0.5 cursor-pointer">
+                      <span>+ Cemilan</span>
+                    </button>
+                  </div>
+
+                  <div v-if="day.snacks && day.snacks.length > 0" class="flex items-center gap-1.5 overflow-x-auto hide-scrollbar ios-scroll pb-0.5">
+                    <div v-for="snk in day.snacks" :key="snk.id"
+                         class="flex-shrink-0 px-2 py-1 rounded-lg border flex items-center gap-1.5 text-[10.5px]"
+                         :class="snk.status === 'tersedia' ? 'bg-emerald-50/70 border-emerald-200' : 'bg-amber-50/70 border-amber-200'">
+                      <span>{{ snk.foodIcon || '🍪' }}</span>
+                      <span class="font-bold text-espresso-900 truncate max-w-[110px]">{{ snk.foodName }}</span>
+                      <span class="text-[9px] font-bold px-1.5 py-0.2 rounded-full flex-shrink-0"
+                            :class="snk.status === 'tersedia' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'">
+                        {{ snk.status === 'tersedia' ? 'Ada' : 'Belum' }}
+                      </span>
+                      <button type="button" @click="openPlanSnackDateModal(snk)" title="Ubah rencana hari"
+                              class="text-taupe-500 hover:text-espresso-800 cursor-pointer flex-shrink-0">
+                        📅
+                      </button>
+                    </div>
+                  </div>
+                  <div v-else class="text-[10px] text-taupe-400 italic">
+                    Tidak ada rencana cemilan
+                  </div>
                 </div>
 
               </div>
-            </div>
 
+            </div>
           </div>
 
+          <!-- 7-Day Carousel Dots Indicator -->
+          <div class="flex-shrink-0 flex items-center justify-center gap-1.5 pt-0.5">
+            <button v-for="(d, dIdx) in activeWeeklyScheduleDays" :key="d.dateStr"
+                    type="button"
+                    @click="scrollScheduleCarousel(dIdx)"
+                    :aria-label="'Lihat jadwal ' + d.dayName"
+                    class="h-1.5 rounded-full transition-all duration-200 cursor-pointer"
+                    :class="activeScheduleSlideIdx === dIdx ? 'w-5 bg-caramel-500' : 'w-1.5 bg-cream-300 hover:bg-cream-400'">
+            </button>
+          </div>
         </div>
 
       </section>
@@ -8822,7 +8865,7 @@
         const authReady = ref(false);
         const authUser = ref(null);
         const householdId = ref(null);
-        const isSingleFrameTab = computed(() => Boolean(authReady.value && authUser.value && householdId.value && (activeTab.value === 'paket' || activeTab.value === 'papan')));
+        const isSingleFrameTab = computed(() => Boolean(authReady.value && authUser.value && householdId.value && (activeTab.value === 'paket' || activeTab.value === 'papan' || activeTab.value === 'isi')));
         const householdName = ref('Keluarga Elfoody');
         const householdRole = ref('member');
         const householdError = ref('');
@@ -11250,6 +11293,31 @@
           }
           return arr;
         });
+
+        const poolCarousel = ref(null);
+        const activePoolSlideIdx = ref(0);
+        const scheduleCarousel = ref(null);
+        const activeScheduleSlideIdx = ref(0);
+
+        const todayScheduleSlideIdx = computed(() => {
+          return (activeWeeklyScheduleDays.value || []).findIndex(d => d.isToday);
+        });
+
+        const onPoolCarouselScroll = () => {
+          syncCarouselActiveSlide(poolCarousel.value, activeWeeklyPoolEntries.value?.length || 1, activePoolSlideIdx);
+        };
+
+        const scrollPoolCarousel = (targetIdx) => {
+          scrollCarouselToSlide(poolCarousel.value, activeWeeklyPoolEntries.value?.length || 1, activePoolSlideIdx, targetIdx);
+        };
+
+        const onScheduleCarouselScroll = () => {
+          syncCarouselActiveSlide(scheduleCarousel.value, activeWeeklyScheduleDays.value?.length || 7, activeScheduleSlideIdx);
+        };
+
+        const scrollScheduleCarousel = (targetIdx) => {
+          scrollCarouselToSlide(scheduleCarousel.value, activeWeeklyScheduleDays.value?.length || 7, activeScheduleSlideIdx, targetIdx);
+        };
 
         const getPackageWeeklyCount = (pkgId) => {
           if (!pkgId) return 0;
@@ -16836,8 +16904,40 @@
           });
         });
 
-        watch(activeTab, () => {
+        watch(activeTab, (tab) => {
+          if (tab === 'isi') {
+            nextTick(() => {
+              onPoolCarouselScroll();
+              onScheduleCarouselScroll();
+              if (window.lucide) lucide.createIcons();
+            });
+          } else {
+            nextTick(() => {
+              if (window.lucide) lucide.createIcons();
+            });
+          }
+        });
+
+        watch(selectedWeeklyCycle, () => {
+          activePoolSlideIdx.value = 0;
+          activeScheduleSlideIdx.value = 0;
           nextTick(() => {
+            if (poolCarousel.value) poolCarousel.value.scrollTo({ left: 0, behavior: 'auto' });
+            if (scheduleCarousel.value) scheduleCarousel.value.scrollTo({ left: 0, behavior: 'auto' });
+            if (window.lucide) lucide.createIcons();
+          });
+        });
+
+        watch(() => activeWeeklyPoolEntries.value.length, (newLen) => {
+          if (newLen <= 0) {
+            activePoolSlideIdx.value = 0;
+            return;
+          }
+          if (activePoolSlideIdx.value >= newLen) {
+            activePoolSlideIdx.value = newLen - 1;
+          }
+          nextTick(() => {
+            onPoolCarouselScroll();
             if (window.lucide) lucide.createIcons();
           });
         });
@@ -17644,6 +17744,15 @@
           ongoingFridayRange,
           activeWeeklyRange,
           activeWeeklyPoolEntries,
+          poolCarousel,
+          activePoolSlideIdx,
+          onPoolCarouselScroll,
+          scrollPoolCarousel,
+          scheduleCarousel,
+          activeScheduleSlideIdx,
+          todayScheduleSlideIdx,
+          onScheduleCarouselScroll,
+          scrollScheduleCarousel,
           activeWeeklyCancelledEntries,
           allRolloverStockEntries,
           activeShoppingRolloverCount,
