@@ -7840,7 +7840,7 @@
             return { perPortion: emptyNutritionObj(), totalRecipe: emptyNutritionObj(), servings: 1, matchedCount: 0, totalIngredients: 0, hasActualWeight: false, hasWeighableProtein: false };
           }
 
-          const visited = _visitedIds || new Set();
+          const visited = (_visitedIds instanceof Set) ? _visitedIds : new Set();
           if (food.id) visited.add(food.id);
 
           const ings = Array.isArray(food.ingredients) ? food.ingredients.filter(i => i && i.name && i.name.trim()) : [];
@@ -14937,7 +14937,7 @@
 
         const getPackageDishCalories = (pkg, food) => {
           if (!food) return 0;
-          return calculateFoodNutrition(food, pkg?.defaultServings || 1)?.perPortion?.kalori || 0;
+          return calculateFoodNutrition(food)?.perPortion?.kalori || 0;
         };
 
         const jumpToPackageInCarousel = (pkgId) => {
