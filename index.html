@@ -157,6 +157,10 @@
         padding-top: max(env(safe-area-inset-top, 0px), 10px) !important;
         padding-bottom: calc(max(env(safe-area-inset-bottom, 0px), 14px) + 60px) !important;
       }
+      .main-papan-safe {
+        padding-top: 8px !important;
+        padding-bottom: calc(max(env(safe-area-inset-bottom, 0px), 14px) + 60px) !important;
+      }
       .main-subtab-safe-top {
         padding-top: max(env(safe-area-inset-top, 0px), 20px) !important;
       }
@@ -213,7 +217,7 @@
   </style>
 </head>
 <body class="bg-[#F7F1DE]/40 text-espresso-900 font-sans antialiased selection:bg-sage-200 selection:text-espresso-900 flex flex-col">
-  <div id="app" v-cloak :class="activeTab === 'paket' && (isMobilePreviewFrame || devicePreviewMode !== 'mobile') ? 'h-[100dvh] overflow-hidden flex flex-col' : 'min-h-screen flex flex-col'">
+  <div id="app" v-cloak :class="isSingleFrameTab && (isMobilePreviewFrame || devicePreviewMode !== 'mobile') ? 'h-[100dvh] overflow-hidden flex flex-col' : 'min-h-screen flex flex-col'">
 
     <!-- DESKTOP MOBILE-PREVIEW STUDIO (iPhone 11 414x896 Layout Review on Computer) -->
     <div v-if="!isMobilePreviewFrame && devicePreviewMode === 'mobile'"
@@ -275,7 +279,7 @@
 
     <!-- MAIN APP SHELL (Shown normally on Phone/Desktop, hidden while Desktop Mobile-Preview Studio is open) -->
     <div v-show="isMobilePreviewFrame || devicePreviewMode !== 'mobile'"
-         :class="activeTab === 'paket' ? 'h-[100dvh] overflow-hidden flex flex-col' : 'min-h-screen flex flex-col'">
+         :class="isSingleFrameTab ? 'h-[100dvh] overflow-hidden flex flex-col' : 'min-h-screen flex flex-col'">
 
     <!-- TOP NOTIFICATION TOAST (Optimized for iPhone notch) -->
     <div v-if="toast.show" 
@@ -293,7 +297,7 @@
     </div>
 
     <!-- MAIN HEADER (Mobile: shown only on Papan Menu & Login; Desktop: keeps top nav accessible) -->
-    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-cream-200 ios-safe-top transition-all"
+    <header class="flex-shrink-0 sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-cream-200 ios-safe-top transition-all"
             :class="(authReady && authUser && householdId && activeTab !== 'papan') ? 'hidden md:block' : ''">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex items-center justify-between h-16 sm:h-20">
@@ -571,34 +575,38 @@
           class="max-w-7xl w-full mx-auto ios-scroll"
           :class="activeTab === 'paket'
             ? 'flex-1 min-h-0 px-3 sm:px-6 lg:px-8 md:pt-4 md:pb-4 main-paket-safe flex flex-col overflow-hidden'
-            : ('flex-grow px-4 sm:px-6 lg:px-8 py-5 sm:py-8 pb-36 md:pb-16' + (activeTab !== 'papan' ? ' main-subtab-safe-top' : ''))">
+            : (activeTab === 'papan'
+              ? 'flex-1 min-h-0 px-3 sm:px-6 lg:px-8 md:pt-4 md:pb-4 main-papan-safe flex flex-col overflow-hidden'
+              : ('flex-grow px-4 sm:px-6 lg:px-8 py-5 sm:py-8 pb-36 md:pb-16' + (activeTab !== 'papan' ? ' main-subtab-safe-top' : '')))">
 
       <!-- ======================================================== -->
-      <!-- TAB 1: PAPAN MENU (HALAMAN UTAMA)                        -->
+      <!-- TAB 1: PAPAN MENU (SINGLE-FRAME, NON-SCROLLABLE)         -->
       <!-- ======================================================== -->
-      <section v-if="activeTab === 'papan'" class="space-y-5">
+      <section v-if="activeTab === 'papan'" class="flex-1 min-h-0 flex flex-col gap-2 sm:gap-2.5 overflow-hidden">
         
-        <!-- Header Bar (Simple, Clean, No Marketing Fluff) -->
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2">
-          <div>
-            <h1 class="font-serif text-2xl sm:text-3xl font-bold text-espresso-900">
+        <!-- Header Bar (Compact Single Row) -->
+        <div class="flex-shrink-0 flex items-center justify-between gap-2 pb-0.5">
+          <div class="min-w-0">
+            <h1 class="font-serif text-lg sm:text-2xl font-bold text-espresso-900 leading-tight truncate">
               Papan Menu
             </h1>
-            <div class="text-xs text-taupe-500 font-medium mt-0.5 flex items-center gap-2 flex-wrap">
+            <div class="text-[10.5px] sm:text-xs text-taupe-500 font-medium truncate">
               <span>📅 {{ formatTanggalIndo(currentDate, true) }}</span>
             </div>
           </div>
 
           <!-- Switcher: Hari Ini vs Minggu Ini -->
-          <div class="flex items-center gap-2 self-start sm:self-center">
-            <div class="inline-flex bg-cream-100 p-1 rounded-2xl border border-cream-200">
-              <button @click="boardView = 'today'"
-                      class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer"
+          <div class="flex items-center flex-shrink-0">
+            <div class="inline-flex bg-cream-100 p-0.5 sm:p-1 rounded-xl sm:rounded-2xl border border-cream-200">
+              <button type="button"
+                      @click="boardView = 'today'"
+                      class="px-2.5 sm:px-3.5 py-1.5 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-bold transition cursor-pointer whitespace-nowrap"
                       :class="boardView === 'today' ? 'bg-white text-espresso-900 shadow-xs' : 'text-taupe-600 hover:text-espresso-800'">
                 <span>Hari Ini</span>
               </button>
-              <button @click="boardView = 'week'"
-                      class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer"
+              <button type="button"
+                      @click="boardView = 'week'"
+                      class="px-2.5 sm:px-3.5 py-1.5 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-bold transition cursor-pointer whitespace-nowrap"
                       :class="boardView === 'week' ? 'bg-white text-espresso-900 shadow-xs' : 'text-taupe-600 hover:text-espresso-800'">
                 <span>Minggu Ini</span>
               </button>
@@ -607,110 +615,110 @@
         </div>
 
         <!-- ======================================================== -->
-        <!-- 1.A VIEW: MENU HARI INI (DEFAULT)                        -->
+        <!-- 1.A VIEW: MENU HARI INI (1-FRAME LAYOUT)                 -->
         <!-- ======================================================== -->
-        <div v-if="boardView === 'today'" class="space-y-5">
+        <div v-if="boardView === 'today'" class="flex-1 min-h-0 flex flex-col gap-2 overflow-hidden">
           
-          <!-- RINGKASAN NUTRISI HARI INI (CLEAN METRIC STRIP, NO NESTED CARDS) -->
-          <div class="bg-white p-4 sm:p-5 rounded-2xl border border-cream-200 shadow-card space-y-3">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-              <div class="flex items-center gap-2 flex-wrap">
-                <span class="text-base">🔥</span>
-                <span class="text-xs sm:text-sm font-bold text-espresso-900">Total Kalori Hari Ini:</span>
-                <span class="text-sm sm:text-base font-extrabold text-espresso-900">{{ todayNutrition.kalori }}</span>
-                <span class="text-xs text-taupe-400 font-medium">/ {{ nutritionTargets.kalori }} kkal</span>
-                <span class="text-[9.5px] font-bold px-2 py-0.5 rounded-full border"
-                      :class="getNutritionStatusBadge(todayNutrition.kalori, NUTRITION_METRICS[0]).cls">
-                  {{ getNutritionStatusBadge(todayNutrition.kalori, NUTRITION_METRICS[0]).text }}
-                </span>
+          <!-- RINGKASAN NUTRISI HARI INI (COMPACT STRIP) -->
+          <div class="flex-shrink-0 bg-white px-3 py-2 sm:p-3.5 rounded-2xl border border-cream-200 shadow-card space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
+                <span class="text-sm">🔥</span>
+                <span class="text-[11px] sm:text-xs font-bold text-espresso-900 hidden sm:inline">Total Kalori Hari Ini:</span>
+                <span class="text-[11px] font-bold text-espresso-900 sm:hidden">Kalori:</span>
+                <span class="text-xs sm:text-sm font-extrabold text-espresso-900">{{ todayNutrition.kalori }}</span>
+                <span class="text-[10.5px] sm:text-xs text-taupe-400 font-medium">/ {{ nutritionTargets.kalori }} kkal</span>
               </div>
+              <span class="text-[9.5px] font-bold px-2 py-0.5 rounded-full border flex-shrink-0"
+                    :class="getNutritionStatusBadge(todayNutrition.kalori, NUTRITION_METRICS[0]).cls">
+                {{ getNutritionStatusBadge(todayNutrition.kalori, NUTRITION_METRICS[0]).text }}
+              </span>
             </div>
 
             <!-- Kalori progress bar -->
-            <div class="w-full h-2 rounded-full bg-cream-100 overflow-hidden">
+            <div class="w-full h-1.5 rounded-full bg-cream-100 overflow-hidden">
               <div class="h-full rounded-full transition-all duration-500"
                    :class="getNutritionBarClass(todayNutrition.kalori, NUTRITION_METRICS[0])"
                    :style="{ width: Math.min(100, getNutritionPercent(todayNutrition.kalori, 'kalori')) + '%' }"></div>
             </div>
 
             <!-- Macro metrics pills -->
-            <div class="grid grid-cols-3 sm:grid-cols-6 gap-2 pt-0.5 text-[11px]">
+            <div class="grid grid-cols-3 sm:grid-cols-6 gap-1 sm:gap-1.5 text-[10px] sm:text-[11px]">
               <div v-for="m in NUTRITION_METRICS.slice(1)" :key="m.key"
-                   class="px-2.5 py-1.5 rounded-xl bg-cream-50/70 border border-cream-200/60 flex flex-col justify-between">
-                <div class="text-[10px] text-taupe-500 font-semibold flex items-center gap-1 truncate">
+                   class="px-2 py-1 rounded-lg bg-cream-50/80 border border-cream-200/60 flex items-center justify-between gap-1 min-w-0">
+                <span class="text-taupe-500 font-semibold flex items-center gap-0.5 truncate">
                   <span>{{ m.icon }}</span>
-                  <span class="truncate">{{ m.label }}</span>
-                </div>
-                <div class="font-extrabold text-espresso-900 text-xs mt-0.5">
-                  {{ todayNutrition[m.key] }}<span class="text-[10px] font-normal text-taupe-400">{{ m.unit }}</span>
-                </div>
+                  <span class="sm:hidden">{{ m.short || m.label }}</span>
+                  <span class="hidden sm:inline truncate">{{ m.label }}</span>
+                </span>
+                <span class="font-extrabold text-espresso-900 flex-shrink-0">
+                  {{ todayNutrition[m.key] }}<span class="text-[9px] font-normal text-taupe-400">{{ m.unit }}</span>
+                </span>
               </div>
             </div>
           </div>
 
           <!-- DUA SESI MAKAN HARI INI (BEKAL & MAKAN MALAM) -->
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="flex-1 min-h-0 flex flex-col md:grid md:grid-cols-2 md:grid-rows-[minmax(0,1fr)] gap-2 sm:gap-3 overflow-hidden">
             <div v-for="slot in mealSlots" :key="slot.id"
-                 class="bg-white rounded-2xl border p-4 sm:p-5 transition shadow-card flex flex-col justify-between gap-4"
+                 class="flex-1 min-h-0 bg-white rounded-2xl border p-2.5 sm:p-4 transition shadow-card flex flex-col overflow-hidden"
                  :class="getMealForSlot(currentDate, slot.id) ? (getMealForSlot(currentDate, slot.id).type === 'tidak_masak' ? 'border-rose-200 bg-rose-50/20' : 'border-cream-200') : 'border-dashed border-cream-300 bg-cream-50/20'">
               
               <!-- Slot Header -->
-              <div>
-                <div class="flex items-center justify-between pb-3 border-b border-cream-100">
-                  <div class="flex items-center gap-2 min-w-0">
-                    <span class="w-8 h-8 rounded-xl bg-cream-100 flex items-center justify-center text-sm flex-shrink-0">
-                      {{ slot.icon }}
+              <div class="flex-shrink-0 flex items-center justify-between gap-2 pb-1.5 sm:pb-2 border-b border-cream-100">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-cream-100 flex items-center justify-center text-xs sm:text-sm flex-shrink-0">
+                    {{ slot.icon }}
+                  </span>
+                  <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
+                    <h3 class="text-xs sm:text-sm font-bold text-espresso-900 whitespace-nowrap">{{ slot.label }}</h3>
+                    <span v-if="getMealForSlot(currentDate, slot.id)"
+                          class="text-[9px] sm:text-[9.5px] font-bold px-1.5 py-0.2 rounded-md border truncate max-w-[115px] sm:max-w-[150px]"
+                          :class="getMealForSlot(currentDate, slot.id).type === 'tidak_masak' ? 'bg-rose-100 text-rose-800 border-rose-300' : 'bg-cream-100 text-espresso-800 border-cream-200'">
+                      {{ getMealForSlot(currentDate, slot.id).type === 'tidak_masak' ? '🚫 Tidak Masak' : (getSlotPackageName(getMealForSlot(currentDate, slot.id)) || 'Menu Satuan') }}
                     </span>
-                    <div class="min-w-0">
-                      <div class="flex items-center gap-1.5 flex-wrap">
-                        <h3 class="text-sm font-bold text-espresso-900">{{ slot.label }}</h3>
-                        <span v-if="getMealForSlot(currentDate, slot.id)"
-                              class="text-[9.5px] font-bold px-1.5 py-0.2 rounded-md border truncate max-w-[150px]"
-                              :class="getMealForSlot(currentDate, slot.id).type === 'tidak_masak' ? 'bg-rose-100 text-rose-800 border-rose-300' : 'bg-cream-100 text-espresso-800 border-cream-200'">
-                          {{ getMealForSlot(currentDate, slot.id).type === 'tidak_masak' ? '🚫 Tidak Masak' : (getSlotPackageName(getMealForSlot(currentDate, slot.id)) || 'Menu Satuan') }}
-                        </span>
-                      </div>
-                      <div v-if="getMealForSlot(currentDate, slot.id) && getMealForSlot(currentDate, slot.id).type !== 'tidak_masak' && calculateSlotNutrition(getMealForSlot(currentDate, slot.id), currentDate, slot.id).kalori > 0"
-                           class="text-[10.5px] text-taupe-500 font-semibold mt-0.5">
-                        🔥 {{ calculateSlotNutrition(getMealForSlot(currentDate, slot.id), currentDate, slot.id).kalori }} kkal • 💪 {{ calculateSlotNutrition(getMealForSlot(currentDate, slot.id), currentDate, slot.id).protein }}g protein
-                      </div>
-                    </div>
                   </div>
-
                 </div>
+                <div v-if="getMealForSlot(currentDate, slot.id) && getMealForSlot(currentDate, slot.id).type !== 'tidak_masak' && calculateSlotNutrition(getMealForSlot(currentDate, slot.id), currentDate, slot.id).kalori > 0"
+                     class="text-[10px] text-taupe-500 font-semibold flex-shrink-0 whitespace-nowrap">
+                  🔥 {{ calculateSlotNutrition(getMealForSlot(currentDate, slot.id), currentDate, slot.id).kalori }} • 💪 {{ calculateSlotNutrition(getMealForSlot(currentDate, slot.id), currentDate, slot.id).protein }}g
+                </div>
+              </div>
 
+              <!-- Slot Body (Scrolls smoothly inside card only when needed) -->
+              <div class="flex-1 min-h-0 overflow-y-auto ios-scroll pt-1.5 sm:pt-2">
                 <!-- Slot Content: Tidak Masak Card -->
-                <div v-if="getMealForSlot(currentDate, slot.id) && getMealForSlot(currentDate, slot.id).type === 'tidak_masak'" class="pt-3 pb-2 space-y-2">
-                  <div class="p-4 rounded-xl bg-rose-50/70 border border-rose-200/80 text-rose-900 flex items-start gap-3">
-                    <span class="text-2xl flex-shrink-0">🚫</span>
+                <div v-if="getMealForSlot(currentDate, slot.id) && getMealForSlot(currentDate, slot.id).type === 'tidak_masak'" class="space-y-1.5">
+                  <div class="p-3 rounded-xl bg-rose-50/70 border border-rose-200/80 text-rose-900 flex items-start gap-2.5">
+                    <span class="text-xl flex-shrink-0">🚫</span>
                     <div class="min-w-0">
                       <div class="text-xs font-bold text-rose-950">Jadwal Tidak Memasak</div>
-                      <div class="text-xs text-rose-800 mt-1">
+                      <div class="text-[11px] text-rose-800 mt-0.5">
                         <span class="font-semibold text-rose-600">Alasan:</span> {{ getMealForSlot(currentDate, slot.id).reason || 'Tidak Masak' }}
                       </div>
-                      <div class="text-[10.5px] text-rose-600/90 mt-1.5 italic">
+                      <div class="text-[10px] text-rose-600/90 mt-1 italic">
                         Sesi ini bebas dari persiapan dapur & belanja bahan.
                       </div>
                     </div>
                   </div>
                 </div>
 
-                <!-- Slot Content: Filled Dishes List (Flat, No Multi-Layered Boxes) -->
-                <div v-else-if="getMealForSlot(currentDate, slot.id)" class="pt-3 space-y-2">
+                <!-- Slot Content: Filled Dishes List -->
+                <div v-else-if="getMealForSlot(currentDate, slot.id)" class="space-y-1.5">
                   <template v-for="cat in dailyNutritionCategories" :key="cat.id">
                     
                     <!-- Fruits from Saturday shopping (if cat is serat_buah) -->
                     <template v-if="cat.id === 'serat_buah' && (getMealForSlot(currentDate, slot.id).fruits || []).length > 0">
                       <div v-for="(fr, frIdx) in getMealForSlot(currentDate, slot.id).fruits" :key="fr.id || frIdx"
-                           class="flex items-center justify-between p-2.5 rounded-xl bg-rose-50/50 border border-rose-200/70 text-xs">
-                        <div class="flex items-center gap-2 min-w-0">
-                          <span class="text-xs px-1.5 py-0.5 rounded bg-white border border-rose-200 text-rose-800 font-bold flex-shrink-0">
+                           class="flex items-center justify-between p-1.5 sm:p-2 rounded-xl bg-rose-50/50 border border-rose-200/70 text-[11px] sm:text-xs">
+                        <div class="flex items-center gap-1.5 min-w-0">
+                          <span class="text-[10px] px-1.5 py-0.2 rounded bg-white border border-rose-200 text-rose-800 font-bold flex-shrink-0">
                             🍎 Buah
                           </span>
                           <span class="font-bold text-espresso-900 truncate">{{ fr.name }}</span>
                           <span class="text-[10px] text-taupe-500 font-medium truncate">({{ fr.qty }} {{ fr.unit }})</span>
                         </div>
-                        <div class="text-[10px] font-bold text-rose-800 bg-white px-2 py-0.5 rounded-md border border-rose-200 flex-shrink-0">
+                        <div class="text-[9.5px] sm:text-[10px] font-bold text-rose-800 bg-white px-1.5 py-0.5 rounded-md border border-rose-200 flex-shrink-0">
                           🔥 {{ calculateSingleFruitNutrition(fr).kalori }} kkal
                         </div>
                       </div>
@@ -718,18 +726,16 @@
 
                     <!-- Category Dishes (Clickable for Instant Recipe & Ingredients Modal) -->
                     <template v-for="f in getMealCategoryFoods(getMealForSlot(currentDate, slot.id).items, cat.id)" :key="f.id">
-                      <div class="rounded-xl border border-cream-200/80 hover:border-cream-300 transition-all text-xs bg-white overflow-hidden shadow-2xs">
-                        
-                        <!-- Dish Clickable Header Bar (Tapping opens complete Recipe Modal in Read-Only mode) -->
+                      <div class="rounded-xl border border-cream-200/80 hover:border-cream-300 transition-all text-[11px] sm:text-xs bg-white overflow-hidden shadow-2xs">
                         <div @click="openDishDetailModal(f, currentDate, slot.id, { readOnly: true })"
                              title="Klik untuk melihat resep, bahan & gizi lengkap"
-                             class="p-2.5 flex items-center justify-between gap-2 cursor-pointer bg-cream-50/60 hover:bg-cream-100/60 transition select-none">
+                             class="px-2 py-1.5 sm:p-2 flex items-center justify-between gap-1.5 cursor-pointer bg-cream-50/60 hover:bg-cream-100/60 transition select-none">
                           <div class="flex items-center gap-1.5 min-w-0">
-                            <span class="text-[10px] px-1.5 py-0.5 rounded bg-white border border-cream-200 font-bold text-espresso-700 flex-shrink-0">
-                              {{ cat.icon }} {{ cat.id === 'serat_buah' ? 'Buah' : cat.label }}
+                            <span class="text-[9.5px] sm:text-[10px] px-1.5 py-0.2 rounded bg-white border border-cream-200 font-bold text-espresso-700 flex-shrink-0">
+                              {{ cat.icon }} <span class="hidden sm:inline">{{ cat.id === 'serat_buah' ? 'Buah' : cat.label }}</span>
                             </span>
                             <span class="font-bold text-espresso-900 truncate">{{ f.name }}</span>
-                            <span v-if="getBaseBatchFood(f)" class="text-[9px] px-1.5 py-0.2 rounded bg-amber-50 text-amber-800 border border-amber-200 font-semibold flex-shrink-0">
+                            <span v-if="getBaseBatchFood(f)" class="text-[9px] px-1 py-0.2 rounded bg-amber-50 text-amber-800 border border-amber-200 font-semibold flex-shrink-0">
                               Batch
                             </span>
                             <a v-if="f.recipeUrl" :href="f.recipeUrl" target="_blank" rel="noopener noreferrer"
@@ -740,24 +746,20 @@
                             </a>
                           </div>
 
-                          <div class="flex items-center gap-1.5 flex-shrink-0">
-
-
+                          <div class="flex items-center gap-1 flex-shrink-0">
                             <div v-if="calculateFoodNutrition(f, null, { dateStr: currentDate, slotId: slot.id }).perPortion.kalori > 0"
-                                 class="text-[10px] font-bold text-espresso-700 bg-white px-2 py-0.5 rounded-md border border-cream-200 flex-shrink-0">
-                              🔥 {{ calculateFoodNutrition(f, null, { dateStr: currentDate, slotId: slot.id }).perPortion.kalori }} kkal
+                                 class="text-[9.5px] sm:text-[10px] font-bold text-espresso-700 bg-white px-1.5 py-0.5 rounded-md border border-cream-200 flex-shrink-0">
+                              🔥 {{ calculateFoodNutrition(f, null, { dateStr: currentDate, slotId: slot.id }).perPortion.kalori }}
                             </div>
-
-                            <!-- Single Clean Button: Buka Resep & Bahan Lengkap -->
                             <button type="button"
                                     @click.stop="openDishDetailModal(f, currentDate, slot.id, { readOnly: true })"
                                     title="Lihat resep, takaran bahan & gizi lengkap"
-                                    class="text-[10px] font-bold px-2 py-0.5 rounded-md border bg-white hover:bg-cream-100 text-espresso-700 border-cream-200 transition cursor-pointer flex items-center gap-1 active:scale-95 shadow-2xs">
-                              <span>📋 {{ getEffectiveDishIngredients(f).list.length }} Bahan</span>
+                                    class="text-[9.5px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded-md border bg-white hover:bg-cream-100 text-espresso-700 border-cream-200 transition cursor-pointer flex items-center gap-0.5 active:scale-95 shadow-2xs">
+                              <span>📋 {{ getEffectiveDishIngredients(f).list.length }}</span>
+                              <span class="hidden sm:inline">Bahan</span>
                             </button>
                           </div>
                         </div>
-
                       </div>
                     </template>
 
@@ -765,11 +767,11 @@
 
                   <!-- Slot Package Extras / Bahan Tambahan -->
                   <div v-if="resolveSlotExtras(getMealForSlot(currentDate, slot.id)).length > 0"
-                       class="p-2.5 rounded-xl bg-cream-50/70 border border-cream-200/80 space-y-1">
-                    <div class="text-[10px] font-bold text-taupe-500 uppercase tracking-wider">✨ Tambahan / Pelengkap Paket</div>
-                    <div class="flex flex-wrap gap-1.5">
+                       class="p-2 rounded-xl bg-cream-50/70 border border-cream-200/80 space-y-1">
+                    <div class="text-[9.5px] font-bold text-taupe-500 uppercase tracking-wider">✨ Tambahan / Pelengkap Paket</div>
+                    <div class="flex flex-wrap gap-1">
                       <span v-for="(ex, exIdx) in resolveSlotExtras(getMealForSlot(currentDate, slot.id))" :key="exIdx"
-                            class="text-[10.5px] font-semibold px-2 py-0.5 rounded-md bg-white border border-cream-200 text-espresso-800">
+                            class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-white border border-cream-200 text-espresso-800">
                         {{ ex.name }} ({{ ex.qty }} {{ ex.unit }})
                       </span>
                     </div>
@@ -777,9 +779,9 @@
                 </div>
 
                 <!-- Slot Empty State -->
-                <div v-else class="py-6 text-center space-y-1.5">
-                  <div class="text-2xl opacity-60">{{ slot.icon }}</div>
-                  <div class="text-xs text-taupe-500">
+                <div v-else class="h-full min-h-[56px] flex flex-col items-center justify-center text-center gap-1 py-2">
+                  <div class="text-xl opacity-60">{{ slot.icon }}</div>
+                  <div class="text-[11px] sm:text-xs text-taupe-500">
                     Belum ada hidangan <strong>{{ slot.label }}</strong> hari ini
                   </div>
                 </div>
@@ -791,52 +793,88 @@
         </div>
 
         <!-- ======================================================== -->
-        <!-- 1.B VIEW: MINGGU INI (TAMPILAN SEPEKAN)                   -->
+        <!-- 1.B VIEW: MINGGU INI (1-FRAME SWIPE CAROUSEL)            -->
         <!-- ======================================================== -->
-        <div v-if="boardView === 'week'" class="space-y-4">
+        <div v-else-if="boardView === 'week'" class="flex-1 min-h-0 flex flex-col gap-1.5 sm:gap-2 overflow-hidden">
           
-          <!-- Week Navigation Bar -->
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-cream-200 shadow-card">
-            <div class="flex items-center gap-2.5">
-              <button @click="changeWeekOffset(-1)" 
+          <!-- Compact Week Navigation Bar -->
+          <div class="flex-shrink-0 flex items-center justify-between gap-2 bg-white px-2.5 py-2 sm:p-3 rounded-2xl border border-cream-200 shadow-card">
+            <div class="flex items-center gap-2 min-w-0">
+              <button type="button"
+                      @click="changeWeekOffset(-1)" 
                       title="Minggu Sebelumnya"
-                      class="w-9 h-9 rounded-xl bg-cream-100 hover:bg-cream-200 active:scale-95 text-espresso-900 border border-cream-300 flex items-center justify-center transition shadow-xs cursor-pointer">
+                      class="w-8 h-8 rounded-xl bg-cream-100 hover:bg-cream-200 active:scale-95 text-espresso-900 border border-cream-300 flex items-center justify-center transition shadow-2xs cursor-pointer flex-shrink-0">
                 <i data-lucide="chevron-left" class="w-4 h-4"></i>
               </button>
-              <div>
-                <div class="text-sm font-bold text-espresso-900">
+              <div class="min-w-0">
+                <div class="text-xs sm:text-sm font-bold text-espresso-900 truncate">
                   {{ getWeekDisplayRange(weekOffset) }}
                 </div>
-                <div class="text-[11px] text-taupe-500 font-medium">
+                <div class="text-[10px] sm:text-[11px] text-taupe-500 font-medium truncate">
                   {{ weekOffset === 0 ? 'Pekan Berjalan Saat Ini' : (weekOffset > 0 ? weekOffset + ' pekan ke depan' : Math.abs(weekOffset) + ' pekan lalu') }}
                 </div>
               </div>
-              <button @click="changeWeekOffset(1)" 
+              <button type="button"
+                      @click="changeWeekOffset(1)" 
                       title="Minggu Berikutnya"
-                      class="w-9 h-9 rounded-xl bg-cream-100 hover:bg-cream-200 active:scale-95 text-espresso-900 border border-cream-300 flex items-center justify-center transition shadow-xs cursor-pointer">
+                      class="w-8 h-8 rounded-xl bg-cream-100 hover:bg-cream-200 active:scale-95 text-espresso-900 border border-cream-300 flex items-center justify-center transition shadow-2xs cursor-pointer flex-shrink-0">
                 <i data-lucide="chevron-right" class="w-4 h-4"></i>
               </button>
             </div>
 
-            <div v-if="weekOffset !== 0" class="flex items-center gap-2 self-start sm:self-center">
-              <button @click="weekOffset = 0"
-                      class="text-xs font-bold px-3 py-1.5 rounded-xl bg-sage-100 hover:bg-sage-200 text-sage-800 border border-sage-300 transition cursor-pointer">
-                Pekan Ini
+            <button v-if="weekOffset !== 0"
+                    type="button"
+                    @click="weekOffset = 0"
+                    class="text-[10.5px] sm:text-xs font-bold px-2.5 py-1.5 rounded-xl bg-sage-100 hover:bg-sage-200 text-sage-800 border border-sage-300 transition cursor-pointer flex-shrink-0 whitespace-nowrap">
+              Pekan Ini
+            </button>
+          </div>
+
+          <!-- Carousel Counter & Arrow Controls (Same Style as Paket Menu) -->
+          <div class="flex-shrink-0 flex items-center justify-between gap-2 px-0.5">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="text-[11px] font-extrabold text-espresso-900 bg-white px-2.5 py-0.5 rounded-full border border-cream-200 shadow-2xs">
+                Hari {{ Math.min(activeWeekSlideIdx + 1, currentWeekDays.length) }} / {{ currentWeekDays.length }}
+              </span>
+              <button v-if="todayWeekSlideIdx >= 0 && activeWeekSlideIdx !== todayWeekSlideIdx"
+                      type="button"
+                      @click="scrollWeekCarousel(todayWeekSlideIdx)"
+                      class="text-[10.5px] font-bold text-caramel-700 hover:underline cursor-pointer truncate">
+                Ke Hari Ini
+              </button>
+            </div>
+            <div class="flex items-center gap-1 flex-shrink-0">
+              <button type="button"
+                      @click="scrollWeekCarousel(activeWeekSlideIdx - 1)"
+                      :disabled="activeWeekSlideIdx <= 0"
+                      title="Hari Sebelumnya"
+                      class="w-7 h-7 rounded-lg border flex items-center justify-center transition cursor-pointer"
+                      :class="activeWeekSlideIdx <= 0 ? 'bg-cream-50 text-taupe-300 border-cream-200 cursor-not-allowed' : 'bg-white hover:bg-cream-100 text-espresso-900 border-cream-300 shadow-2xs active:scale-95'">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+              </button>
+              <button type="button"
+                      @click="scrollWeekCarousel(activeWeekSlideIdx + 1)"
+                      :disabled="activeWeekSlideIdx >= currentWeekDays.length - 1"
+                      title="Hari Berikutnya"
+                      class="w-7 h-7 rounded-lg border flex items-center justify-center transition cursor-pointer"
+                      :class="activeWeekSlideIdx >= currentWeekDays.length - 1 ? 'bg-cream-50 text-taupe-300 border-cream-200 cursor-not-allowed' : 'bg-white hover:bg-cream-100 text-espresso-900 border-cream-300 shadow-2xs active:scale-95'">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
               </button>
             </div>
           </div>
 
-          <!-- Horizontal Carousel of 7 Days -->
+          <!-- Horizontal Snap Carousel of 7 Days (1 Card/Mobile, 2-3 Cards/Desktop) -->
           <div ref="weekCarousel" 
-               class="flex items-stretch gap-3.5 sm:gap-4 overflow-x-auto hide-scrollbar scroll-smooth py-2 px-0.5 snap-x snap-mandatory ios-scroll">
+               @scroll.passive="onWeekCarouselScroll"
+               class="flex-1 min-h-0 flex items-stretch gap-3 md:gap-4 overflow-x-auto overflow-y-hidden snap-x snap-mandatory hide-scrollbar scroll-smooth ios-scroll">
             
             <div v-for="day in currentWeekDays" :key="day.dateStr"
-                 class="snap-start flex-shrink-0 w-[84vw] sm:w-[320px] max-w-[320px] rounded-2xl border transition-all flex flex-col justify-between bg-white shadow-card"
+                 class="w-full md:w-[calc(50%-8px)] lg:w-[calc(33.333%-11px)] flex-shrink-0 snap-start snap-always rounded-2xl border transition-all flex flex-col justify-between bg-white shadow-card overflow-hidden p-3 sm:p-4"
                  :class="day.isToday ? 'border-caramel-400 ring-2 ring-caramel-300/30' : 'border-cream-200'">
               
               <!-- Card Header -->
-              <div class="p-4 border-b border-cream-100">
-                <div class="flex items-center justify-between mb-1">
+              <div class="flex-shrink-0 pb-2 border-b border-cream-100">
+                <div class="flex items-center justify-between mb-0.5">
                   <span class="text-xs font-bold uppercase tracking-wider"
                         :class="day.isToday ? 'text-caramel-700 font-extrabold' : 'text-taupe-500'">
                     {{ day.dayName }}
@@ -846,10 +884,10 @@
                   </span>
                 </div>
                 <div class="flex items-center justify-between gap-2">
-                  <div class="text-sm font-serif font-bold text-espresso-900">
+                  <div class="text-sm font-serif font-bold text-espresso-900 truncate">
                     {{ day.formattedDate }}
                   </div>
-                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full"
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full flex-shrink-0"
                         :class="(day.meals.bekal || day.meals.malam) ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-cream-100 text-taupe-400'">
                     {{ (day.meals.bekal ? 1 : 0) + (day.meals.malam ? 1 : 0) }}/2 Menu
                   </span>
@@ -857,9 +895,9 @@
               </div>
 
               <!-- Card Body: Makan Siang & Malam Summary -->
-              <div class="p-4 flex-grow space-y-3">
+              <div class="flex-1 min-h-0 overflow-y-auto ios-scroll py-2 space-y-2">
                 <div v-for="slot in mealSlots" :key="slot.id"
-                     class="p-2.5 rounded-xl border transition"
+                     class="p-2 rounded-xl border transition"
                      :class="day.meals[slot.id] ? (day.meals[slot.id].type === 'tidak_masak' ? 'bg-rose-50/50 border-rose-200' : 'bg-cream-50/70 border-cream-200') : 'bg-cream-50/20 border-dashed border-cream-200'">
                   <div class="flex items-center justify-between gap-1 mb-1">
                     <span class="text-[10px] font-bold uppercase text-taupe-500 flex items-center gap-1">
@@ -909,133 +947,136 @@
                     Kosong
                   </div>
                 </div>
+              </div>
 
-                <!-- Daily Kalori Mini Strip -->
-                <div v-if="calculateDayNutrition(day.dateStr).kalori > 0"
-                     class="pt-1 text-[10px] font-bold text-espresso-800 flex items-center justify-between">
-                  <span>🔥 {{ calculateDayNutrition(day.dateStr).kalori }} kkal</span>
-                  <span class="text-taupe-500 font-semibold">P {{ calculateDayNutrition(day.dateStr).protein }}g • K {{ calculateDayNutrition(day.dateStr).karbo }}g</span>
-                </div>
+              <!-- Daily Kalori Mini Strip -->
+              <div v-if="calculateDayNutrition(day.dateStr).kalori > 0"
+                   class="flex-shrink-0 pt-1.5 border-t border-cream-100 text-[10px] font-bold text-espresso-800 flex items-center justify-between">
+                <span>🔥 {{ calculateDayNutrition(day.dateStr).kalori }} kkal</span>
+                <span class="text-taupe-500 font-semibold">P {{ calculateDayNutrition(day.dateStr).protein }}g • K {{ calculateDayNutrition(day.dateStr).karbo }}g</span>
               </div>
 
             </div>
+          </div>
+
+          <!-- Carousel Dots Indicator -->
+          <div class="flex-shrink-0 flex items-center justify-center gap-1.5 pt-0.5">
+            <button v-for="(d, dIdx) in currentWeekDays" :key="d.dateStr"
+                    type="button"
+                    @click="scrollWeekCarousel(dIdx)"
+                    :aria-label="'Lihat ' + d.dayName"
+                    class="h-1.5 rounded-full transition-all duration-200 cursor-pointer"
+                    :class="activeWeekSlideIdx === dIdx ? 'w-5 bg-caramel-500' : 'w-1.5 bg-cream-300 hover:bg-cream-400'">
+            </button>
           </div>
 
         </div>
 
         <!-- ======================================================== -->
-        <!-- DAFTAR CEMILAN (CLEAN, TIDAK BERLAPIS)                   -->
+        <!-- DAFTAR CEMILAN (COMPACT HORIZONTAL STRIP)                -->
         <!-- ======================================================== -->
-        <div class="bg-white rounded-2xl border border-cream-200 shadow-card p-4 sm:p-5 space-y-4">
+        <div class="flex-shrink-0 bg-white rounded-2xl border border-cream-200 shadow-card px-3 py-2 sm:p-3 space-y-1.5">
           
-          <!-- Header Bar -->
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-cream-100">
-            <div class="flex items-center gap-2.5">
-              <span class="text-xl">🍪</span>
-              <div>
-                <h3 class="text-base sm:text-lg font-serif font-bold text-espresso-900">
-                  Cemilan di Rumah
-                </h3>
-                <div class="flex items-center gap-1.5 mt-0.5 text-[11px] font-bold">
-                  <span class="px-2 py-0.2 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
-                    🟢 {{ availableSnackCount }} Tersedia
-                  </span>
-                  <span class="px-2 py-0.2 rounded-full bg-amber-100 text-amber-800 border border-amber-200">
-                    ⏳ {{ pendingSnackCount }} Belum Dibikin
-                  </span>
-                </div>
+          <!-- Compact Header Bar -->
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="text-base sm:text-lg flex-shrink-0">🍪</span>
+              <h3 class="text-xs sm:text-sm font-serif font-bold text-espresso-900 truncate">
+                Cemilan di Rumah
+              </h3>
+              <div class="flex items-center gap-1 text-[9.5px] sm:text-[10.5px] font-bold flex-shrink-0">
+                <span class="px-1.5 sm:px-2 py-0.2 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
+                  🟢 {{ availableSnackCount }}<span class="hidden sm:inline"> Tersedia</span>
+                </span>
+                <span class="px-1.5 sm:px-2 py-0.2 rounded-full bg-amber-100 text-amber-800 border border-amber-200">
+                  ⏳ {{ pendingSnackCount }}<span class="hidden sm:inline"> Belum</span>
+                </span>
               </div>
+            </div>
+
+            <button v-if="finishedSnackList.length > 0"
+                    type="button"
+                    @click="showFinishedSnacks = !showFinishedSnacks"
+                    class="px-2 py-0.5 rounded-full text-[9.5px] sm:text-[10px] font-bold border transition cursor-pointer flex items-center gap-1 flex-shrink-0 whitespace-nowrap"
+                    :class="showFinishedSnacks ? 'bg-espresso-900 text-white border-espresso-900' : 'bg-cream-50 text-taupe-600 border-cream-200 hover:bg-cream-100'">
+              <span>{{ showFinishedSnacks ? '← Aktif' : ('Riwayat (' + finishedSnackList.length + ')') }}</span>
+            </button>
+          </div>
+
+          <!-- Riwayat Cemilan Habis (Horizontal Strip in Place) -->
+          <div v-if="showFinishedSnacks && finishedSnackList.length > 0"
+               class="flex items-stretch gap-2 overflow-x-auto hide-scrollbar ios-scroll pb-0.5">
+            <div v-for="snack in finishedSnackList" :key="snack.id"
+                 class="flex-shrink-0 px-2.5 py-2 rounded-xl bg-cream-50/70 border border-cream-200 text-xs flex items-center justify-between gap-2.5">
+              <div class="flex items-center gap-1.5 min-w-0 max-w-[145px]">
+                <span>{{ snack.foodIcon || '🍪' }}</span>
+                <span class="font-bold text-espresso-800 truncate line-through text-[11px]">{{ snack.foodName }}</span>
+              </div>
+              <button type="button" @click="promptChangeSnackStatus(snack, 'tersedia')"
+                      class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-white text-emerald-700 border border-emerald-300 hover:bg-emerald-50 transition cursor-pointer flex-shrink-0 whitespace-nowrap">
+                + Tersedia Lagi
+              </button>
             </div>
           </div>
 
           <!-- Empty State -->
-          <div v-if="activeSnackList.length === 0" 
-               class="p-6 rounded-xl bg-cream-50/60 border border-dashed border-cream-300 text-center space-y-1.5">
-            <div class="text-2xl">🍪</div>
-            <div class="text-xs font-bold text-espresso-900">Belum Ada Cemilan Aktif</div>
+          <div v-else-if="activeSnackList.length === 0" 
+               class="py-2 px-3 rounded-xl bg-cream-50/60 border border-dashed border-cream-300 text-center flex items-center justify-center gap-1.5">
+            <span class="text-sm">🍪</span>
+            <span class="text-[11px] sm:text-xs font-bold text-espresso-900">Belum Ada Cemilan Aktif</span>
           </div>
 
-          <!-- Active Snacks Grid -->
-          <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <!-- Active Snacks Horizontal Swipe Strip -->
+          <div v-else class="flex items-stretch gap-2 overflow-x-auto hide-scrollbar ios-scroll pb-0.5">
             <div v-for="snack in activeSnackList" :key="snack.id"
-                 class="p-3 rounded-2xl border transition shadow-card flex flex-col justify-between gap-2.5 bg-white"
+                 class="w-[225px] sm:w-[255px] flex-shrink-0 p-2 rounded-xl border transition shadow-2xs flex flex-col justify-between gap-1.5 bg-white"
                  :class="snack.status === 'tersedia' ? 'border-emerald-200 bg-emerald-50/15' : 'border-amber-200 bg-amber-50/15'">
               
               <!-- Info Bar: Mascot Thumbnail, Name, Date -->
-              <div class="space-y-1.5">
-                <div class="flex items-start justify-between gap-2">
-                  <div @click="openSnackDetailModal(snack, { readOnly: true })"
-                       title="Klik untuk lihat resep & bahan cemilan ini"
-                       class="flex items-center gap-2.5 min-w-0 cursor-pointer hover:opacity-90 group">
-                    <img :src="getSnackImageUrl(snack)" 
-                         :alt="snack.foodName" 
-                         loading="lazy"
-                         class="w-11 h-11 rounded-xl object-cover border border-amber-200/80 shadow-2xs flex-shrink-0 bg-amber-50 group-hover:scale-105 transition-transform">
-                    <div class="min-w-0">
-                      <h4 class="text-xs font-bold text-espresso-900 truncate group-hover:text-caramel-700 transition-colors flex items-center gap-1">
-                        <span>{{ snack.foodName }}</span>
-                        <span class="text-[10px] text-taupe-400 group-hover:text-caramel-600">📋</span>
-                      </h4>
-                      <span class="text-[10px] text-taupe-500 truncate block mt-0.5">
-                        🛒 {{ formatSnackCycleLabel(snack.cycleKey) }}
-                      </span>
-                    </div>
+              <div @click="openSnackDetailModal(snack, { readOnly: true })"
+                   title="Klik untuk lihat resep & bahan cemilan ini"
+                   class="flex items-center gap-2 min-w-0 cursor-pointer hover:opacity-90 group">
+                <img :src="getSnackImageUrl(snack)" 
+                     :alt="snack.foodName" 
+                     loading="lazy"
+                     class="w-9 h-9 rounded-lg object-cover border border-amber-200/80 shadow-2xs flex-shrink-0 bg-amber-50 group-hover:scale-105 transition-transform">
+                <div class="min-w-0 flex-1">
+                  <h4 class="text-[11px] sm:text-xs font-bold text-espresso-900 truncate group-hover:text-caramel-700 transition-colors flex items-center gap-1">
+                    <span class="truncate">{{ snack.foodName }}</span>
+                    <span class="text-[10px] text-taupe-400 group-hover:text-caramel-600 flex-shrink-0">📋</span>
+                  </h4>
+                  <div class="flex items-center gap-1.5 text-[9.5px] text-taupe-500 truncate mt-0.5">
+                    <span class="truncate">🛒 {{ formatSnackCycleLabel(snack.cycleKey) }}</span>
+                    <span>•</span>
+                    <span class="font-bold text-espresso-800 flex-shrink-0"
+                          :title="snack.plannedDate ? formatTanggalIndo(snack.plannedDate, true) : 'Belum Dijadwalkan'">
+                      📅 {{ snack.plannedDate ? formatShortDate(snack.plannedDate) : 'Belum' }}
+                    </span>
                   </div>
-                </div>
-
-                <!-- Belanja & Planned Date -->
-                <div class="flex items-center justify-between text-[10px] text-taupe-600 bg-cream-50/80 px-2 py-1 rounded-lg border border-cream-200/50">
-                  <span class="font-semibold text-taupe-500">Rencana Bikin:</span>
-                  <span class="font-bold text-espresso-800">
-                    📅 {{ snack.plannedDate ? formatTanggalIndo(snack.plannedDate, true) : 'Belum Dijadwalkan' }}
-                  </span>
                 </div>
               </div>
 
               <!-- Status Buttons (Clean, Flat Segmented Control) -->
-              <div class="pt-2 border-t border-cream-200/60 grid grid-cols-3 gap-1">
+              <div class="pt-1.5 border-t border-cream-200/60 grid grid-cols-3 gap-1">
                 <button type="button"
                         @click="promptChangeSnackStatus(snack, 'belum_dibikin')"
-                        class="py-1 rounded-lg text-[10px] font-bold border transition text-center cursor-pointer"
+                        class="py-1 rounded-md text-[9.5px] font-bold border transition text-center cursor-pointer"
                         :class="snack.status === 'belum_dibikin' ? 'bg-amber-500 text-white border-amber-600 shadow-2xs' : 'bg-cream-50 text-espresso-700 border-cream-200 hover:bg-amber-50'">
                   ⏳ Belum
                 </button>
                 <button type="button"
                         @click="promptChangeSnackStatus(snack, 'tersedia')"
-                        class="py-1 rounded-lg text-[10px] font-bold border transition text-center cursor-pointer"
+                        class="py-1 rounded-md text-[9.5px] font-bold border transition text-center cursor-pointer"
                         :class="snack.status === 'tersedia' ? 'bg-emerald-600 text-white border-emerald-700 shadow-2xs' : 'bg-cream-50 text-espresso-700 border-cream-200 hover:bg-emerald-50'">
                   🟢 Tersedia
                 </button>
                 <button type="button"
                         @click="promptChangeSnackStatus(snack, 'habis')"
-                        class="py-1 rounded-lg text-[10px] font-bold border transition text-center cursor-pointer bg-cream-50 text-espresso-700 border-cream-200 hover:bg-red-50 hover:text-red-700">
+                        class="py-1 rounded-md text-[9.5px] font-bold border transition text-center cursor-pointer bg-cream-50 text-espresso-700 border-cream-200 hover:bg-red-50 hover:text-red-700">
                   ⚪ Habis
                 </button>
               </div>
 
-            </div>
-          </div>
-
-          <!-- Riwayat Cemilan Habis -->
-          <div v-if="finishedSnackList.length > 0" class="pt-2 border-t border-cream-100">
-            <button type="button" @click="showFinishedSnacks = !showFinishedSnacks"
-                    class="text-[11px] font-bold text-taupe-500 hover:text-espresso-800 flex items-center gap-1.5 cursor-pointer">
-              <i :data-lucide="showFinishedSnacks ? 'chevron-down' : 'chevron-right'" class="w-3.5 h-3.5"></i>
-              <span>Riwayat Cemilan Habis ({{ finishedSnackList.length }})</span>
-            </button>
-
-            <div v-if="showFinishedSnacks" class="mt-2.5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-              <div v-for="snack in finishedSnackList" :key="snack.id"
-                   class="p-2.5 rounded-xl bg-cream-50/70 border border-cream-200 text-xs flex items-center justify-between gap-2 opacity-75 hover:opacity-100 transition">
-                <div class="flex items-center gap-1.5 truncate">
-                  <span>{{ snack.foodIcon || '🍪' }}</span>
-                  <span class="font-bold text-espresso-800 truncate line-through text-[11px]">{{ snack.foodName }}</span>
-                </div>
-                <button type="button" @click="promptChangeSnackStatus(snack, 'tersedia')"
-                        class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-white text-emerald-700 border border-emerald-300 hover:bg-emerald-50 transition cursor-pointer flex-shrink-0">
-                  + Tersedia Lagi
-                </button>
-              </div>
             </div>
           </div>
 
@@ -6881,6 +6922,7 @@
         const boardView = ref('today'); // today | week
         const weekOffset = ref(0); // 0 = current week, 1 = next week, etc.
         const weekCarousel = ref(null);
+        const activeWeekSlideIdx = ref(0);
         
         // Default today's date formatted as YYYY-MM-DD
         const now = new Date();
@@ -8726,6 +8768,7 @@
         const authReady = ref(false);
         const authUser = ref(null);
         const householdId = ref(null);
+        const isSingleFrameTab = computed(() => Boolean(authReady.value && authUser.value && householdId.value && (activeTab.value === 'paket' || activeTab.value === 'papan')));
         const householdName = ref('Keluarga Elfoody');
         const householdRole = ref('member');
         const householdError = ref('');
@@ -12657,6 +12700,39 @@
           return days;
         });
 
+        const syncCarouselActiveSlide = (el, itemCount, activeIdxRef) => {
+          if (!el || !el.children || el.children.length === 0) return;
+          const firstLeft = el.children[0].offsetLeft;
+          const scrollX = el.scrollLeft;
+          const maxIdx = Math.max(0, (itemCount || 1) - 1);
+          let bestIdx = 0;
+          let bestDist = Infinity;
+          for (let i = 0; i < el.children.length; i++) {
+            const dist = Math.abs((el.children[i].offsetLeft - firstLeft) - scrollX);
+            if (dist < bestDist) {
+              bestDist = dist;
+              bestIdx = i;
+            }
+          }
+          activeIdxRef.value = Math.min(maxIdx, bestIdx);
+        };
+
+        const scrollCarouselToSlide = (el, itemCount, activeIdxRef, targetIdx, behavior = 'smooth') => {
+          const maxIdx = Math.max(0, (itemCount || 1) - 1);
+          const clamped = Math.max(0, Math.min(maxIdx, targetIdx));
+          activeIdxRef.value = clamped;
+          if (!el || !el.children || el.children.length === 0) return;
+          const targetEl = el.children[clamped];
+          if (targetEl) {
+            const firstLeft = el.children[0].offsetLeft;
+            el.scrollTo({ left: Math.max(0, targetEl.offsetLeft - firstLeft), behavior });
+          }
+        };
+
+        const todayWeekSlideIdx = computed(() => {
+          return (currentWeekDays.value || []).findIndex(d => d.isToday);
+        });
+
         const getWeekDisplayRange = (offset) => {
           const days = currentWeekDays.value;
           if (days.length === 0) return '';
@@ -12667,11 +12743,12 @@
           weekOffset.value += delta;
         };
 
-        const scrollWeekCarousel = (direction) => {
-          if (weekCarousel.value) {
-            const scrollAmount = 310 * direction;
-            weekCarousel.value.scrollBy({ left: scrollAmount, behavior: 'smooth' });
-          }
+        const onWeekCarouselScroll = () => {
+          syncCarouselActiveSlide(weekCarousel.value, currentWeekDays.value?.length || 7, activeWeekSlideIdx);
+        };
+
+        const scrollWeekCarousel = (targetIdx) => {
+          scrollCarouselToSlide(weekCarousel.value, currentWeekDays.value?.length || 7, activeWeekSlideIdx, targetIdx);
         };
 
         // --- 6. ISI MENU (MEAL PLANNER ACTIONS) ---
@@ -14721,34 +14798,11 @@
         const activePackageSlideIdx = ref(0);
 
         const onPackageCarouselScroll = () => {
-          const el = packageCarousel.value;
-          if (!el || !el.children || el.children.length === 0) return;
-          const firstLeft = el.children[0].offsetLeft;
-          const scrollX = el.scrollLeft;
-          const maxIdx = Math.max(0, (filteredPackages.value?.length || 1) - 1);
-          let bestIdx = 0;
-          let bestDist = Infinity;
-          for (let i = 0; i < el.children.length; i++) {
-            const dist = Math.abs((el.children[i].offsetLeft - firstLeft) - scrollX);
-            if (dist < bestDist) {
-              bestDist = dist;
-              bestIdx = i;
-            }
-          }
-          activePackageSlideIdx.value = Math.min(maxIdx, bestIdx);
+          syncCarouselActiveSlide(packageCarousel.value, filteredPackages.value?.length || 1, activePackageSlideIdx);
         };
 
         const scrollPackageCarousel = (targetIdx) => {
-          const el = packageCarousel.value;
-          const maxIdx = Math.max(0, (filteredPackages.value?.length || 1) - 1);
-          const clamped = Math.max(0, Math.min(maxIdx, targetIdx));
-          activePackageSlideIdx.value = clamped;
-          if (!el || !el.children || el.children.length === 0) return;
-          const targetEl = el.children[clamped];
-          if (targetEl) {
-            const firstLeft = el.children[0].offsetLeft;
-            el.scrollTo({ left: Math.max(0, targetEl.offsetLeft - firstLeft), behavior: 'smooth' });
-          }
+          scrollCarouselToSlide(packageCarousel.value, filteredPackages.value?.length || 1, activePackageSlideIdx, targetIdx);
         };
 
         const selectedPackagesCount = computed(() => {
@@ -16711,8 +16765,23 @@
           });
         });
 
-        watch(boardView, () => {
+        watch(boardView, (view) => {
+          if (view === 'week') {
+            nextTick(() => {
+              onWeekCarouselScroll();
+              if (window.lucide) lucide.createIcons();
+            });
+          } else {
+            nextTick(() => {
+              if (window.lucide) lucide.createIcons();
+            });
+          }
+        });
+
+        watch(weekOffset, () => {
+          activeWeekSlideIdx.value = 0;
           nextTick(() => {
+            if (weekCarousel.value) weekCarousel.value.scrollTo({ left: 0, behavior: 'auto' });
             if (window.lucide) lucide.createIcons();
           });
         });
@@ -17214,9 +17283,12 @@
           setDevicePreviewMode,
           refreshMobilePreviewFrame,
           isBackgroundPullPaused,
+          isSingleFrameTab,
           boardView,
           weekOffset,
           weekCarousel,
+          activeWeekSlideIdx,
+          todayWeekSlideIdx,
           currentDate,
           selectedDate,
           mealSlots,
@@ -17292,6 +17364,7 @@
           currentWeekDays,
           getWeekDisplayRange,
           changeWeekOffset,
+          onWeekCarouselScroll,
           scrollWeekCarousel,
           editMenuForDate,
           applyPackageToSelected,
