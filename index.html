@@ -259,16 +259,13 @@
 
           <!-- Header Right Quick Actions (Touch friendly min 44px) -->
           <div class="flex items-center gap-2 sm:gap-2.5 flex-shrink-0">
-            <!-- Supabase Account & Sync Trigger -->
-            <button v-if="authReady"
+            <!-- Account Switcher & PIN Settings (Sync runs automatically in background) -->
+            <button v-if="authReady && authUser && householdId"
                     type="button"
                     @click="openSyncModal"
-                    :title="syncStatusLabel"
+                    title="Pengaturan Akun & PIN"
                     class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl text-xs font-bold transition border cursor-pointer active:scale-95 bg-cream-100 hover:bg-cream-200 text-espresso-800 border-cream-300 shadow-xs">
-              <span class="w-2 h-2 rounded-full flex-shrink-0"
-                    :class="syncStatus === 'synced' ? 'bg-emerald-500' : (syncStatus === 'syncing' ? 'bg-amber-500 animate-pulse' : (syncStatus === 'error' ? 'bg-red-500' : 'bg-slate-400'))"></span>
-              <span class="hidden sm:inline">{{ authUser ? syncStatusShortLabel : 'Login' }}</span>
-              <span class="sm:hidden text-[11px]">{{ authUser ? 'Sync' : 'Login' }}</span>
+              <span>{{ householdRole === 'owner' ? '👩 Istri' : '👨 Suami' }}</span>
             </button>
 
             <!-- Current Date Badge (Desktop) -->
@@ -489,16 +486,19 @@
             <h1 class="font-serif text-2xl sm:text-3xl font-bold text-espresso-900">
               Papan Menu
             </h1>
-            <div class="text-xs text-taupe-500 font-medium mt-0.5 flex items-center gap-2">
+            <div class="text-xs text-taupe-500 font-medium mt-0.5 flex items-center gap-2 flex-wrap">
               <span>📅 {{ formatTanggalIndo(currentDate, true) }}</span>
               <span>•</span>
               <span class="text-caramel-700 font-semibold">
                 {{ (getMealForSlot(currentDate, 'bekal') ? 1 : 0) + (getMealForSlot(currentDate, 'malam') ? 1 : 0) }}/2 Sesi Terisi
               </span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-cream-100 text-taupe-600 border border-cream-200">
+                👁️ Hanya Baca • Klik menu untuk lihat bahan
+              </span>
             </div>
           </div>
 
-          <!-- Switcher: Hari Ini vs Minggu Ini + Tukar -->
+          <!-- Switcher: Hari Ini vs Minggu Ini -->
           <div class="flex items-center gap-2 self-start sm:self-center">
             <div class="inline-flex bg-cream-100 p-1 rounded-2xl border border-cream-200">
               <button @click="boardView = 'today'"
@@ -512,8 +512,6 @@
                 <span>Minggu Ini</span>
               </button>
             </div>
-
-
           </div>
         </div>
 
@@ -534,16 +532,6 @@
                       :class="getNutritionStatusBadge(todayNutrition.kalori, NUTRITION_METRICS[0]).cls">
                   {{ getNutritionStatusBadge(todayNutrition.kalori, NUTRITION_METRICS[0]).text }}
                 </span>
-              </div>
-
-              <!-- Quick action buttons -->
-              <div class="flex items-center gap-1.5 self-start sm:self-center">
-
-                <button type="button" @click="openNutritionTargetModal"
-                        class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-cream-50 hover:bg-cream-100 text-espresso-800 border border-cream-200 transition flex items-center gap-1 cursor-pointer">
-                  <i data-lucide="sliders-horizontal" class="w-3 h-3 text-taupe-500"></i>
-                  <span>Target</span>
-                </button>
               </div>
             </div>
 
@@ -598,26 +586,6 @@
                     </div>
                   </div>
 
-                  <!-- Slot Action Buttons -->
-                  <div class="flex items-center gap-1.5 flex-shrink-0">
-                    <button v-if="getMealForSlot(currentDate, slot.id) && getMealForSlot(currentDate, slot.id).type !== 'tidak_masak'"
-                            type="button" @click="confirmCancelScheduledSlot(currentDate, slot.id)"
-                            title="Batal masak hari ini & pindahkan ke stok minggu depan"
-                            class="px-2 py-1 rounded-lg text-[10px] font-bold text-sky-700 hover:bg-sky-50 border border-sky-200 transition cursor-pointer">
-                      ⏭️ Batal
-                    </button>
-                    <button v-if="getMealForSlot(currentDate, slot.id)"
-                            type="button" @click="openPickPackageForSlot(currentDate, slot.id)"
-                            class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-cream-100 hover:bg-cream-200 text-espresso-800 border border-cream-200 transition cursor-pointer">
-                      {{ getMealForSlot(currentDate, slot.id).type === 'tidak_masak' ? 'Ubah' : 'Ganti' }}
-                    </button>
-                    <button v-if="getMealForSlot(currentDate, slot.id)"
-                            type="button" @click="unassignDaySlot(currentDate, slot.id)"
-                            :title="getMealForSlot(currentDate, slot.id).type === 'tidak_masak' ? 'Batalkan status tidak masak' : 'Kosongkan sesi ini'"
-                            class="w-6 h-6 rounded-lg text-taupe-400 hover:text-red-600 hover:bg-red-50 flex items-center justify-center transition cursor-pointer">
-                      ✕
-                    </button>
-                  </div>
                 </div>
 
                 <!-- Slot Content: Tidak Masak Card -->
@@ -661,8 +629,8 @@
                     <template v-for="f in getMealCategoryFoods(getMealForSlot(currentDate, slot.id).items, cat.id)" :key="f.id">
                       <div class="rounded-xl border border-cream-200/80 hover:border-cream-300 transition-all text-xs bg-white overflow-hidden shadow-2xs">
                         
-                        <!-- Dish Clickable Header Bar (Tapping opens complete Recipe Modal) -->
-                        <div @click="openDishDetailModal(f, currentDate, slot.id)"
+                        <!-- Dish Clickable Header Bar (Tapping opens complete Recipe Modal in Read-Only mode) -->
+                        <div @click="openDishDetailModal(f, currentDate, slot.id, { readOnly: true })"
                              title="Klik untuk melihat resep, bahan & gizi lengkap"
                              class="p-2.5 flex items-center justify-between gap-2 cursor-pointer bg-cream-50/60 hover:bg-cream-100/60 transition select-none">
                           <div class="flex items-center gap-1.5 min-w-0">
@@ -691,10 +659,10 @@
 
                             <!-- Single Clean Button: Buka Resep & Bahan Lengkap -->
                             <button type="button"
-                                    @click.stop="openDishDetailModal(f, currentDate, slot.id)"
+                                    @click.stop="openDishDetailModal(f, currentDate, slot.id, { readOnly: true })"
                                     title="Lihat resep, takaran bahan & gizi lengkap"
                                     class="text-[10px] font-bold px-2 py-0.5 rounded-md border bg-white hover:bg-cream-100 text-espresso-700 border-cream-200 transition cursor-pointer flex items-center gap-1 active:scale-95 shadow-2xs">
-                              <span>📋 {{ (f.ingredients || []).length }} Bahan</span>
+                              <span>📋 {{ getEffectiveDishIngredients(f).list.length }} Bahan</span>
                             </button>
                           </div>
                         </div>
@@ -703,19 +671,29 @@
                     </template>
 
                   </template>
+
+                  <!-- Slot Package Extras / Bahan Tambahan -->
+                  <div v-if="resolveSlotExtras(getMealForSlot(currentDate, slot.id)).length > 0"
+                       class="p-2.5 rounded-xl bg-cream-50/70 border border-cream-200/80 space-y-1">
+                    <div class="text-[10px] font-bold text-taupe-500 uppercase tracking-wider">✨ Tambahan / Pelengkap Paket</div>
+                    <div class="flex flex-wrap gap-1.5">
+                      <span v-for="(ex, exIdx) in resolveSlotExtras(getMealForSlot(currentDate, slot.id))" :key="exIdx"
+                            class="text-[10.5px] font-semibold px-2 py-0.5 rounded-md bg-white border border-cream-200 text-espresso-800">
+                        {{ ex.name }} ({{ ex.qty }} {{ ex.unit }})
+                      </span>
+                    </div>
+                  </div>
                 </div>
 
                 <!-- Slot Empty State -->
-                <div v-else class="py-6 text-center space-y-2.5">
+                <div v-else class="py-6 text-center space-y-1.5">
                   <div class="text-2xl opacity-60">{{ slot.icon }}</div>
                   <div class="text-xs text-taupe-500">
                     Belum ada hidangan <strong>{{ slot.label }}</strong> hari ini
                   </div>
-                  <button type="button" @click="openPickPackageForSlot(currentDate, slot.id)"
-                          class="px-4 py-2 rounded-xl text-xs font-bold bg-caramel-500 hover:bg-caramel-600 active:bg-caramel-700 text-white shadow-xs inline-flex items-center gap-1.5 cursor-pointer">
-                    <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                    <span>+ Pasang Paket {{ slot.shortLabel }}</span>
-                  </button>
+                  <div class="text-[10.5px] text-taupe-400">
+                    Jadwal dapat diatur melalui menu Jadwal
+                  </div>
                 </div>
               </div>
 
@@ -800,17 +778,44 @@
                       <span>{{ slot.icon }}</span>
                       <span>{{ slot.shortLabel }}</span>
                     </span>
-                    <button @click="openPickPackageForSlot(day.dateStr, slot.id)"
-                            class="text-[10px] font-bold text-caramel-600 hover:text-caramel-800 cursor-pointer">
-                      {{ day.meals[slot.id] ? (day.meals[slot.id].type === 'tidak_masak' ? 'Ubah' : 'Ganti') : '+ Isi' }}
-                    </button>
+                    <span v-if="day.meals[slot.id] && day.meals[slot.id].type !== 'tidak_masak' && getSlotPackageName(day.meals[slot.id])"
+                          class="text-[9.5px] font-bold px-1.5 py-0.2 rounded bg-white border border-cream-200 text-espresso-700 truncate max-w-[140px]">
+                      {{ getSlotPackageName(day.meals[slot.id]) }}
+                    </span>
                   </div>
                   <div v-if="day.meals[slot.id] && day.meals[slot.id].type === 'tidak_masak'" class="text-xs font-semibold text-rose-800 flex items-center gap-1.5">
                     <span>🚫</span>
                     <span class="truncate">Tidak Masak ({{ day.meals[slot.id].reason || 'Libur' }})</span>
                   </div>
-                  <div v-else-if="day.meals[slot.id]" class="text-xs font-bold text-espresso-900 line-clamp-2">
-                    {{ getSlotPackageName(day.meals[slot.id]) || getDishSummary(day.meals[slot.id]) }}
+                  <div v-else-if="day.meals[slot.id]" class="space-y-1">
+                    <button v-for="entry in getMealSlotFoods(day.meals[slot.id])" :key="entry.food.id"
+                            type="button"
+                            @click="openDishDetailModal(entry.food, day.dateStr, slot.id, { readOnly: true })"
+                            title="Klik untuk lihat bahan yang diperlukan"
+                            class="w-full text-left px-2 py-1 rounded-lg bg-white hover:bg-cream-100 border border-cream-200/90 transition flex items-center justify-between gap-1.5 cursor-pointer group">
+                      <span class="text-[11px] font-bold text-espresso-900 truncate group-hover:text-caramel-800">
+                        {{ entry.cat.icon }} {{ entry.food.name }}
+                      </span>
+                      <span class="text-[9.5px] font-bold text-caramel-700 bg-cream-50 px-1.5 py-0.5 rounded border border-cream-200 flex-shrink-0">
+                        📋 {{ getEffectiveDishIngredients(entry.food).list.length }}
+                      </span>
+                    </button>
+                    <div v-if="(day.meals[slot.id].fruits || []).length > 0" class="flex flex-wrap gap-1 pt-0.5">
+                      <span v-for="(fr, frIdx) in day.meals[slot.id].fruits" :key="fr.id || frIdx"
+                            class="text-[10px] px-1.5 py-0.5 rounded bg-rose-50/70 border border-rose-200/80 text-rose-900 font-semibold">
+                        🍎 {{ fr.name }} ({{ fr.qty }} {{ fr.unit }})
+                      </span>
+                    </div>
+                    <div v-if="resolveSlotExtras(day.meals[slot.id]).length > 0" class="flex flex-wrap gap-1 pt-0.5">
+                      <span v-for="(ex, exIdx) in resolveSlotExtras(day.meals[slot.id])" :key="exIdx"
+                            class="text-[10px] px-1.5 py-0.5 rounded bg-white border border-cream-200 text-taupe-600 font-medium">
+                        ✨ {{ ex.name }} ({{ ex.qty }} {{ ex.unit }})
+                      </span>
+                    </div>
+                    <div v-if="getMealSlotFoods(day.meals[slot.id]).length === 0 && (day.meals[slot.id].fruits || []).length === 0"
+                         class="text-xs font-bold text-espresso-900 line-clamp-2">
+                      {{ getSlotPackageName(day.meals[slot.id]) || getDishSummary(day.meals[slot.id]) }}
+                    </div>
                   </div>
                   <div v-else class="text-[11px] text-taupe-400 italic">
                     Kosong
@@ -823,15 +828,6 @@
                   <span>🔥 {{ calculateDayNutrition(day.dateStr).kalori }} kkal</span>
                   <span class="text-taupe-500 font-semibold">P {{ calculateDayNutrition(day.dateStr).protein }}g • K {{ calculateDayNutrition(day.dateStr).karbo }}g</span>
                 </div>
-              </div>
-
-              <!-- Card Footer: Quick Actions -->
-              <div class="p-3 bg-cream-50/60 rounded-b-2xl border-t border-cream-100 flex items-center justify-between gap-2">
-
-                <button @click="openPickPackageForSlot(day.dateStr, 'bekal')" 
-                        class="px-3 py-1.5 rounded-lg text-[11px] font-bold text-white bg-caramel-500 hover:bg-caramel-600 transition cursor-pointer">
-                  {{ (day.meals.bekal || day.meals.malam) ? 'Atur Menu' : '+ Isi Menu' }}
-                </button>
               </div>
 
             </div>
@@ -862,13 +858,9 @@
                 </div>
               </div>
             </div>
-
-            <!-- Button + Tambah Cemilan -->
-            <button type="button" @click="openAddSnackModal()"
-                    class="min-h-[38px] px-3.5 py-2 rounded-xl text-xs font-bold bg-caramel-500 hover:bg-caramel-600 active:bg-caramel-700 text-white shadow-xs transition flex items-center gap-1.5 cursor-pointer self-start sm:self-center">
-              <span>+</span>
-              <span>Tambah Cemilan</span>
-            </button>
+            <span class="text-[10.5px] text-taupe-500 font-medium self-start sm:self-center">
+              Ubah status Tersedia / Habis / Belum di sini • Klik cemilan untuk lihat bahan
+            </span>
           </div>
 
           <!-- Empty State -->
@@ -877,7 +869,7 @@
             <div class="text-2xl">🍪</div>
             <div class="text-xs font-bold text-espresso-900">Belum Ada Cemilan yang Aktif</div>
             <p class="text-[11px] text-taupe-500 max-w-sm mx-auto">
-              Pilih cemilan untuk disiapkan. Bahannya akan otomatis masuk ke daftar belanja pekan yang Anda pilih.
+              Tambahkan daftar cemilan melalui menu Rencana. Bahannya otomatis masuk daftar belanja pekan yang dipilih.
             </p>
           </div>
 
@@ -887,10 +879,10 @@
                  class="p-3 rounded-2xl border transition shadow-card flex flex-col justify-between gap-2.5 bg-white"
                  :class="snack.status === 'tersedia' ? 'border-emerald-200 bg-emerald-50/15' : 'border-amber-200 bg-amber-50/15'">
               
-              <!-- Info Bar: Mascot Thumbnail, Name, Date, Delete -->
+              <!-- Info Bar: Mascot Thumbnail, Name, Date -->
               <div class="space-y-1.5">
                 <div class="flex items-start justify-between gap-2">
-                  <div @click="openSnackDetailModal(snack)"
+                  <div @click="openSnackDetailModal(snack, { readOnly: true })"
                        title="Klik untuk lihat resep & bahan cemilan ini"
                        class="flex items-center gap-2.5 min-w-0 cursor-pointer hover:opacity-90 group">
                     <img :src="getSnackImageUrl(snack)" 
@@ -907,10 +899,6 @@
                       </span>
                     </div>
                   </div>
-                  <button type="button" @click="confirmDeleteSnack(snack)" title="Hapus cemilan ini"
-                          class="text-taupe-300 hover:text-red-500 p-1 rounded transition cursor-pointer">
-                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                  </button>
                 </div>
 
                 <!-- Belanja & Planned Date -->
@@ -1460,6 +1448,11 @@
 
               <!-- Context Buttons for Dishes -->
               <div v-if="nutrisiSubTab === 'dishes'" class="flex flex-wrap items-center gap-2">
+                <button type="button" @click="openNutritionTargetModal"
+                        class="flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-2xl text-xs font-bold bg-cream-50 hover:bg-cream-100 text-espresso-800 border border-cream-200 transition cursor-pointer min-h-[40px]">
+                  <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-taupe-500"></i>
+                  <span>Target Gizi</span>
+                </button>
                 <button @click="openAddFoodModal" 
                         class="flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl text-xs font-bold bg-caramel-500 hover:bg-caramel-600 text-white shadow-card transition cursor-pointer min-h-[40px]">
                   <i data-lucide="plus" class="w-4 h-4"></i>
@@ -1925,17 +1918,17 @@
       <!-- ======================================================== -->
       <!-- TAB 4: PERENCANAAN PEKAN (MENU, BUAH & CEMILAN)          -->
       <!-- ======================================================== -->
-      <section v-if="activeTab === 'paket'" class="space-y-6">
+      <section v-if="activeTab === 'paket'" class="space-y-4 sm:space-y-6">
         
         <!-- Header Banner & Unified SubTab Switcher (Menu | Buah | Cemilan) -->
-        <div class="bg-white p-6 sm:p-8 rounded-3xl border border-cream-200 shadow-card space-y-5">
+        <div class="bg-white p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl border border-cream-200 shadow-card space-y-3 sm:space-y-5">
           <!-- Card Header & Title -->
-          <div class="pb-5 border-b border-cream-100">
-            <div class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-caramel-600 mb-1">
+          <div class="pb-3 sm:pb-5 border-b border-cream-100">
+            <div class="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-bold uppercase tracking-wider text-caramel-600 mb-0.5 sm:mb-1">
               <span>🍱</span>
               <span>Langkah 1: Perencanaan Menu Seminggu</span>
             </div>
-            <h2 class="text-2xl font-serif font-bold text-espresso-900">
+            <h2 class="text-lg sm:text-2xl font-serif font-bold text-espresso-900">
               <span v-if="paketSubTab === 'menu'">Rencana Menu Masak Seminggu</span>
               <span v-else-if="paketSubTab === 'buah'">Rencana Buah-buahan Seminggu</span>
               <span v-else>Rencana Cemilan Seminggu</span>
@@ -1943,47 +1936,47 @@
           </div>
 
           <!-- Subtab Pills: Menu Makanan | Buah-buahan | Cemilan -->
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div class="inline-flex p-1.5 rounded-2xl bg-cream-100 border border-cream-200">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4">
+            <div class="grid grid-cols-3 sm:inline-flex p-1 sm:p-1.5 rounded-2xl bg-cream-100 border border-cream-200 w-full sm:w-auto">
               <button type="button"
                       @click="paketSubTab = 'menu'"
-                      class="flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer min-h-[42px]"
+                      class="flex items-center justify-center gap-1 sm:gap-2 px-2 sm:px-4 py-2 sm:py-2.5 rounded-xl text-[11px] sm:text-xs font-bold transition cursor-pointer min-h-[38px] sm:min-h-[42px]"
                       :class="paketSubTab === 'menu' ? 'bg-white text-espresso-900 shadow-xs' : 'text-taupe-600 hover:text-espresso-800'">
-                <span>🍱 Menu Makanan</span>
+                <span class="truncate">🍱 Menu</span>
                 <span v-if="activeWeeklyPoolEntries.length > 0"
-                      class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-caramel-500 text-white">
+                      class="px-1.5 sm:px-2 py-0.5 rounded-full text-[9.5px] sm:text-[10px] font-extrabold bg-caramel-500 text-white flex-shrink-0">
                   {{ activeWeeklyPoolEntries.length }}
                 </span>
               </button>
 
               <button type="button"
                       @click="paketSubTab = 'buah'"
-                      class="flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer min-h-[42px]"
+                      class="flex items-center justify-center gap-1 sm:gap-2 px-2 sm:px-4 py-2 sm:py-2.5 rounded-xl text-[11px] sm:text-xs font-bold transition cursor-pointer min-h-[38px] sm:min-h-[42px]"
                       :class="paketSubTab === 'buah' ? 'bg-white text-espresso-900 shadow-xs' : 'text-taupe-600 hover:text-espresso-800'">
-                <span>🍎 Buah-buahan</span>
+                <span class="truncate">🍎 Buah</span>
                 <span v-if="activeCycleFruits.length > 0"
-                      class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-600 text-white">
+                      class="px-1.5 sm:px-2 py-0.5 rounded-full text-[9.5px] sm:text-[10px] font-extrabold bg-rose-600 text-white flex-shrink-0">
                   {{ activeCycleFruits.length }}
                 </span>
               </button>
 
               <button type="button"
                       @click="paketSubTab = 'cemilan'"
-                      class="flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer min-h-[42px]"
+                      class="flex items-center justify-center gap-1 sm:gap-2 px-2 sm:px-4 py-2 sm:py-2.5 rounded-xl text-[11px] sm:text-xs font-bold transition cursor-pointer min-h-[38px] sm:min-h-[42px]"
                       :class="paketSubTab === 'cemilan' ? 'bg-white text-espresso-900 shadow-xs' : 'text-taupe-600 hover:text-espresso-800'">
-                <span>🍪 Cemilan</span>
+                <span class="truncate">🍪 Cemilan</span>
                 <span v-if="activeWeeklySnacks.length > 0"
-                      class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500 text-white">
+                      class="px-1.5 sm:px-2 py-0.5 rounded-full text-[9.5px] sm:text-[10px] font-extrabold bg-amber-500 text-white flex-shrink-0">
                   {{ activeWeeklySnacks.length }}
                 </span>
               </button>
             </div>
 
             <!-- Target Weekly Cycle Selector -->
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2 w-full sm:w-auto">
               <label class="text-[10px] font-bold uppercase tracking-wider text-taupe-500 flex-shrink-0">Pekan:</label>
               <select v-model="selectedWeeklyCycle"
-                      class="px-3.5 py-2 rounded-xl text-xs font-bold text-espresso-900 bg-cream-50 border border-cream-300 focus:outline-none focus:ring-2 focus:ring-caramel-400 min-h-[40px]">
+                      class="flex-1 sm:flex-initial px-3 sm:px-3.5 py-2 rounded-xl text-xs font-bold text-espresso-900 bg-cream-50 border border-cream-300 focus:outline-none focus:ring-2 focus:ring-caramel-400 min-h-[38px] sm:min-h-[40px]">
                 <option value="ongoing">Pekan Berjalan: {{ formatShortDate(ongoingFridayRange.start) }} - {{ formatShortDate(ongoingFridayRange.end) }}</option>
                 <option value="current">Belanja Jumat Ini: {{ formatShortDate(fridayRange.start) }} - {{ formatShortDate(fridayRange.end) }}</option>
                 <option value="next">Jumat Depan: {{ formatShortDate(nextFridayRange.start) }} - {{ formatShortDate(nextFridayRange.end) }}</option>
@@ -1992,13 +1985,13 @@
           </div>
 
           <!-- Action Buttons Row: Buat Paket Baru & Lanjut ke Jadwal -->
-          <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <div class="pt-0.5" :class="paketSubTab === 'menu' ? 'grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center sm:justify-between gap-2 sm:gap-3' : 'flex flex-wrap items-center justify-between gap-3'">
             <div class="flex items-center gap-2">
               <button v-if="paketSubTab === 'menu'"
                       @click="openAddPackageModal" 
-                      class="flex items-center gap-2 px-5 py-2.5 rounded-2xl text-xs font-bold bg-caramel-500 hover:bg-caramel-600 text-white shadow-card transition cursor-pointer min-h-[42px]">
-                <i data-lucide="plus" class="w-4 h-4"></i>
-                <span>+ Buat Paket Baru</span>
+                      class="w-full sm:w-auto flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-2 sm:py-2.5 rounded-2xl text-[11px] sm:text-xs font-bold bg-caramel-500 hover:bg-caramel-600 text-white shadow-card transition cursor-pointer min-h-[40px] sm:min-h-[42px]">
+                <i data-lucide="plus" class="w-4 h-4 flex-shrink-0"></i>
+                <span class="truncate">Buat Paket Baru</span>
               </button>
               <button v-else-if="paketSubTab === 'buah'"
                       @click="openAddMasterIngredientModal('', 'Buah Buahan')"
@@ -2016,12 +2009,12 @@
 
             <div v-if="paketSubTab === 'menu'">
               <button @click="setTab('isi')"
-                      class="min-h-[42px] px-5 py-2.5 rounded-2xl text-xs font-bold bg-espresso-900 hover:bg-espresso-800 text-white shadow-card transition flex items-center gap-2 cursor-pointer">
-                <span>Lanjut ke Jadwal</span>
-                <span v-if="activeWeeklyPoolEntries.length > 0" class="px-2 py-0.5 rounded-full text-[10px] bg-caramel-500 text-white font-extrabold">
-                  {{ activeWeeklyPoolEntries.length }} Paket
+                      class="w-full sm:w-auto min-h-[40px] sm:min-h-[42px] px-3 sm:px-5 py-2 sm:py-2.5 rounded-2xl text-[11px] sm:text-xs font-bold bg-espresso-900 hover:bg-espresso-800 text-white shadow-card transition flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer">
+                <span class="truncate">Lanjut ke Jadwal</span>
+                <span v-if="activeWeeklyPoolEntries.length > 0" class="px-1.5 sm:px-2 py-0.5 rounded-full text-[9.5px] sm:text-[10px] bg-caramel-500 text-white font-extrabold flex-shrink-0">
+                  {{ activeWeeklyPoolEntries.length }}
                 </span>
-                <span>&rarr;</span>
+                <span class="flex-shrink-0">&rarr;</span>
               </button>
             </div>
           </div>
@@ -2030,7 +2023,7 @@
         <!-- ========================================== -->
         <!-- SUB-TAB 1: MENU MAKANAN (PAKET MENU)       -->
         <!-- ========================================== -->
-        <div v-if="paketSubTab === 'menu'" class="space-y-6">
+        <div v-if="paketSubTab === 'menu'" class="space-y-4 sm:space-y-6">
         <!-- Empty State when 0 packages in Paket Menu -->
         <div v-if="packages.length === 0" 
              class="bg-white p-10 sm:p-14 rounded-3xl border border-cream-200 text-center space-y-4 shadow-card">
@@ -2057,18 +2050,18 @@
           </div>
         </div>
 
-        <!-- When packages exist: Toolbar & Grid -->
-        <div v-else class="space-y-5">
+        <!-- When packages exist: Toolbar & Grid/Carousel -->
+        <div v-else class="space-y-3.5 sm:space-y-5">
           <!-- Toolbar Pencarian & Filter Paket Menu -->
-          <div class="bg-white p-4 sm:p-5 rounded-3xl border border-cream-200 shadow-card flex flex-col md:flex-row md:items-center justify-between gap-3.5">
+          <div class="bg-white p-3 sm:p-5 rounded-2xl sm:rounded-3xl border border-cream-200 shadow-card flex flex-col md:flex-row md:items-center justify-between gap-2.5 sm:gap-3.5">
             <!-- Filter Pills: Semua vs Terpilih -->
             <div class="flex items-center gap-2 overflow-x-auto hide-scrollbar">
               <button type="button"
                       @click="packageFilter = 'all'"
-                      class="flex-shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer min-h-[40px]"
+                      class="flex-shrink-0 flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-[11px] sm:text-xs font-bold transition cursor-pointer min-h-[36px] sm:min-h-[40px]"
                       :class="packageFilter === 'all' ? 'bg-espresso-900 text-white shadow-xs' : 'bg-cream-50 text-espresso-700 hover:bg-cream-100 border border-cream-200'">
                 <span>🍱 Semua Paket</span>
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold"
+                <span class="px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] font-extrabold"
                       :class="packageFilter === 'all' ? 'bg-white/20 text-white' : 'bg-cream-200 text-espresso-800'">
                   {{ packages.length }}
                 </span>
@@ -2076,10 +2069,10 @@
 
               <button type="button"
                       @click="packageFilter = 'selected'"
-                      class="flex-shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer min-h-[40px]"
+                      class="flex-shrink-0 flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-[11px] sm:text-xs font-bold transition cursor-pointer min-h-[36px] sm:min-h-[40px]"
                       :class="packageFilter === 'selected' ? 'bg-emerald-600 text-white shadow-xs' : 'bg-cream-50 text-espresso-700 hover:bg-cream-100 border border-cream-200'">
                 <span>✓ Terpilih Pekan Ini</span>
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold"
+                <span class="px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] font-extrabold"
                       :class="packageFilter === 'selected' ? 'bg-white/20 text-white' : 'bg-emerald-100 text-emerald-800'">
                   {{ selectedPackagesCount }}
                 </span>
@@ -2092,7 +2085,7 @@
               <input type="text" 
                      v-model="packageSearchQuery" 
                      placeholder="Cari nama paket, masakan, bahan..."
-                     class="w-full pl-9 pr-9 py-2.5 rounded-xl text-xs bg-cream-50 border border-cream-300 text-espresso-900 placeholder:text-taupe-400 focus:outline-none focus:ring-2 focus:ring-caramel-400 focus:bg-white min-h-[40px] transition">
+                     class="w-full pl-9 pr-9 py-2 sm:py-2.5 rounded-xl text-xs bg-cream-50 border border-cream-300 text-espresso-900 placeholder:text-taupe-400 focus:outline-none focus:ring-2 focus:ring-caramel-400 focus:bg-white min-h-[38px] sm:min-h-[40px] transition">
               <button v-if="packageSearchQuery" 
                       @click="packageSearchQuery = ''" 
                       type="button" 
@@ -2143,134 +2136,187 @@
             </div>
           </div>
 
-          <!-- Packages Grid -->
-          <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            <div v-for="pkg in filteredPackages" :key="pkg.id"
-               class="bg-white rounded-3xl border border-cream-200 shadow-card hover:shadow-hover transition-all duration-200 p-6 flex flex-col justify-between">
+          <!-- Packages: 1-Screen Horizontal Swipe Carousel on Mobile, Multi-Column Grid on Desktop -->
+          <div v-else class="space-y-3">
+            <!-- Mobile Swipe Navigation Header (1 Paket / Layar HP) -->
+            <div class="flex md:hidden items-center justify-between gap-2 px-1">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="text-xs font-extrabold text-espresso-900 bg-white px-3 py-1 rounded-full border border-cream-200 shadow-2xs">
+                  Paket {{ Math.min(activePackageSlideIdx + 1, filteredPackages.length) }} / {{ filteredPackages.length }}
+                </span>
+                <span v-if="filteredPackages.length > 1" class="text-[11px] font-semibold text-taupe-500 truncate">
+                  ⇄ Geser ke samping
+                </span>
+              </div>
+              <div v-if="filteredPackages.length > 1" class="flex items-center gap-1.5 flex-shrink-0">
+                <button type="button"
+                        @click="scrollPackageCarousel(activePackageSlideIdx - 1)"
+                        :disabled="activePackageSlideIdx <= 0"
+                        title="Paket Sebelumnya"
+                        class="w-9 h-9 rounded-xl border flex items-center justify-center transition cursor-pointer"
+                        :class="activePackageSlideIdx <= 0 ? 'bg-cream-50 text-taupe-300 border-cream-200 cursor-not-allowed' : 'bg-white hover:bg-cream-100 text-espresso-900 border-cream-300 shadow-2xs active:scale-95'">
+                  <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                </button>
+                <button type="button"
+                        @click="scrollPackageCarousel(activePackageSlideIdx + 1)"
+                        :disabled="activePackageSlideIdx >= filteredPackages.length - 1"
+                        title="Paket Berikutnya"
+                        class="w-9 h-9 rounded-xl border flex items-center justify-center transition cursor-pointer"
+                        :class="activePackageSlideIdx >= filteredPackages.length - 1 ? 'bg-cream-50 text-taupe-300 border-cream-200 cursor-not-allowed' : 'bg-white hover:bg-cream-100 text-espresso-900 border-cream-300 shadow-2xs active:scale-95'">
+                  <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- Horizontal Swipe Container on Mobile (< md) / Grid on Desktop (md+) -->
+            <div ref="packageCarousel"
+                 @scroll.passive="onPackageCarouselScroll"
+                 class="flex md:grid md:grid-cols-2 lg:grid-cols-3 items-stretch gap-4 md:gap-6 overflow-x-auto md:overflow-visible snap-x snap-mandatory scroll-px-4 sm:scroll-px-6 -mx-4 px-4 sm:-mx-6 sm:px-6 md:mx-0 md:px-0 hide-scrollbar scroll-smooth ios-scroll pb-1 md:pb-0">
+              <div v-for="pkg in filteredPackages" :key="pkg.id"
+                   class="w-[calc(100vw-2rem)] sm:w-[calc(100vw-3rem)] md:w-auto flex-shrink-0 snap-center snap-always bg-white rounded-3xl border border-cream-200 shadow-card hover:shadow-hover transition-all duration-200 p-5 sm:p-6 flex flex-col justify-between">
             
-            <div>
-              <div class="flex items-center justify-between mb-2">
-                <span class="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-cream-200 text-espresso-800">
-                  Paket Komplit
-                </span>
-                <div class="flex items-center gap-1.5">
-                  <button type="button" @click.stop="editPackageModal(pkg)" title="Edit Paket" class="w-8 h-8 rounded-xl bg-cream-50 hover:bg-cream-100 text-taupe-600 flex items-center justify-center transition active:scale-95 cursor-pointer">
-                    <i data-lucide="edit-2" class="w-4 h-4"></i>
+              <div>
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-cream-200 text-espresso-800">
+                    Paket Komplit
+                  </span>
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" @click.stop="editPackageModal(pkg)" title="Edit Paket" class="w-8 h-8 rounded-xl bg-cream-50 hover:bg-cream-100 text-taupe-600 flex items-center justify-center transition active:scale-95 cursor-pointer">
+                      <i data-lucide="edit-2" class="w-4 h-4"></i>
+                    </button>
+                    <button type="button" @click.stop="confirmDeletePackage(pkg)" title="Hapus Paket" class="w-8 h-8 rounded-xl bg-cream-50 hover:bg-red-50 text-red-500 hover:text-red-700 flex items-center justify-center transition active:scale-95 cursor-pointer">
+                      <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                  </div>
+                </div>
+
+                <h3 class="text-lg sm:text-xl md:text-lg font-serif font-bold text-espresso-900 mb-1 leading-snug">
+                  {{ pkg.name }}
+                </h3>
+                <p v-if="pkg.description" class="text-xs text-taupe-500 mb-4 leading-relaxed">{{ pkg.description }}</p>
+                <div v-else class="mb-3"></div>
+
+                <!-- Total Kandungan Gizi Paket (Per Porsi) -->
+                <div class="mb-4 p-3 sm:p-3.5 rounded-2xl bg-gradient-to-br from-cream-50 via-white to-sage-50/40 border border-cream-200 space-y-2">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-1.5 text-xs font-extrabold text-espresso-900">
+                      <span>🔥</span>
+                      <span>{{ calculatePackageNutrition(pkg).kalori }} kkal</span>
+                      <span class="text-[10px] font-medium text-taupe-500">/ porsi paket</span>
+                    </div>
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-caramel-50 text-caramel-800 border border-caramel-200">
+                      {{ getNutritionPercent(calculatePackageNutrition(pkg).kalori, 'kalori') }}% AKG
+                    </span>
+                  </div>
+                  <div class="grid grid-cols-3 gap-1.5 text-[10px]">
+                    <div class="px-2 py-1 rounded-lg bg-white border border-cream-200/80 flex items-center justify-between">
+                      <span class="text-taupe-500">Karbo</span>
+                      <span class="font-bold text-espresso-900">{{ calculatePackageNutrition(pkg).karbo }}g</span>
+                    </div>
+                    <div class="px-2 py-1 rounded-lg bg-emerald-50/80 border border-emerald-200/80 flex items-center justify-between">
+                      <span class="text-emerald-700">Prot</span>
+                      <span class="font-bold text-emerald-900">{{ calculatePackageNutrition(pkg).protein }}g</span>
+                    </div>
+                    <div class="px-2 py-1 rounded-lg bg-white border border-cream-200/80 flex items-center justify-between">
+                      <span class="text-taupe-500">Lemak</span>
+                      <span class="font-bold text-espresso-900">{{ calculatePackageNutrition(pkg).lemak }}g</span>
+                    </div>
+                    <div class="px-2 py-1 rounded-lg bg-sage-50/80 border border-sage-200/80 flex items-center justify-between">
+                      <span class="text-sage-700">Serat</span>
+                      <span class="font-bold text-sage-900">{{ calculatePackageNutrition(pkg).serat }}g</span>
+                    </div>
+                    <div class="px-2 py-1 rounded-lg border flex items-center justify-between transition-colors"
+                         :class="getSugarColorClass(calculatePackageNutrition(pkg).gula, true)">
+                      <span class="opacity-75 font-medium">Gula</span>
+                      <span class="font-bold">{{ calculatePackageNutrition(pkg).gula }}g</span>
+                    </div>
+                    <div class="px-2 py-1 rounded-lg border flex items-center justify-between transition-colors"
+                         :class="getSodiumColorClass(calculatePackageNutrition(pkg).natrium, true)">
+                      <span class="opacity-75 font-medium">Na</span>
+                      <span class="font-bold">{{ calculatePackageNutrition(pkg).natrium }}mg</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Core Meal Breakdown (without Buah & Dessert) -->
+                <div class="space-y-2 pt-3 border-t border-cream-100">
+                  <div v-for="cat in packageNutritionCategories" :key="cat.id"
+                       class="flex items-start justify-between gap-3 text-xs py-2 px-3 rounded-xl bg-cream-50/70 border border-cream-100">
+                    <div class="flex items-center gap-2 flex-shrink-0 pt-0.5">
+                      <span>{{ cat.icon }}</span>
+                      <span class="text-[11px] font-semibold text-taupe-500">{{ cat.label }}</span>
+                    </div>
+                    <span class="font-bold text-espresso-900 text-xs text-right break-words leading-snug max-w-[62%] md:max-w-[180px]">
+                      {{ getMealCategoryFoods(pkg.items, cat.id).length > 0 ? getMealCategoryFoods(pkg.items, cat.id).map(f => f.name).join(', ') : '-' }}
+                    </span>
+                  </div>
+                </div>
+
+                <!-- Tambahan Alat & Sauce Badges on Package Card -->
+                <div v-if="pkg.extras && pkg.extras.length > 0" class="mt-3 pt-2.5 border-t border-cream-100 space-y-1.5">
+                  <div class="text-[10px] font-bold uppercase tracking-wider text-sky-700 flex items-center gap-1">
+                    <span>🛠️</span>
+                    <span>Tambahan (Alat &amp; Sauce)</span>
+                  </div>
+                  <div class="flex flex-wrap gap-1.5">
+                    <span v-for="(ex, eIdx) in pkg.extras" :key="eIdx"
+                          class="inline-flex items-center gap-1 text-[10.5px] font-bold px-2 py-0.5 rounded-lg border"
+                          :class="ex.group === 'Alat' ? 'bg-sky-50 text-sky-800 border-sky-200' : 'bg-amber-50 text-amber-900 border-amber-200'">
+                      <span>{{ getGroupIcon(ex.group) }}</span>
+                      <span>{{ ex.name }}</span>
+                      <span class="opacity-75 font-semibold">({{ ex.qty }} {{ ex.unit }})</span>
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Choose Package for Weekly Menu Button -->
+              <div class="mt-5 pt-4 border-t border-cream-100 flex items-center justify-between gap-2">
+                <span class="text-[11px] text-taupe-400">4 Pilar Gizi</span>
+
+                <div v-if="getPackageWeeklyCount(pkg.id) === 0">
+                  <button @click="addPackageToWeeklyPool(pkg)" 
+                          class="px-4 py-2.5 rounded-xl text-xs font-bold bg-caramel-500 hover:bg-caramel-600 active:bg-caramel-700 text-white shadow-xs transition flex items-center gap-1.5 cursor-pointer">
+                    <span>+</span>
+                    <span>Pilih untuk Seminggu</span>
                   </button>
-                  <button type="button" @click.stop="confirmDeletePackage(pkg)" title="Hapus Paket" class="w-8 h-8 rounded-xl bg-cream-50 hover:bg-red-50 text-red-500 hover:text-red-700 flex items-center justify-center transition active:scale-95 cursor-pointer">
-                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </div>
+
+                <div v-else class="flex items-center gap-1.5">
+                  <span class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
+                    ✓ {{ getPackageWeeklyCount(pkg.id) }}x Terpilih
+                  </span>
+                  <button @click="addPackageToWeeklyPool(pkg)" title="Tambah 1 lagi untuk pekan ini"
+                          class="w-8 h-8 rounded-xl bg-cream-100 hover:bg-cream-200 text-espresso-800 font-extrabold text-sm flex items-center justify-center border border-cream-300 transition cursor-pointer">
+                    +
+                  </button>
+                  <button @click="removePackageFromWeeklyPool(pkg.id)" title="Kurangi 1 dari pekan ini"
+                          class="w-8 h-8 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 font-extrabold text-sm flex items-center justify-center border border-red-200 transition cursor-pointer">
+                    -
                   </button>
                 </div>
               </div>
 
-              <h3 class="text-lg font-serif font-bold text-espresso-900 mb-1">
-                {{ pkg.name }}
-              </h3>
-              <p class="text-xs text-taupe-500 mb-4">{{ pkg.description }}</p>
-
-              <!-- Total Kandungan Gizi Paket (Per Porsi) -->
-              <div class="mb-3.5 p-3 rounded-2xl bg-gradient-to-br from-cream-50 via-white to-sage-50/40 border border-cream-200 space-y-2">
-                <div class="flex items-center justify-between gap-2">
-                  <div class="flex items-center gap-1.5 text-xs font-extrabold text-espresso-900">
-                    <span>🔥</span>
-                    <span>{{ calculatePackageNutrition(pkg).kalori }} kkal</span>
-                    <span class="text-[10px] font-medium text-taupe-500">/ porsi paket</span>
-                  </div>
-                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-caramel-50 text-caramel-800 border border-caramel-200">
-                    {{ getNutritionPercent(calculatePackageNutrition(pkg).kalori, 'kalori') }}% AKG
-                  </span>
-                </div>
-                <div class="grid grid-cols-3 gap-1.5 text-[10px]">
-                  <div class="px-2 py-1 rounded-lg bg-white border border-cream-200/80 flex items-center justify-between">
-                    <span class="text-taupe-500">Karbo</span>
-                    <span class="font-bold text-espresso-900">{{ calculatePackageNutrition(pkg).karbo }}g</span>
-                  </div>
-                  <div class="px-2 py-1 rounded-lg bg-emerald-50/80 border border-emerald-200/80 flex items-center justify-between">
-                    <span class="text-emerald-700">Prot</span>
-                    <span class="font-bold text-emerald-900">{{ calculatePackageNutrition(pkg).protein }}g</span>
-                  </div>
-                  <div class="px-2 py-1 rounded-lg bg-white border border-cream-200/80 flex items-center justify-between">
-                    <span class="text-taupe-500">Lemak</span>
-                    <span class="font-bold text-espresso-900">{{ calculatePackageNutrition(pkg).lemak }}g</span>
-                  </div>
-                  <div class="px-2 py-1 rounded-lg bg-sage-50/80 border border-sage-200/80 flex items-center justify-between">
-                    <span class="text-sage-700">Serat</span>
-                    <span class="font-bold text-sage-900">{{ calculatePackageNutrition(pkg).serat }}g</span>
-                  </div>
-                  <div class="px-2 py-1 rounded-lg border flex items-center justify-between transition-colors"
-                       :class="getSugarColorClass(calculatePackageNutrition(pkg).gula, true)">
-                    <span class="opacity-75 font-medium">Gula</span>
-                    <span class="font-bold">{{ calculatePackageNutrition(pkg).gula }}g</span>
-                  </div>
-                  <div class="px-2 py-1 rounded-lg border flex items-center justify-between transition-colors"
-                       :class="getSodiumColorClass(calculatePackageNutrition(pkg).natrium, true)">
-                    <span class="opacity-75 font-medium">Na</span>
-                    <span class="font-bold">{{ calculatePackageNutrition(pkg).natrium }}mg</span>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Core Meal Breakdown (without Buah & Dessert) -->
-              <div class="space-y-2.5 pt-3 border-t border-cream-100">
-                <div v-for="cat in packageNutritionCategories" :key="cat.id"
-                     class="flex items-center justify-between text-xs py-1.5 px-3 rounded-xl bg-cream-50/70 border border-cream-100">
-                  <div class="flex items-center gap-2">
-                    <span>{{ cat.icon }}</span>
-                    <span class="text-[11px] font-semibold text-taupe-500">{{ cat.label }}</span>
-                  </div>
-                  <span class="font-bold text-espresso-900 text-[12px] truncate max-w-[150px]">
-                    {{ getMealCategoryFoods(pkg.items, cat.id).length > 0 ? getMealCategoryFoods(pkg.items, cat.id).map(f => f.name).join(', ') : '-' }}
-                  </span>
-                </div>
-              </div>
-
-              <!-- Tambahan Alat & Sauce Badges on Package Card -->
-              <div v-if="pkg.extras && pkg.extras.length > 0" class="mt-3 pt-2.5 border-t border-cream-100 space-y-1.5">
-                <div class="text-[10px] font-bold uppercase tracking-wider text-sky-700 flex items-center gap-1">
-                  <span>🛠️</span>
-                  <span>Tambahan (Alat &amp; Sauce)</span>
-                </div>
-                <div class="flex flex-wrap gap-1.5">
-                  <span v-for="(ex, eIdx) in pkg.extras" :key="eIdx"
-                        class="inline-flex items-center gap-1 text-[10.5px] font-bold px-2 py-0.5 rounded-lg border"
-                        :class="ex.group === 'Alat' ? 'bg-sky-50 text-sky-800 border-sky-200' : 'bg-amber-50 text-amber-900 border-amber-200'">
-                    <span>{{ getGroupIcon(ex.group) }}</span>
-                    <span>{{ ex.name }}</span>
-                    <span class="opacity-75 font-semibold">({{ ex.qty }} {{ ex.unit }})</span>
-                  </span>
-                </div>
               </div>
             </div>
 
-            <!-- Choose Package for Weekly Menu Button -->
-            <div class="mt-6 pt-4 border-t border-cream-100 flex items-center justify-between gap-2">
-              <span class="text-[11px] text-taupe-400">4 Pilar Gizi</span>
-
-              <div v-if="getPackageWeeklyCount(pkg.id) === 0">
-                <button @click="addPackageToWeeklyPool(pkg)" 
-                        class="px-4 py-2.5 rounded-xl text-xs font-bold bg-caramel-500 hover:bg-caramel-600 active:bg-caramel-700 text-white shadow-xs transition flex items-center gap-1.5 cursor-pointer">
-                  <span>+</span>
-                  <span>Pilih untuk Seminggu</span>
+            <!-- Mobile Carousel Dots / Progress Indicator -->
+            <div v-if="filteredPackages.length > 1" class="flex md:hidden items-center justify-center gap-1.5 pt-1">
+              <template v-if="filteredPackages.length <= 15">
+                <button v-for="(pItem, pIdx) in filteredPackages" :key="pItem.id"
+                        type="button"
+                        @click="scrollPackageCarousel(pIdx)"
+                        :aria-label="'Lihat paket ' + (pIdx + 1)"
+                        class="h-1.5 rounded-full transition-all duration-200 cursor-pointer"
+                        :class="activePackageSlideIdx === pIdx ? 'w-5 bg-caramel-500' : 'w-1.5 bg-cream-300 hover:bg-cream-400'">
                 </button>
-              </div>
-
-              <div v-else class="flex items-center gap-1.5">
-                <span class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
-                  ✓ {{ getPackageWeeklyCount(pkg.id) }}x Terpilih
-                </span>
-                <button @click="addPackageToWeeklyPool(pkg)" title="Tambah 1 lagi untuk pekan ini"
-                        class="w-8 h-8 rounded-xl bg-cream-100 hover:bg-cream-200 text-espresso-800 font-extrabold text-sm flex items-center justify-center border border-cream-300 transition cursor-pointer">
-                  +
-                </button>
-                <button @click="removePackageFromWeeklyPool(pkg.id)" title="Kurangi 1 dari pekan ini"
-                        class="w-8 h-8 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 font-extrabold text-sm flex items-center justify-center border border-red-200 transition cursor-pointer">
-                  -
-                </button>
+              </template>
+              <div v-else class="w-40 h-1.5 rounded-full bg-cream-200 overflow-hidden">
+                <div class="h-full bg-caramel-500 rounded-full transition-all duration-200"
+                     :style="{ width: (((activePackageSlideIdx + 1) / filteredPackages.length) * 100) + '%' }"></div>
               </div>
             </div>
-
           </div>
-        </div>
         </div>
         </div>
 
@@ -3340,13 +3386,13 @@
           <!-- Progress Belanja (Tanpa Bingkai / Clean Frameless Bar) -->
           <div class="mt-6 space-y-2">
             <div class="flex items-center justify-between text-xs font-bold text-espresso-800">
-              <div class="flex items-center gap-2">
+              <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                 <span>Progress Belanja:</span>
                 <span class="text-taupe-600 font-semibold">
-                  {{ checkedCount }} dari {{ aggregatedShoppingList.length }} bahan dibeli
+                  {{ checkedCount }} dibeli<span v-if="skippedCount > 0"> • {{ skippedCount }} tidak beli</span> dari {{ aggregatedShoppingList.length }} bahan
                 </span>
               </div>
-              <span class="text-caramel-700 font-extrabold text-sm">{{ shoppingProgressPercent }}%</span>
+              <span class="text-caramel-700 font-extrabold text-sm flex-shrink-0">{{ shoppingProgressPercent }}%</span>
             </div>
 
             <!-- Progress bar track -->
@@ -3356,7 +3402,7 @@
             </div>
 
             <div class="flex items-center justify-between text-[11px] text-taupe-500 pt-0.5">
-              <span>{{ aggregatedShoppingList.length - checkedCount }} bahan belum dibeli</span>
+              <span>{{ aggregatedShoppingList.length - resolvedCount }} bahan belum dibeli</span>
               <div class="flex items-center gap-3">
                 <button @click="checkAllShopping" class="hover:text-espresso-900 underline cursor-pointer">
                   Centang Semua
@@ -3395,7 +3441,7 @@
               <button @click="shoppingFilter = 'unbought'" 
                       class="px-2.5 py-1 rounded-lg font-bold"
                       :class="shoppingFilter === 'unbought' ? 'bg-taupe-700 text-white' : 'bg-cream-100 text-taupe-600'">
-                Belum Dibeli ({{ aggregatedShoppingList.length - checkedCount }})
+                Belum Dibeli ({{ aggregatedShoppingList.length - resolvedCount }})
               </button>
             </div>
           </div>
@@ -3416,8 +3462,71 @@
           </button>
         </div>
 
+        <!-- Stock-Covered Items Notice (Ingredients Fully Covered by Pantry Stock) -->
+        <div v-if="stockCoveredShoppingList.length > 0"
+             class="p-4 rounded-2xl bg-emerald-50/90 border border-emerald-200 text-emerald-950 space-y-3 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="text-lg flex-shrink-0">🥫</span>
+              <span class="leading-snug">
+                Ada <strong>{{ stockCoveredShoppingList.length }} bahan sudah tercukupi oleh Stok Dapur</strong> — otomatis tidak perlu dibeli!
+              </span>
+            </div>
+            <button type="button" @click="showStockCoveredPanel = !showStockCoveredPanel"
+                    class="px-3 py-1.5 rounded-xl text-[11px] font-bold bg-white hover:bg-emerald-100 text-emerald-800 border border-emerald-300 cursor-pointer flex-shrink-0">
+              {{ showStockCoveredPanel ? 'Tutup Rincian ▲' : 'Lihat Bahan Cukup ▾' }}
+            </button>
+          </div>
+          <div v-if="showStockCoveredPanel" class="grid grid-cols-1 md:grid-cols-2 gap-2.5 pt-2.5 border-t border-emerald-200/80">
+            <div v-for="cItem in stockCoveredShoppingList" :key="cItem.id"
+                 class="p-3 rounded-xl bg-white/95 border border-emerald-200/80 space-y-1.5">
+              <div class="flex items-start justify-between gap-2">
+                <span class="font-bold text-espresso-900 break-words leading-snug">{{ cItem.name }}</span>
+                <span class="text-[10.5px] font-extrabold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 whitespace-nowrap flex-shrink-0">
+                  Cukup ✓ (Beli 0)
+                </span>
+              </div>
+              <div class="text-[10.5px] text-emerald-900/90 flex flex-wrap gap-x-2 gap-y-0.5">
+                <span>Butuh: <strong>{{ cItem.totalNeedText }}</strong></span>
+                <span>•</span>
+                <span>Stok dapur: <strong>{{ cItem.pantryStockText }}</strong></span>
+              </div>
+              <div v-if="cItem.dishBreakdown && cItem.dishBreakdown.length > 0" class="pt-1 border-t border-emerald-100 space-y-1">
+                <div v-for="(cb, cbIdx) in cItem.dishBreakdown" :key="cbIdx"
+                     class="flex items-start justify-between gap-2 text-[10.5px] text-taupe-700">
+                  <span class="font-semibold text-espresso-800 whitespace-normal break-words leading-snug flex-1 min-w-0">
+                    • {{ cb.dishName }}
+                  </span>
+                  <span class="font-bold text-espresso-900 whitespace-nowrap flex-shrink-0">{{ cb.qtyText }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Empty State if no items need to be bought -->
+        <div v-if="aggregatedShoppingList.length === 0 && stockCoveredShoppingList.length > 0"
+             class="bg-white p-10 sm:p-12 rounded-3xl border border-emerald-200 text-center space-y-3 shadow-card">
+          <div class="w-16 h-16 mx-auto rounded-3xl bg-emerald-50 flex items-center justify-center text-emerald-600 border border-emerald-200 text-3xl">
+            🎉
+          </div>
+          <h3 class="text-base font-bold text-espresso-900">Semua Bahan Sudah Tercukupi dari Stok Dapur!</h3>
+          <p class="text-xs text-taupe-500 max-w-md mx-auto leading-relaxed">
+            Seluruh <strong>{{ stockCoveredShoppingList.length }} bahan</strong> yang dibutuhkan untuk menu siklus ini sudah mencukupi di Stok Bahan (Pantry). Anda bisa klik <strong>Lihat Bahan Cukup</strong> di atas atau tambah belanja stok manual bila perlu.
+          </p>
+          <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+            <button @click="setTab('stok'); stockSubTab = 'pantry'" class="px-5 py-2.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs cursor-pointer">
+              Lihat Stok Dapur
+            </button>
+            <button @click="openAddManualShoppingModal" class="px-5 py-2.5 rounded-xl text-xs font-bold bg-caramel-500 hover:bg-caramel-600 text-white shadow-xs cursor-pointer flex items-center gap-1.5">
+              <i data-lucide="plus-circle" class="w-4 h-4"></i>
+              <span>+ Tambah Belanja Stok</span>
+            </button>
+          </div>
+        </div>
+
         <!-- Empty State if no meals planned in this cycle -->
-        <div v-if="aggregatedShoppingList.length === 0" 
+        <div v-else-if="aggregatedShoppingList.length === 0" 
              class="bg-white p-12 rounded-3xl border border-cream-200 text-center space-y-3">
           <div class="w-16 h-16 mx-auto rounded-3xl bg-cream-100 flex items-center justify-center text-taupe-400">
             <i data-lucide="shopping-basket" class="w-8 h-8"></i>
@@ -3523,22 +3632,31 @@
                    @click="toggleItemCheck(ing.id)"
                    class="p-3.5 rounded-2xl border transition-all duration-150 cursor-pointer flex items-start gap-3 select-none"
                    :class="isItemChecked(ing.id) 
-                     ? 'bg-cream-50/60 border-cream-200 opacity-60' 
-                     : 'bg-white border-cream-200 hover:border-taupe-300 shadow-xs'">
+                     ? 'bg-cream-50/60 border-cream-200 opacity-65' 
+                     : (isItemSkipped(ing.id)
+                       ? 'bg-slate-50/80 border-slate-200 opacity-75'
+                       : 'bg-white border-cream-200 hover:border-taupe-300 shadow-xs')">
                 
-                <!-- Checkbox -->
+                <!-- Checkbox / Skip Indicator -->
                 <div class="w-5 h-5 rounded-lg border flex items-center justify-center flex-shrink-0 mt-0.5 transition-colors"
-                     :class="isItemChecked(ing.id) ? 'bg-taupe-600 border-taupe-600 text-white' : 'border-cream-300 bg-white'">
+                     :class="isItemChecked(ing.id)
+                       ? 'bg-taupe-600 border-taupe-600 text-white'
+                       : (isItemSkipped(ing.id)
+                         ? 'bg-slate-400 border-slate-400 text-white'
+                         : 'border-cream-300 bg-white')">
                   <svg v-if="isItemChecked(ing.id)" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
                     <polyline points="20 6 9 17 4 12"></polyline>
+                  </svg>
+                  <svg v-else-if="isItemSkipped(ing.id)" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
                   </svg>
                 </div>
 
                 <div class="flex-grow min-w-0">
-                  <div class="flex items-center justify-between gap-2">
-                    <div class="flex items-center gap-1.5 min-w-0">
-                      <span class="text-xs font-bold truncate"
-                            :class="isItemChecked(ing.id) ? 'line-through text-taupe-400' : 'text-espresso-900'">
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+                      <span class="text-xs font-bold break-words leading-snug"
+                            :class="isItemResolved(ing.id) ? 'line-through text-taupe-400' : 'text-espresso-900'">
                         {{ ing.name }}
                       </span>
                       <span v-if="ing.isManual" class="inline-flex items-center gap-0.5 text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-caramel-50 text-caramel-800 border border-caramel-200 flex-shrink-0">
@@ -3547,7 +3665,10 @@
                       </span>
                     </div>
                     <div class="flex items-center gap-1.5 flex-shrink-0">
-                      <span class="text-xs font-bold text-espresso-800 bg-cream-100 px-2.5 py-0.5 rounded-full border border-cream-200 whitespace-nowrap">
+                      <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full border whitespace-nowrap"
+                            :class="ing.stockUsedNum > 0 && !isItemResolved(ing.id)
+                              ? 'text-caramel-900 bg-caramel-50 border-caramel-300'
+                              : 'text-espresso-800 bg-cream-100 border-cream-200'">
                         {{ ing.qtyText }}
                       </span>
                       <button v-if="ing.isManual" 
@@ -3560,65 +3681,91 @@
                     </div>
                   </div>
 
-                  <!-- Pantry Stock Hint Badge -->
-                  <div v-if="ing.pantryStockText" class="mt-1">
-                    <span class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
+                  <!-- Pantry Stock Deduction, Info Badges & Tidak Beli Action -->
+                  <div v-if="ing.stockUsedNum > 0 || ing.pantryStockText || !isItemChecked(ing.id)" class="mt-1.5 flex flex-wrap items-center gap-1.5">
+                    <span v-if="ing.stockUsedNum > 0 && !isItemChecked(ing.id)"
+                          class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
+                      <span>🥫</span>
+                      <span>Butuh {{ ing.totalNeedText }} − Stok {{ ing.stockUsedText }} = Beli {{ ing.qtyText }}</span>
+                    </span>
+                    <span v-else-if="isItemChecked(ing.id) && ing.isCheckedFulfilled"
+                          class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
+                      <span>✅</span>
+                      <span>Kebutuhan {{ ing.totalNeedText }} sudah masuk ke Stok Dapur</span>
+                    </span>
+                    <span v-else-if="ing.stockUnitMismatch && ing.pantryStockText"
+                          class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
+                      <span>🥫</span>
+                      <span>Ada stok di dapur: {{ ing.pantryStockText }} (beda satuan)</span>
+                    </span>
+                    <span v-else-if="ing.pantryStockText"
+                          class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
                       <span>🥫</span>
                       <span>Ada stok di dapur: {{ ing.pantryStockText }}</span>
                     </span>
+
+                    <!-- Tombol Tidak Beli (untuk item yang tidak tercentang / tidak tersedia di supermarket) -->
+                    <button v-if="!isItemChecked(ing.id)"
+                            type="button"
+                            @click.stop="toggleItemSkip(ing.id)"
+                            :title="isItemSkipped(ing.id) ? 'Batalkan status tidak beli' : 'Tandai bahan ini tidak dibeli minggu ini (tetap menambah progress belanja)'"
+                            class="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-0.5 rounded-full border transition cursor-pointer"
+                            :class="isItemSkipped(ing.id)
+                              ? 'bg-slate-200 hover:bg-slate-300 text-slate-800 border-slate-300'
+                              : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200'">
+                      <span>⏭️</span>
+                      <span>{{ isItemSkipped(ing.id) ? 'Tidak Beli Minggu Ini • Batal' : 'Tidak Beli' }}</span>
+                    </button>
                   </div>
 
-                  <!-- Chevron Toggle Button: Buka/Tutup Rincian Masakan (Default Tertutup) -->
-                  <div v-if="ing.dishBreakdown && ing.dishBreakdown.length > 0" class="mt-1.5 flex items-center">
-                    <button type="button" 
+                  <!-- Rincian Pembagian Per Masakan (Default Terbuka & Nama Masakan Tidak Terpotong) -->
+                  <div v-if="ing.dishBreakdown && ing.dishBreakdown.length > 0"
+                       class="mt-2.5 pt-2 border-t border-cream-200/70 space-y-1.5">
+                    <button type="button"
                             @click.stop="toggleShoppingItemExpanded(ing.id)"
-                            :title="isShoppingItemOpen(ing.id) ? 'Tutup rincian peruntukan masakan' : 'Buka rincian peruntukan masakan'"
-                            class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg text-[10px] font-bold transition border cursor-pointer select-none"
-                            :class="isShoppingItemOpen(ing.id) 
-                              ? 'bg-caramel-100/90 text-caramel-900 border-caramel-300 shadow-2xs' 
-                              : 'bg-cream-100/70 hover:bg-cream-200/80 text-espresso-700 border-cream-200'">
-                      <span>{{ ing.isManual ? '📦' : (ing.isCycleFruit ? '🍎' : '🍲') }}</span>
-                      <span>{{ ing.isManual ? '1 Keperluan' : (ing.dishBreakdown.length > 1 ? ing.dishBreakdown.length + ' Masakan' : '1 Masakan') }}</span>
-                      <svg class="w-3 h-3 text-taupe-500 transition-transform duration-200"
-                           :class="isShoppingItemOpen(ing.id) ? 'rotate-180 text-caramel-700' : ''"
+                            :title="isShoppingItemOpen(ing.id) ? 'Sembunyikan rincian masakan' : 'Tampilkan rincian masakan'"
+                            class="w-full flex items-center justify-between gap-2 text-left cursor-pointer select-none group">
+                      <span class="text-[10px] font-bold uppercase tracking-wider text-taupe-500 group-hover:text-espresso-800 flex items-center gap-1">
+                        <span>{{ ing.isManual ? '📦' : (ing.isCycleFruit ? '🍎' : '🍲') }}</span>
+                        <span>{{ ing.isManual ? 'Keperluan Belanja' : ('Untuk ' + ing.dishBreakdown.length + ' Masakan') }}</span>
+                        <span v-if="ing.stockUsedNum > 0 && ing.totalNeedText" class="normal-case font-semibold text-taupe-400">
+                          (Total: {{ ing.totalNeedText }})
+                        </span>
+                      </span>
+                      <svg class="w-3.5 h-3.5 text-taupe-400 transition-transform duration-200 flex-shrink-0"
+                           :class="isShoppingItemOpen(ing.id) ? 'rotate-180 text-caramel-600' : ''"
                            viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                         <polyline points="6 9 12 15 18 9"></polyline>
                       </svg>
                     </button>
-                  </div>
 
-                  <!-- Isi Rincian Masakan (Hanya Tampil Saat Chevron Terbuka) -->
-                  <div v-if="isShoppingItemOpen(ing.id) && ing.dishBreakdown && ing.dishBreakdown.length > 0"
-                       class="mt-2.5 pt-2 border-t border-cream-200/60 space-y-1.5 animate-in fade-in duration-150">
-                    <div class="text-[9.5px] font-bold uppercase tracking-wider text-taupe-400">
-                      {{ ing.isManual ? 'Keperluan Belanja:' : 'Untuk Masakan:' }}
-                    </div>
-
-                    <div class="space-y-1">
+                    <div v-if="isShoppingItemOpen(ing.id)" class="space-y-1.5">
                       <div v-for="(b, bIdx) in ing.dishBreakdown" :key="bIdx"
-                           class="text-[11px] p-1.5 sm:p-2 rounded-xl bg-cream-50/80 border border-cream-200/70 flex items-center justify-between gap-2 transition hover:bg-cream-100/60">
-                        <div class="min-w-0 flex items-center gap-1.5 flex-grow">
-                          <span class="w-1.5 h-1.5 rounded-full bg-caramel-400 flex-shrink-0"></span>
-                          <!-- Nama masakan dapat diklik untuk membuka modal resep lengkap -->
-                          <button v-if="b.dishId" type="button" @click.stop="openDishDetailModal(getFoodItem(b.dishId))"
-                                  title="Klik untuk membuka resep & bahan masakan ini"
-                                  class="font-bold text-espresso-900 truncate hover:text-caramel-700 hover:underline text-left cursor-pointer">
-                            {{ b.dishName }}
-                          </button>
-                          <span v-else class="font-bold text-espresso-900 truncate">{{ b.dishName }}</span>
-                          
-                          <!-- Keterangan jadwal sesi -->
-                          <span v-if="b.sessionText" class="text-[9.5px] text-taupe-500 font-medium whitespace-nowrap">({{ b.sessionText }})</span>
+                           class="text-[11px] p-2 rounded-xl bg-cream-50/90 border border-cream-200/80 flex items-start justify-between gap-2.5 transition hover:bg-cream-100/60">
+                        <div class="min-w-0 flex-1 space-y-0.5">
+                          <div class="flex items-start gap-1.5">
+                            <span class="w-1.5 h-1.5 rounded-full bg-caramel-400 flex-shrink-0 mt-1.5"></span>
+                            <!-- Nama masakan penuh tanpa terpotong, dapat diklik untuk membuka modal resep lengkap -->
+                            <button v-if="b.dishId" type="button" @click.stop="openDishDetailModal(getFoodItem(b.dishId))"
+                                    title="Klik untuk membuka resep & bahan masakan ini"
+                                    class="font-bold text-espresso-900 whitespace-normal break-words leading-snug hover:text-caramel-700 hover:underline text-left cursor-pointer">
+                              {{ b.dishName }}
+                            </button>
+                            <span v-else class="font-bold text-espresso-900 whitespace-normal break-words leading-snug">{{ b.dishName }}</span>
+                          </div>
 
-                          <!-- Catatan batch/kulkas -->
-                          <span v-if="b.contextNote" class="hidden sm:inline-block text-[9px] px-1.5 py-0.2 rounded bg-white text-taupe-600 font-medium border border-cream-200">
-                            {{ b.contextNote }}
-                          </span>
+                          <!-- Keterangan jadwal sesi & catatan batch/kulkas di baris bawah agar nama masakan tidak terpotong -->
+                          <div v-if="b.sessionText || b.contextNote" class="pl-3 flex flex-wrap items-center gap-1.5 text-[10px] text-taupe-500 leading-snug">
+                            <span v-if="b.sessionText" class="break-words">{{ b.sessionText }}</span>
+                            <span v-if="b.contextNote" class="inline-block text-[9.5px] px-1.5 py-0.5 rounded bg-white text-taupe-700 font-semibold border border-cream-200">
+                              {{ b.contextNote }}
+                            </span>
+                          </div>
                         </div>
 
-                        <!-- Takaran bahan untuk masakan ini -->
-                        <div class="flex items-center gap-1 flex-shrink-0">
-                          <span class="text-[10px] sm:text-[10.5px] font-extrabold text-espresso-900 bg-white px-2 py-0.5 rounded-md border border-cream-200 shadow-2xs whitespace-nowrap">
+                        <!-- Takaran bahan yang dibutuhkan untuk masakan ini -->
+                        <div class="flex-shrink-0 pt-0.5">
+                          <span class="inline-block text-[10.5px] font-extrabold text-espresso-900 bg-white px-2 py-0.5 rounded-md border border-cream-200 shadow-2xs whitespace-nowrap">
                             {{ b.qtyText }}
                           </span>
                         </div>
@@ -3626,7 +3773,7 @@
                     </div>
                   </div>
                   <!-- Fallback jika tidak ada breakdown khusus -->
-                  <div v-else-if="ing.usedInDishes && ing.usedInDishes.length > 0 && isShoppingItemOpen(ing.id)" class="mt-1 text-[10px] text-taupe-500 line-clamp-2 leading-relaxed">
+                  <div v-else-if="ing.usedInDishes && ing.usedInDishes.length > 0 && isShoppingItemOpen(ing.id)" class="mt-1.5 text-[10.5px] text-taupe-500 leading-relaxed break-words">
                     <span class="text-taupe-400">{{ ing.isManual ? 'Keperluan:' : 'Untuk menu:' }}</span> {{ ing.usedInDishes.join(', ') }}
                   </div>
                 </div>
@@ -6404,16 +6551,21 @@
 
           <!-- Ingredients List with Pantry Status -->
           <div class="space-y-2">
-            <div class="flex items-center justify-between">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
               <h4 class="text-xs font-bold text-espresso-900 flex items-center gap-1.5">
                 <span>🛒 Daftar Bahan Resep</span>
-                <span class="text-taupe-400 font-normal text-[11px]">({{ (modalDishDetail.food.ingredients || []).length }} bahan)</span>
+                <span class="text-taupe-400 font-normal text-[11px]">({{ modalDishEffectiveIngredients.list.length }} bahan)</span>
               </h4>
               <span class="text-[10px] text-taupe-500">Stok Dapur Terkini</span>
             </div>
 
-            <div v-if="(modalDishDetail.food.ingredients || []).length > 0" class="space-y-1.5">
-              <div v-for="(ing, idx) in modalDishDetail.food.ingredients" :key="idx"
+            <div v-if="modalDishEffectiveIngredients.fromBatch"
+                 class="px-2.5 py-1.5 rounded-xl bg-amber-50/80 border border-amber-200 text-[10.5px] font-semibold text-amber-900">
+              📦 Menggunakan daftar bahan dari Resep Induk Batch: <strong>{{ modalDishEffectiveIngredients.fromBatch.name }}</strong>
+            </div>
+
+            <div v-if="modalDishEffectiveIngredients.list.length > 0" class="space-y-1.5">
+              <div v-for="(ing, idx) in modalDishEffectiveIngredients.list" :key="idx"
                    class="p-2.5 rounded-xl bg-white border border-cream-200 flex items-center justify-between gap-2 shadow-2xs">
                 <div class="flex items-center gap-2 min-w-0">
                   <span class="w-2 h-2 rounded-full bg-caramel-400 flex-shrink-0"></span>
@@ -6452,7 +6604,8 @@
             <div v-else class="p-6 text-center rounded-2xl bg-cream-50/50 border border-dashed border-cream-200 space-y-2">
               <div class="text-xl opacity-60">🍳</div>
               <div class="text-xs text-taupe-500">Belum ada takaran bahan yang disimpan untuk masakan ini.</div>
-              <button type="button"
+              <button v-if="!modalDishDetail.readOnly"
+                      type="button"
                       @click="editFoodModal(modalDishDetail.food); modalDishDetail.show = false;"
                       class="px-3 py-1.5 rounded-xl bg-caramel-500 hover:bg-caramel-600 text-white font-bold text-xs shadow-xs cursor-pointer">
                 + Tambah Bahan Resep
@@ -6467,7 +6620,7 @@
                 <span>📦 Resep Induk Batch: {{ getBaseBatchFood(modalDishDetail.food).name }}</span>
               </div>
               <button type="button"
-                      @click="openDishDetailModal(getBaseBatchFood(modalDishDetail.food))"
+                      @click="openDishDetailModal(getBaseBatchFood(modalDishDetail.food), modalDishDetail.dateStr, modalDishDetail.slotId, { readOnly: modalDishDetail.readOnly })"
                       class="text-[10px] font-bold text-amber-800 underline hover:text-amber-950 cursor-pointer">
                 Buka Batch Induk
               </button>
@@ -6481,15 +6634,19 @@
 
         <!-- Modal Footer -->
         <div class="p-4 sm:p-5 border-t border-cream-100 flex items-center justify-between gap-3 bg-cream-50/30">
-          <button type="button"
+          <button v-if="!modalDishDetail.readOnly"
+                  type="button"
                   @click="editFoodModal(modalDishDetail.food); modalDishDetail.show = false;"
                   class="px-4 py-2 rounded-xl text-xs font-bold text-espresso-800 bg-cream-100 hover:bg-cream-200 border border-cream-200 flex items-center gap-1.5 transition cursor-pointer">
             <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
             <span>✏️ Edit di Dapur Gizi</span>
           </button>
+          <span v-else class="text-[11px] font-medium text-taupe-500">
+            👁️ Mode hanya baca (edit resep tersedia di Dapur Gizi)
+          </span>
 
           <button type="button" @click="modalDishDetail.show = false"
-                  class="px-5 py-2 rounded-xl text-xs font-bold text-white bg-espresso-800 hover:bg-espresso-900 shadow-card transition cursor-pointer">
+                  class="px-5 py-2 rounded-xl text-xs font-bold text-white bg-espresso-800 hover:bg-espresso-900 shadow-card transition cursor-pointer ml-auto">
             Tutup
           </button>
         </div>
@@ -6508,12 +6665,12 @@
         <!-- Header Modal -->
         <div class="p-4 sm:p-5 border-b border-cream-200 flex items-center justify-between bg-cream-50/60">
           <div class="flex items-center gap-2.5">
-            <div class="w-10 h-10 rounded-2xl bg-emerald-100 border border-emerald-200 flex items-center justify-center text-lg flex-shrink-0 shadow-xs">
-              ☁️
+            <div class="w-10 h-10 rounded-2xl bg-cream-100 border border-cream-200 flex items-center justify-center text-lg flex-shrink-0 shadow-xs">
+              👨‍👩‍👧‍👦
             </div>
             <div>
-              <h3 class="font-serif font-bold text-base sm:text-lg text-espresso-900 leading-tight">Akun & Supabase Cloud Sync</h3>
-              <p class="text-[11px] sm:text-xs text-taupe-500">Database PostgreSQL Relasional & Sinkronisasi Real-Time Keluarga</p>
+              <h3 class="font-serif font-bold text-base sm:text-lg text-espresso-900 leading-tight">Akun Keluarga Elfoody</h3>
+              <p class="text-[11px] sm:text-xs text-taupe-500">Data tersimpan &amp; tersinkronisasi otomatis untuk akun Istri &amp; Suami</p>
             </div>
           </div>
           <button type="button" @click="showSyncModal = false" 
@@ -6525,24 +6682,11 @@
         <!-- Body Modal (Scrollable) -->
         <div class="p-4 sm:p-5 overflow-y-auto space-y-4 ios-scroll text-espresso-900">
           
-          <!-- Section: STATUS SUPABASE CLOUD & AKUN -->
+          <!-- Section: AKUN KELUARGA -->
           <div class="p-4 rounded-2xl border border-sage-300 bg-sage-50/50 shadow-xs space-y-3">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-bold text-espresso-900 flex items-center gap-1.5">
-                <span class="w-2.5 h-2.5 rounded-full"
-                      :class="syncStatus === 'synced' ? 'bg-emerald-500' : (syncStatus === 'syncing' ? 'bg-amber-500 animate-pulse' : (syncStatus === 'error' ? 'bg-red-500' : 'bg-slate-400'))"></span>
-                <span>{{ syncStatusLabel }}</span>
-              </span>
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold"
-                    :class="realtimeConnected ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' : 'bg-cream-200 text-espresso-700'">
-                {{ realtimeConnected ? '● Realtime Aktif' : 'Mode Cache' }}
-              </span>
-            </div>
-
             <div v-if="authUser" class="text-xs space-y-1 text-espresso-800 bg-white/80 p-3 rounded-xl border border-cream-200">
               <div><strong>Akun Aktif:</strong> {{ currentProfileLabel }} <span class="text-[10px] text-taupe-500">({{ householdRole === 'owner' ? 'Pemilik Dapur' : 'Anggota Keluarga' }})</span></div>
               <div><strong>Dapur:</strong> {{ householdName }}</div>
-              <div v-if="lastSyncedAt" class="text-[11px] text-taupe-500">Sinkron terakhir: {{ lastSyncedAt }}</div>
             </div>
 
             <div class="flex flex-wrap gap-x-4 gap-y-1 text-taupe-600 text-[11px]">
@@ -6553,27 +6697,19 @@
             </div>
 
             <div v-if="syncErrorMessage" class="p-2.5 rounded-xl bg-red-50 border border-red-200 text-[11px] text-red-800">
-              ⚠️ {{ syncErrorMessage }} (Perubahan otomatis dicadangkan di perangkat & akan dikirim ulang saat online.)
+              ⚠️ {{ syncErrorMessage }} (Perubahan otomatis dicadangkan di perangkat &amp; akan dikirim ulang saat online.)
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-              <button type="button" @click="pullSyncFromServer(false)"
-                      class="px-3 py-2.5 rounded-xl bg-caramel-600 hover:bg-caramel-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer">
-                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-                <span>Sinkronkan Sekarang</span>
-              </button>
-              <button type="button" @click="openRescueModalFromSettings"
-                      class="px-3 py-2.5 rounded-xl bg-white hover:bg-cream-100 border border-cream-300 text-espresso-800 text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer">
-                <span>📱 Gabung Data HP ke Cloud</span>
-              </button>
-            </div>
-
-            <div v-if="authUser" class="pt-1 flex items-center justify-between gap-2">
+            <div v-if="authUser" class="pt-1 flex flex-wrap items-center justify-between gap-2">
               <button id="elfoody-open-change-pin"
                       type="button"
                       @click="togglePinChangePanel"
                       class="text-xs font-bold text-espresso-800 hover:text-caramel-700 px-2.5 py-1.5 rounded-xl bg-white border border-cream-300 transition cursor-pointer">
                 {{ showPinChangePanel ? 'Tutup Pengaturan PIN' : '🔐 Ubah / Atur PIN 6 Digit' }}
+              </button>
+              <button type="button" @click="openRescueModalFromSettings"
+                      class="text-xs font-bold text-taupe-700 hover:text-espresso-900 px-2.5 py-1.5 rounded-xl bg-white border border-cream-300 transition cursor-pointer">
+                📱 Gabung Data HP
               </button>
               <button type="button" @click="signOutSupabase"
                       class="text-xs font-bold text-red-700 hover:text-red-900 px-2 py-1 rounded-lg hover:bg-red-50 transition cursor-pointer">
@@ -6866,11 +7002,69 @@
         const shoppingFilter = ref('all'); // all | unbought
         const shoppingSearchQuery = ref('');
         const shoppingGroupFilter = ref('all');
-        const checkedItems = ref({}); // { [ingredientKey]: true/false }
-        const expandedShoppingItems = ref({}); // { [ingredientKey]: boolean }
+        const checkedItems = ref({}); // { [`${cycleKey}__${ingredientKey}`]: true/false }
+        const checkedBoughtSnapshot = ref({}); // { [`${cycleKey}__${ingredientKey}`]: { ... } }
+        const expandedShoppingItems = ref({}); // Tracks items explicitly collapsed by user (default: all open!)
+        const showStockCoveredPanel = ref(false);
+
+        const isScopedCheckKey = (k) => /^\d{4}-\d{2}-\d{2}__/.test(String(k || ''));
+        const filterScopedCheckMap = (rawObj) => {
+          const res = {};
+          if (!rawObj || typeof rawObj !== 'object') return res;
+          Object.keys(rawObj).forEach(k => {
+            if (isScopedCheckKey(k) && !String(k).includes('__bsnap__') && rawObj[k]) {
+              res[k] = rawObj[k];
+            }
+          });
+          return res;
+        };
+
+        const encodeBoughtSnapshotSyncKey = (checkKey, snap) => {
+          if (!checkKey || !snap || !isScopedCheckKey(checkKey) || checkKey.includes('__skip__') || checkKey.includes('__bsnap__')) return '';
+          const cycle = String(checkKey).slice(0, 10);
+          const payload = {
+            q: snap.qtyText || '',
+            n: Number(snap.netNum) || 0,
+            u: snap.unit || '',
+            pid: snap.pantryId || '',
+            add: Number(snap.addedQtyInPantryUnit) || 0,
+            c: snap.createdNew ? 1 : 0,
+            ps: snap.prevStatus || '',
+            su: Number(snap.stockUsedNum) || 0,
+            sut: snap.stockUsedText || ''
+          };
+          return `${cycle}__bsnap__::${encodeURIComponent(checkKey)}::${encodeURIComponent(JSON.stringify(payload))}`;
+        };
+
+        const decodeBoughtSnapshotSyncKey = (rawKey) => {
+          const str = String(rawKey || '');
+          if (!/^\d{4}-\d{2}-\d{2}__bsnap__::/.test(str)) return null;
+          const parts = str.split('::');
+          if (parts.length !== 3) return null;
+          try {
+            const checkKey = decodeURIComponent(parts[1]);
+            const p = JSON.parse(decodeURIComponent(parts[2]));
+            return {
+              checkKey,
+              snap: {
+                qtyText: p.q || '',
+                netNum: Number(p.n) || 0,
+                unit: p.u || '',
+                pantryId: p.pid || '',
+                addedQtyInPantryUnit: Number(p.add) || 0,
+                createdNew: Boolean(p.c),
+                prevStatus: p.ps || null,
+                stockUsedNum: Number(p.su) || 0,
+                stockUsedText: p.sut || ''
+              }
+            };
+          } catch (e) {
+            return null;
+          }
+        };
 
         const isShoppingItemOpen = (itemId) => {
-          return !!expandedShoppingItems.value[itemId];
+          return !expandedShoppingItems.value[itemId];
         };
 
         const toggleShoppingItemExpanded = (itemId) => {
@@ -8129,6 +8323,90 @@
           return null;
         }
 
+        const UNIT_CONVERSION_MAP = {
+          g: { family: 'mass', canonical: 'gram', factor: 1 },
+          gr: { family: 'mass', canonical: 'gram', factor: 1 },
+          gram: { family: 'mass', canonical: 'gram', factor: 1 },
+          ons: { family: 'mass', canonical: 'ons', factor: 100 },
+          kg: { family: 'mass', canonical: 'kg', factor: 1000 },
+          kilogram: { family: 'mass', canonical: 'kg', factor: 1000 },
+          kilo: { family: 'mass', canonical: 'kg', factor: 1000 },
+          ml: { family: 'volume', canonical: 'ml', factor: 1 },
+          cc: { family: 'volume', canonical: 'ml', factor: 1 },
+          mililiter: { family: 'volume', canonical: 'ml', factor: 1 },
+          l: { family: 'volume', canonical: 'liter', factor: 1000 },
+          liter: { family: 'volume', canonical: 'liter', factor: 1000 },
+          ltr: { family: 'volume', canonical: 'liter', factor: 1000 },
+          sdt: { family: 'spoon', canonical: 'sdt', factor: 1 },
+          'sendok teh': { family: 'spoon', canonical: 'sdt', factor: 1 },
+          sdm: { family: 'spoon', canonical: 'sdm', factor: 3 },
+          'sendok makan': { family: 'spoon', canonical: 'sdm', factor: 3 },
+          buah: { family: 'buah', canonical: 'buah', factor: 1 },
+          bh: { family: 'buah', canonical: 'buah', factor: 1 },
+          butir: { family: 'butir', canonical: 'butir', factor: 1 },
+          btr: { family: 'butir', canonical: 'butir', factor: 1 },
+          batang: { family: 'batang', canonical: 'batang', factor: 1 },
+          btg: { family: 'batang', canonical: 'batang', factor: 1 },
+          lembar: { family: 'lembar', canonical: 'lembar', factor: 1 },
+          lbr: { family: 'lembar', canonical: 'lembar', factor: 1 },
+          ikat: { family: 'ikat', canonical: 'ikat', factor: 1 },
+          ikt: { family: 'ikat', canonical: 'ikat', factor: 1 },
+          potong: { family: 'potong', canonical: 'potong', factor: 1 },
+          ptg: { family: 'potong', canonical: 'potong', factor: 1 },
+          bungkus: { family: 'bungkus', canonical: 'bungkus', factor: 1 },
+          bks: { family: 'bungkus', canonical: 'bungkus', factor: 1 },
+          sachet: { family: 'sachet', canonical: 'sachet', factor: 1 },
+          sct: { family: 'sachet', canonical: 'sachet', factor: 1 },
+          pack: { family: 'pack', canonical: 'pack', factor: 1 },
+          pak: { family: 'pack', canonical: 'pack', factor: 1 },
+          pcs: { family: 'pcs', canonical: 'pcs', factor: 1 },
+          pc: { family: 'pcs', canonical: 'pcs', factor: 1 },
+          biji: { family: 'pcs', canonical: 'pcs', factor: 1 },
+          satuan: { family: 'pcs', canonical: 'pcs', factor: 1 },
+          siung: { family: 'siung', canonical: 'siung', factor: 1 },
+          papan: { family: 'papan', canonical: 'papan', factor: 1 },
+          ekor: { family: 'ekor', canonical: 'ekor', factor: 1 },
+          kotak: { family: 'kotak', canonical: 'kotak', factor: 1 },
+          kaleng: { family: 'kaleng', canonical: 'kaleng', factor: 1 },
+          botol: { family: 'botol', canonical: 'botol', factor: 1 },
+          porsi: { family: 'porsi', canonical: 'porsi', factor: 1 },
+          helai: { family: 'helai', canonical: 'helai', factor: 1 },
+          cm: { family: 'cm', canonical: 'cm', factor: 1 },
+          ruas: { family: 'ruas', canonical: 'ruas', factor: 1 },
+          cangkir: { family: 'cangkir', canonical: 'cangkir', factor: 1 },
+          gelas: { family: 'gelas', canonical: 'gelas', factor: 1 },
+          cup: { family: 'cup', canonical: 'cup', factor: 1 },
+          centong: { family: 'centong', canonical: 'centong', factor: 1 },
+          mangkok: { family: 'mangkok', canonical: 'mangkok', factor: 1 }
+        };
+
+        function getUnitConversionInfo(rawUnit) {
+          const norm = String(rawUnit || '').trim().toLowerCase();
+          if (!norm) {
+            return { norm: '', family: '', canonical: '', factor: 1 };
+          }
+          const mapped = UNIT_CONVERSION_MAP[norm];
+          if (mapped) {
+            return { norm, ...mapped };
+          }
+          return { norm, family: norm, canonical: norm, factor: 1 };
+        }
+
+        function convertQtyBetweenUnits(qty, fromUnit, toUnit) {
+          if (qty === null || qty === undefined || isNaN(Number(qty))) return null;
+          const fromInfo = getUnitConversionInfo(fromUnit);
+          const toInfo = getUnitConversionInfo(toUnit);
+          if (fromInfo.family !== toInfo.family) return null;
+          const result = (Number(qty) * fromInfo.factor) / toInfo.factor;
+          return Math.round(result * 10000) / 10000;
+        }
+
+        function formatQtyNumber(num) {
+          if (num === null || num === undefined || isNaN(Number(num))) return '';
+          const rounded = Math.round(Number(num) * 100) / 100;
+          return String(rounded);
+        }
+
         // Toast Notification State
         const toast = ref({ show: false, message: '', type: 'success' });
         const showToast = (message, type = 'success') => {
@@ -8365,7 +8643,12 @@
             mealPlans.value = storedMealPlans ? JSON.parse(storedMealPlans) : {};
 
             const storedChecks = localStorage.getItem('seleraku_shopping_checked');
-            checkedItems.value = storedChecks ? JSON.parse(storedChecks) : {};
+            checkedItems.value = filterScopedCheckMap(storedChecks ? JSON.parse(storedChecks) : {});
+            localStorage.setItem('seleraku_shopping_checked', JSON.stringify(checkedItems.value));
+
+            const storedBoughtSnap = localStorage.getItem('seleraku_checked_bought_snapshot');
+            checkedBoughtSnapshot.value = filterScopedCheckMap(storedBoughtSnap ? JSON.parse(storedBoughtSnap) : {});
+            localStorage.setItem('seleraku_checked_bought_snapshot', JSON.stringify(checkedBoughtSnapshot.value));
 
             const storedStocks = localStorage.getItem('seleraku_manual_stocks');
             manualStocks.value = storedStocks ? JSON.parse(storedStocks) : {};
@@ -8426,6 +8709,7 @@
             packages.value = [];
             mealPlans.value = {};
             checkedItems.value = {};
+            checkedBoughtSnapshot.value = {};
             manualStocks.value = {};
             pantryStocks.value = {};
             masterIngredients.value = [];
@@ -9264,9 +9548,14 @@
           const keepKeys = new Set();
           const rows = [];
           Object.entries(checkedItems.value || {}).forEach(([k, val]) => {
-            if (!val) return;
+            if (!val || !isScopedCheckKey(k) || k.includes('__bsnap__')) return;
             keepKeys.add(k);
             rows.push({ household_id: hid, item_key: k, is_checked: true });
+            const snapKey = encodeBoughtSnapshotSyncKey(k, checkedBoughtSnapshot.value?.[k]);
+            if (snapKey) {
+              keepKeys.add(snapKey);
+              rows.push({ household_id: hid, item_key: snapKey, is_checked: true });
+            }
           });
           for (const batch of chunkArray(rows, 250)) {
             const { error } = await supabaseClient.from('shopping_checked_items').upsert(batch, { onConflict: 'household_id,item_key' });
@@ -9823,12 +10112,30 @@
             });
             mealPlans.value = nextPlans;
 
-            // Checked Items
+            // Checked Items (hanya muat key per siklus belanja & snapshot pembelian untuk sinkron lintas perangkat)
             const nextChecks = {};
+            const remoteSnapMap = {};
             (checksRes.data || []).forEach(r => {
-              if (r.is_checked) nextChecks[r.item_key] = true;
+              if (!r.is_checked || !isScopedCheckKey(r.item_key)) return;
+              const decoded = decodeBoughtSnapshotSyncKey(r.item_key);
+              if (decoded) {
+                remoteSnapMap[decoded.checkKey] = decoded.snap;
+              } else {
+                nextChecks[r.item_key] = true;
+              }
             });
             checkedItems.value = nextChecks;
+            // Prune snapshot entries that are no longer checked remotely & apply synced remote snapshots
+            const prunedSnap = {};
+            Object.keys(nextChecks).forEach(k => {
+              if (remoteSnapMap[k]) {
+                prunedSnap[k] = remoteSnapMap[k];
+              } else if (checkedBoughtSnapshot.value?.[k]) {
+                prunedSnap[k] = checkedBoughtSnapshot.value[k];
+              }
+            });
+            checkedBoughtSnapshot.value = prunedSnap;
+            localStorage.setItem('seleraku_checked_bought_snapshot', JSON.stringify(prunedSnap));
 
             // Manual Shopping Items
             manualShoppingItems.value = (mShopRes.data || []).map(r => ({
@@ -10419,6 +10726,7 @@
         };
         const saveCheckedItems = () => {
           localStorage.setItem('seleraku_shopping_checked', JSON.stringify(checkedItems.value));
+          localStorage.setItem('seleraku_checked_bought_snapshot', JSON.stringify(checkedBoughtSnapshot.value));
           queueSync('checked_items');
         };
         const saveManualStocks = () => {
@@ -11404,6 +11712,8 @@
         const goToShoppingForWeeklyCycle = () => {
           if (selectedWeeklyCycle.value === 'next') {
             selectedShoppingCycle.value = 'next';
+          } else if (selectedWeeklyCycle.value === 'ongoing') {
+            selectedShoppingCycle.value = 'ongoing';
           } else {
             selectedShoppingCycle.value = 'current';
           }
@@ -11828,30 +12138,65 @@
           nextTick(() => { if (window.lucide) lucide.createIcons(); });
         };
 
-        // Modal Detail Resep & Bahan Masakan (Buka Langsung dari Papan Menu)
+        // Modal Detail Resep & Bahan Masakan (Buka Langsung dari Papan Menu / Belanja)
+        const getEffectiveDishIngredients = (food) => {
+          if (!food) return { list: [], fromBatch: null };
+          const direct = Array.isArray(food.ingredients) ? food.ingredients.filter(Boolean) : [];
+          if (direct.length > 0) return { list: direct, fromBatch: null };
+          const baseBatch = getBaseBatchFood(food);
+          const batchIngs = (baseBatch && Array.isArray(baseBatch.ingredients)) ? baseBatch.ingredients.filter(Boolean) : [];
+          if (batchIngs.length > 0) return { list: batchIngs, fromBatch: baseBatch };
+          return { list: [], fromBatch: null };
+        };
+
+        const getMealSlotFoods = (meal) => {
+          if (!meal || meal.type === 'tidak_masak' || !meal.items) return [];
+          const seen = new Set();
+          const list = [];
+          const catMap = new Map((dailyNutritionCategories.value || []).map(c => [c.id, c]));
+          Object.keys(meal.items).forEach(catId => {
+            if (!catMap.has(catId)) catMap.set(catId, getCategoryMeta(catId));
+          });
+          catMap.forEach((cat, catId) => {
+            getMealCategoryFoods(meal.items, catId).forEach(f => {
+              if (f && f.id && !seen.has(f.id)) {
+                seen.add(f.id);
+                list.push({ food: f, cat });
+              }
+            });
+          });
+          return list;
+        };
+
         const modalDishDetail = ref({
           show: false,
           food: null,
           dateStr: null,
-          slotId: null
+          slotId: null,
+          readOnly: false
         });
 
-        const openDishDetailModal = (food, dateStr = null, slotId = null) => {
+        const modalDishEffectiveIngredients = computed(() => {
+          return getEffectiveDishIngredients(modalDishDetail.value?.food);
+        });
+
+        const openDishDetailModal = (food, dateStr = null, slotId = null, opts = {}) => {
           if (!food) return;
           modalDishDetail.value = {
             show: true,
             food,
             dateStr: dateStr || currentDate.value,
-            slotId: slotId || null
+            slotId: slotId || null,
+            readOnly: Boolean(opts && opts.readOnly)
           };
           nextTick(() => { if (window.lucide) lucide.createIcons(); });
         };
 
-        const openSnackDetailModal = (snack) => {
+        const openSnackDetailModal = (snack, opts = {}) => {
           if (!snack) return;
           const food = (snack.foodId ? getFoodItem(snack.foodId) : null) || (foodItems.value || []).find(f => f.name.toLowerCase() === (snack.foodName || '').toLowerCase());
           if (food) {
-            openDishDetailModal(food);
+            openDishDetailModal(food, null, null, opts);
           } else {
             showToast(`Resep untuk cemilan "${snack.foodName}" belum tersedia.`);
           }
@@ -13416,16 +13761,53 @@
           nextTick(() => { if (window.lucide) lucide.createIcons(); });
         };
 
-        const getPantryStockForIngredient = (ingName) => {
-          if (!ingName || !pantryStocks.value) return null;
+        const COMPOUND_PREFIX_GUARDS = [
+          'daun ', 'mie ', 'mi ', 'bihun ', 'soun ', 'sohun ', 'tepung ', 'kulit ',
+          'kaldu ', 'saus ', 'saos ', 'kecap ', 'minyak ', 'abon ', 'sosis ',
+          'bakso ', 'nugget ', 'kerupuk ', 'bubuk ', 'pasta ', 'selai ', 'susu ',
+          'gula ', 'garam ', 'air ', 'es ', 'kue ', 'roti '
+        ];
+
+        const isSafePartialIngredientMatch = (nameA, nameB) => {
+          const a = (nameA || '').toLowerCase().trim();
+          const b = (nameB || '').toLowerCase().trim();
+          if (!a || !b) return false;
+          if (a === b) return true;
+          const shorter = a.length <= b.length ? a : b;
+          const longer = a.length <= b.length ? b : a;
+          if (shorter.length < 3) return false;
+          const escaped = shorter.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          const wordBoundaryRe = new RegExp(`(?:^|\\s)${escaped}(?:\\s|$)`);
+          if (!wordBoundaryRe.test(longer)) return false;
+          for (const prefix of COMPOUND_PREFIX_GUARDS) {
+            if (longer.startsWith(prefix) && !shorter.includes(prefix.trim())) {
+              return false;
+            }
+          }
+          return true;
+        };
+
+        const getMatchingPantryEntries = (ingName) => {
+          if (!ingName || !pantryStocks.value) return [];
           const low = ingName.toLowerCase().trim();
-          const items = Object.values(pantryStocks.value);
-          const exact = items.find(p => (p.name || '').toLowerCase().trim() === low);
-          if (exact) return exact;
-          return items.find(p => {
-            const pLow = (p.name || '').toLowerCase().trim();
-            return pLow && (low.includes(pLow) || pLow.includes(low));
-          }) || null;
+          const items = Object.values(pantryStocks.value).filter(p => p && (p.name || '').trim());
+          const exact = items.filter(p => (p.name || '').toLowerCase().trim() === low);
+          if (exact.length > 0) return exact;
+          return items.filter(p => isSafePartialIngredientMatch(low, p.name));
+        };
+
+        const getPantryStockForIngredient = (ingName, preferredUnit = null) => {
+          const matches = getMatchingPantryEntries(ingName);
+          if (matches.length === 0) return null;
+          if (preferredUnit !== null && preferredUnit !== undefined) {
+            const compat = matches.find(p => {
+              if (isStapleIngredient(p.group, p.name)) return false;
+              const q = parseIngredientQtyNumber(p.qty);
+              return convertQtyBetweenUnits(q !== null ? q : 1, p.unit, preferredUnit) !== null;
+            });
+            if (compat) return compat;
+          }
+          return matches[0];
         };
 
         const saveFoodModal = () => {
@@ -13884,6 +14266,39 @@
 
         const packageSearchQuery = ref('');
         const packageFilter = ref('all'); // 'all' | 'selected'
+        const packageCarousel = ref(null);
+        const activePackageSlideIdx = ref(0);
+
+        const onPackageCarouselScroll = () => {
+          const el = packageCarousel.value;
+          if (!el || !el.children || el.children.length === 0) return;
+          const firstLeft = el.children[0].offsetLeft;
+          const scrollX = el.scrollLeft;
+          const maxIdx = Math.max(0, (filteredPackages.value?.length || 1) - 1);
+          let bestIdx = 0;
+          let bestDist = Infinity;
+          for (let i = 0; i < el.children.length; i++) {
+            const dist = Math.abs((el.children[i].offsetLeft - firstLeft) - scrollX);
+            if (dist < bestDist) {
+              bestDist = dist;
+              bestIdx = i;
+            }
+          }
+          activePackageSlideIdx.value = Math.min(maxIdx, bestIdx);
+        };
+
+        const scrollPackageCarousel = (targetIdx) => {
+          const el = packageCarousel.value;
+          const maxIdx = Math.max(0, (filteredPackages.value?.length || 1) - 1);
+          const clamped = Math.max(0, Math.min(maxIdx, targetIdx));
+          activePackageSlideIdx.value = clamped;
+          if (!el || !el.children || el.children.length === 0) return;
+          const targetEl = el.children[clamped];
+          if (targetEl) {
+            const firstLeft = el.children[0].offsetLeft;
+            el.scrollTo({ left: Math.max(0, targetEl.offsetLeft - firstLeft), behavior: 'smooth' });
+          }
+        };
 
         const selectedPackagesCount = computed(() => {
           return (packages.value || []).filter(pkg => getPackageWeeklyCount(pkg.id) > 0).length;
@@ -13976,12 +14391,43 @@
           });
         });
 
-        watch([packageSearchQuery, packageFilter], () => {
-          nextTick(() => { if (window.lucide) lucide.createIcons(); });
+        watch([packageSearchQuery, packageFilter, selectedWeeklyCycle], () => {
+          activePackageSlideIdx.value = 0;
+          nextTick(() => {
+            if (packageCarousel.value) packageCarousel.value.scrollTo({ left: 0, behavior: 'auto' });
+            if (window.lucide) lucide.createIcons();
+          });
         });
 
         watch(paketSubTab, () => {
-          nextTick(() => { if (window.lucide) lucide.createIcons(); });
+          activePackageSlideIdx.value = 0;
+          nextTick(() => {
+            if (packageCarousel.value) packageCarousel.value.scrollTo({ left: 0, behavior: 'auto' });
+            if (window.lucide) lucide.createIcons();
+          });
+        });
+
+        watch(activeTab, (tab) => {
+          if (tab === 'paket') {
+            nextTick(() => {
+              onPackageCarouselScroll();
+              if (window.lucide) lucide.createIcons();
+            });
+          }
+        });
+
+        watch(() => filteredPackages.value.length, (newLen) => {
+          if (newLen <= 0) {
+            activePackageSlideIdx.value = 0;
+            return;
+          }
+          if (activePackageSlideIdx.value >= newLen) {
+            activePackageSlideIdx.value = newLen - 1;
+          }
+          nextTick(() => {
+            onPackageCarouselScroll();
+            if (window.lucide) lucide.createIcons();
+          });
         });
 
         const editPackageModal = (pkg) => {
@@ -14168,6 +14614,20 @@
           if (selectedShoppingCycle.value === 'next') return nextFridayRange.value;
           return fridayRange.value;
         });
+
+        const activeShoppingCycleKey = computed(() => {
+          return activeShoppingRange.value?.start || fridayRange.value?.start || 'default';
+        });
+
+        const getShoppingCheckKey = (itemId, cycleKey = activeShoppingCycleKey.value) => {
+          if (!itemId) return '';
+          return `${cycleKey}__${itemId}`;
+        };
+
+        const getShoppingSkipKey = (itemId, cycleKey = activeShoppingCycleKey.value) => {
+          if (!itemId) return '';
+          return `${cycleKey}__skip__${itemId}`;
+        };
 
         const activeStockRange = computed(() => {
           if (selectedStockCycle.value === 'ongoing') return ongoingFridayRange.value;
@@ -14549,10 +15009,12 @@
           nextTick(() => { if (window.lucide) lucide.createIcons(); });
         };
 
-        // Compute aggregated ingredients list for the active range (both Bekal & Makan Malam)
-        const aggregatedShoppingList = computed(() => {
+        // Compute aggregated ingredients list for the active range (both Bekal & Makan Malam),
+        // deducting compatible pantry stock so only net required quantities are shown for shopping.
+        const shoppingCalculationResult = computed(() => {
           const cycleType = selectedShoppingCycle.value;
           const ingredientMap = {};
+          const stapleUsageList = [];
 
           // Multiply each dish's ingredients according to pooled/direct batchMode, fridge stock, and scheduled count
           sortedFoodCatalog.value.forEach(food => {
@@ -14579,25 +15041,75 @@
             food.ingredients.forEach(ing => {
               if (!ing.name) return;
               const normName = ing.name.trim();
-              const normUnit = (ing.unit || '').trim().toLowerCase();
+              const rawUnit = (ing.unit || '').trim();
+              const unitInfo = getUnitConversionInfo(rawUnit);
+              const normUnitKey = unitInfo.canonical || rawUnit.toLowerCase();
               const normGrp = normalizeIngredientGroup(ing.group, ing.name);
 
-              // Cek apakah bahan ini termasuk persausan, tepung, atau perbumbuan (staple)
-              // Kategori ini dipantau secara mandiri lewat 3 indikator stok di dapur sebelum belanja,
-              // jadi tidak dimasukkan sebagai takaran resep (sdm/sdt) ke daftar belanja.
+              const numQty = parseIngredientQtyNumber(ing.qty);
+              const displayUnit = rawUnit || normUnitKey;
+              let thisDishNum = null;
+              let thisDishQtyText = '';
+              if (numQty !== null) {
+                thisDishNum = Math.round((numQty * cookBatches) * 100) / 100;
+                thisDishQtyText = `${formatQtyNumber(thisDishNum)} ${displayUnit}`.trim();
+              } else if (ing.qty && String(ing.qty).trim() !== '') {
+                const rawText = String(ing.qty).trim();
+                const scaledText = cookBatches > 1 && !/secukupnya/i.test(rawText)
+                  ? `${rawText} (x${cookBatches})`
+                  : rawText;
+                thisDishQtyText = `${scaledText} ${displayUnit}`.trim();
+              } else {
+                thisDishQtyText = displayUnit || 'Secukupnya';
+              }
+
+              // Context note for batch or fridge
+              let dishContextNote = '';
+              if (batchCfg.mode === 'weekly_once') {
+                dishContextNote = `Stok 1x masak (${scheduledCount} jadwal)`;
+              } else if (batchCfg.mode === 'batch') {
+                const fridgeTxt = usedFromFridge > 0 ? `, potong ${usedFromFridge} kulkas` : '';
+                dishContextNote = `${cookBatches}x batch masak${fridgeTxt}`;
+              } else if (cookBatches > 1) {
+                const perCookText = numQty !== null ? ` @ ${formatQtyNumber(numQty)} ${displayUnit}`.trimEnd() : '';
+                const fridgeTxt = usedFromFridge > 0 ? `, ${usedFromFridge} kulkas` : '';
+                dishContextNote = `${cookBatches}x masak${perCookText}${fridgeTxt}`;
+              } else if (usedFromFridge > 0) {
+                dishContextNote = `${cookBatches}x masak (${usedFromFridge} kulkas)`;
+              }
+
+              const breakdownEntry = {
+                dishId: food.id,
+                dishName: food.name,
+                category: food.category,
+                sessionText: sessionLabels.join(', '),
+                sessionLabels: sessionLabels,
+                numQty: thisDishNum,
+                unit: displayUnit,
+                qtyText: thisDishQtyText,
+                contextNote: dishContextNote
+              };
+
+              // Bahan persausan, tepung, atau perbumbuan (staple) dipantau lewat 3 indikator stok (Full/Sedikit/Habis).
+              // Catat pemakaiannya di siklus ini agar hanya bahan yang dipakai di minggu ini (+ belum Full) yang muncul di daftar belanja.
               if (isStapleIngredient(normGrp, normName)) {
+                stapleUsageList.push({
+                  name: normName,
+                  group: normGrp,
+                  breakdown: breakdownEntry
+                });
                 return;
               }
 
-              const key = `${normName.toLowerCase()}_${normUnit}`;
+              const key = `${normName.toLowerCase()}_${normUnitKey}`;
 
               if (!ingredientMap[key]) {
                 ingredientMap[key] = {
                   id: key,
                   name: normName,
-                  unit: ing.unit || '',
+                  unit: displayUnit,
                   quantities: [],
-                  group: normalizeIngredientGroup(ing.group, ing.name),
+                  group: normGrp,
                   usedInDishes: [],
                   dishBreakdown: []
                 };
@@ -14616,56 +15128,26 @@
                 });
               }
 
-              const numQty = parseIngredientQtyNumber(ing.qty);
-              let thisDishNum = null;
-              let thisDishQtyText = '';
-              if (numQty !== null) {
-                thisDishNum = Math.round((numQty * cookBatches) * 100) / 100;
+              if (thisDishNum !== null) {
                 ingredientMap[key].quantities.push(thisDishNum);
-                thisDishQtyText = `${thisDishNum} ${ing.unit || ''}`.trim();
               } else if (ing.qty && String(ing.qty).trim() !== '') {
                 const rawText = String(ing.qty).trim();
                 const scaledText = cookBatches > 1 && !/secukupnya/i.test(rawText)
                   ? `${rawText} (x${cookBatches})`
                   : rawText;
                 ingredientMap[key].quantities.push(scaledText);
-                thisDishQtyText = `${scaledText} ${ing.unit || ''}`.trim();
-              } else {
-                thisDishQtyText = ing.unit || 'Secukupnya';
-              }
-
-              // Context note for batch or fridge
-              let dishContextNote = '';
-              if (batchCfg.mode === 'weekly_once') {
-                dishContextNote = `Stok 1x masak (${scheduledCount} jadwal)`;
-              } else if (batchCfg.mode === 'batch') {
-                const fridgeTxt = usedFromFridge > 0 ? `, potong ${usedFromFridge} kulkas` : '';
-                dishContextNote = `${cookBatches}x batch masak${fridgeTxt}`;
-              } else if (cookBatches > 1) {
-                dishContextNote = `${cookBatches}x masak`;
-              } else if (usedFromFridge > 0) {
-                dishContextNote = `${cookBatches}x masak (${usedFromFridge} kulkas)`;
               }
 
               const existingDish = ingredientMap[key].dishBreakdown.find(b => b.dishId && b.dishId === food.id);
               if (existingDish) {
                 if (thisDishNum !== null && existingDish.numQty !== null && existingDish.numQty !== undefined) {
                   existingDish.numQty = Math.round((existingDish.numQty + thisDishNum) * 100) / 100;
-                  existingDish.qtyText = `${existingDish.numQty} ${ing.unit || ''}`.trim();
+                  existingDish.qtyText = `${formatQtyNumber(existingDish.numQty)} ${displayUnit}`.trim();
                 } else {
                   existingDish.qtyText += ` + ${thisDishQtyText}`;
                 }
               } else {
-                ingredientMap[key].dishBreakdown.push({
-                  dishId: food.id,
-                  dishName: food.name,
-                  category: food.category,
-                  sessionText: sessionLabels.join(', '),
-                  sessionLabels: sessionLabels,
-                  numQty: thisDishNum,
-                  qtyText: thisDishQtyText,
-                  contextNote: dishContextNote
-                });
+                ingredientMap[key].dishBreakdown.push(breakdownEntry);
               }
             });
           });
@@ -14676,15 +15158,53 @@
             const addExtraToShoppingMap = (ex, sourceLabel, pkgName = '', sessionStr = '') => {
               if (!ex || !ex.name) return;
               const normName = ex.name.trim();
-              const normUnit = (ex.unit || '').trim().toLowerCase();
-              const key = `${normName.toLowerCase()}_${normUnit}`;
+              const rawUnit = (ex.unit || '').trim();
+              const unitInfo = getUnitConversionInfo(rawUnit);
+              const normUnitKey = unitInfo.canonical || rawUnit.toLowerCase();
+              const normGrp = normalizeIngredientGroup(ex.group, ex.name);
+              const numQty = parseIngredientQtyNumber(ex.qty);
+              const displayUnit = rawUnit || normUnitKey;
+              let exQtyText = '';
+              if (numQty !== null) {
+                exQtyText = `${formatQtyNumber(numQty)} ${displayUnit}`.trim();
+              } else if (ex.qty && String(ex.qty).trim() !== '') {
+                exQtyText = `${String(ex.qty).trim()} ${displayUnit}`.trim();
+              } else {
+                exQtyText = displayUnit || 'Secukupnya';
+              }
+
+              const exBreakdown = {
+                dishId: null,
+                dishName: pkgName ? `Paket: ${pkgName}` : 'Tambahan Paket',
+                category: 'tambahan',
+                sessionText: sessionStr || sourceLabel,
+                sessionLabels: sessionStr ? [sessionStr] : [],
+                numQty: numQty,
+                unit: displayUnit,
+                qtyText: exQtyText,
+                contextNote: 'Pelengkap Paket'
+              };
+
+              if (isStapleIngredient(normGrp, normName)) {
+                stapleUsageList.push({
+                  name: normName,
+                  group: normGrp,
+                  breakdown: exBreakdown
+                });
+                const hasTrackedStaple = getMatchingPantryEntries(normName).some(p => isStapleIngredient(p.group, p.name));
+                if (hasTrackedStaple) {
+                  return;
+                }
+              }
+
+              const key = `${normName.toLowerCase()}_${normUnitKey}`;
               if (!ingredientMap[key]) {
                 ingredientMap[key] = {
                   id: key,
                   name: normName,
-                  unit: ex.unit || '',
+                  unit: displayUnit,
                   quantities: [],
-                  group: normalizeIngredientGroup(ex.group, ex.name),
+                  group: normGrp,
                   usedInDishes: [],
                   dishBreakdown: []
                 };
@@ -14692,28 +15212,13 @@
               if (sourceLabel && !ingredientMap[key].usedInDishes.includes(sourceLabel)) {
                 ingredientMap[key].usedInDishes.push(sourceLabel);
               }
-              const numQty = parseIngredientQtyNumber(ex.qty);
-              let exQtyText = '';
               if (numQty !== null) {
                 ingredientMap[key].quantities.push(numQty);
-                exQtyText = `${numQty} ${ex.unit || ''}`.trim();
               } else if (ex.qty && String(ex.qty).trim() !== '') {
                 ingredientMap[key].quantities.push(String(ex.qty).trim());
-                exQtyText = `${String(ex.qty).trim()} ${ex.unit || ''}`.trim();
-              } else {
-                exQtyText = ex.unit || 'Secukupnya';
               }
 
-              ingredientMap[key].dishBreakdown.push({
-                dishId: null,
-                dishName: pkgName ? `Paket: ${pkgName}` : 'Tambahan Paket',
-                category: 'tambahan',
-                sessionText: sessionStr || sourceLabel,
-                sessionLabels: sessionStr ? [sessionStr] : [],
-                numQty: numQty,
-                qtyText: exQtyText,
-                contextNote: 'Pelengkap Paket'
-              });
+              ingredientMap[key].dishBreakdown.push(exBreakdown);
             };
 
             const [sY, sM, sD] = shopRange.start.split('-').map(Number);
@@ -14747,23 +15252,122 @@
             });
           }
 
-          // Include HANYA pantry staples (bumbu, saus, tepung) yang berstatus 'sedikit' atau 'habis'
+          // Merge compatible mass/volume sub-units for the same ingredient name (e.g. gram + kg -> gram, ml + liter -> ml)
+          const mergeFamilyUnits = (familyName, baseUnitName) => {
+            const groupedByName = {};
+            Object.keys(ingredientMap).forEach(k => {
+              const item = ingredientMap[k];
+              if (!item || item.isPantryStaple) return;
+              const uInfo = getUnitConversionInfo(item.unit);
+              if (uInfo.family !== familyName) return;
+              const nameKey = item.name.toLowerCase();
+              if (!groupedByName[nameKey]) groupedByName[nameKey] = [];
+              groupedByName[nameKey].push(k);
+            });
+            Object.values(groupedByName).forEach(keys => {
+              if (keys.length <= 1) return;
+              const baseKey = `${ingredientMap[keys[0]].name.toLowerCase()}_${baseUnitName}`;
+              const targetKey = ingredientMap[baseKey] ? baseKey : keys[0];
+              const target = ingredientMap[targetKey];
+              // Convert target's own quantities to baseUnitName if needed
+              if (getUnitConversionInfo(target.unit).canonical !== baseUnitName) {
+                target.quantities = target.quantities.map(q => typeof q === 'number' ? (convertQtyBetweenUnits(q, target.unit, baseUnitName) ?? q) : q);
+                target.unit = baseUnitName;
+              }
+              keys.forEach(k => {
+                if (k === targetKey) return;
+                const src = ingredientMap[k];
+                src.quantities.forEach(q => {
+                  if (typeof q === 'number') {
+                    const conv = convertQtyBetweenUnits(q, src.unit, target.unit);
+                    target.quantities.push(conv !== null ? conv : q);
+                  } else {
+                    target.quantities.push(q);
+                  }
+                });
+                src.usedInDishes.forEach(d => {
+                  if (!target.usedInDishes.includes(d)) target.usedInDishes.push(d);
+                });
+                src.dishBreakdown.forEach(b => {
+                  const existing = b.dishId ? target.dishBreakdown.find(eb => eb.dishId && eb.dishId === b.dishId) : null;
+                  if (existing && typeof existing.numQty === 'number' && typeof b.numQty === 'number') {
+                    const convA = convertQtyBetweenUnits(existing.numQty, existing.unit || target.unit, baseUnitName) ?? existing.numQty;
+                    const convB = convertQtyBetweenUnits(b.numQty, b.unit || src.unit, baseUnitName) ?? b.numQty;
+                    existing.numQty = Math.round((convA + convB) * 100) / 100;
+                    existing.unit = baseUnitName;
+                    existing.qtyText = `${formatQtyNumber(existing.numQty)} ${baseUnitName}`.trim();
+                  } else {
+                    target.dishBreakdown.push(b);
+                  }
+                });
+                delete ingredientMap[k];
+              });
+            });
+          };
+          mergeFamilyUnits('mass', 'gram');
+          mergeFamilyUnits('volume', 'ml');
+
+          // Include pantry staples (bumbu, saus, tepung) HANYA jika:
+          // 1) Benar-benar dipakai di menu minggu belanja ini (ada di stapleUsageList), DAN
+          // 2) Statusnya 'sedikit' atau 'habis' (kalo 'full' tidak ditampilkan, kecuali baru dicentang di sesi belanja ini)
           Object.values(pantryStocks.value || {}).forEach(pItem => {
             if (!pItem || !pItem.name) return;
-            // Kategori selain Saus, Bumbu, dan Tepung tidak menggunakan indikator ini (sesuai resep seperti sebelumnya)
             if (!isStapleIngredient(pItem.group, pItem.name)) return;
 
-            const pStatus = pItem.status || (Number(pItem.qty) <= 0 ? 'habis' : 'full');
-            if (pStatus === 'sedikit' || pStatus === 'habis') {
-              const normName = pItem.name.trim();
-              const normUnit = (pItem.unit || 'Kemasan').trim().toLowerCase();
-              const key = `staple_${normName.toLowerCase()}`;
-              const isHabis = pStatus === 'habis';
-              const statusBadge = isHabis ? '1 Beli Baru (Stok Habis)' : '1 Refill (Stok Menipis)';
-              const contextLabel = isHabis ? 'Harus Beli (Stok Habis)' : 'Perlu Beli (Stok Menipis)';
+            const normName = pItem.name.trim();
+            const normLow = normName.toLowerCase();
+            let matchedUsages = stapleUsageList.filter(u => u.name.toLowerCase() === normLow);
+            if (matchedUsages.length === 0) {
+              matchedUsages = stapleUsageList.filter(u => isSafePartialIngredientMatch(normName, u.name));
+            }
+            if (matchedUsages.length === 0) {
+              return;
+            }
 
-              // Check if already in ingredientMap by key or normalized name
-              const existingKey = Object.keys(ingredientMap).find(k => k === key || ingredientMap[k].name.toLowerCase() === normName.toLowerCase());
+            const key = `staple_${normLow}`;
+            const scopedStapleKey = getShoppingCheckKey(key, activeShoppingRange.value?.start || activeShoppingCycleKey.value);
+            const pStatus = pItem.status || (Number(pItem.qty) <= 0 ? 'habis' : 'full');
+            const isChecked = !!checkedItems.value[scopedStapleKey];
+
+            if (pStatus === 'full' && !isChecked) {
+              return;
+            }
+
+            if (pStatus === 'sedikit' || pStatus === 'habis' || (pStatus === 'full' && isChecked)) {
+              const isHabis = pStatus === 'habis';
+              const isFullChecked = pStatus === 'full' && isChecked;
+              const snap = checkedBoughtSnapshot.value[scopedStapleKey];
+              const statusBadge = isFullChecked
+                ? (snap?.qtyText || '1 Dibeli (Stok Full)')
+                : (isHabis ? '1 Beli Baru (Stok Habis)' : '1 Refill (Stok Menipis)');
+              const badgeText = isFullChecked
+                ? '🟢 Full (Baru Dibeli)'
+                : (isHabis ? '🔴 Habis' : '🟡 Tinggal Sedikit');
+
+              const stapleBreakdown = [];
+              const stapleUsedInDishes = [];
+              matchedUsages.forEach(u => {
+                const b = u.breakdown;
+                if (!b) return;
+                if (b.dishName && !stapleUsedInDishes.includes(b.dishName)) {
+                  stapleUsedInDishes.push(b.dishName);
+                }
+                const existing = b.dishId
+                  ? stapleBreakdown.find(eb => eb.dishId && eb.dishId === b.dishId)
+                  : stapleBreakdown.find(eb => !eb.dishId && eb.dishName === b.dishName && eb.sessionText === b.sessionText);
+                if (existing) {
+                  if (typeof existing.numQty === 'number' && typeof b.numQty === 'number' && (existing.unit || '').toLowerCase() === (b.unit || '').toLowerCase()) {
+                    existing.numQty = Math.round((existing.numQty + b.numQty) * 100) / 100;
+                    existing.qtyText = `${formatQtyNumber(existing.numQty)} ${existing.unit || ''}`.trim();
+                  } else if (b.qtyText && existing.qtyText !== b.qtyText) {
+                    existing.qtyText += ` + ${b.qtyText}`;
+                  }
+                } else {
+                  stapleBreakdown.push({ ...b });
+                }
+              });
+
+              const existingKey = Object.keys(ingredientMap).find(k => k === key || ingredientMap[k].name.toLowerCase() === normLow);
 
               if (!existingKey) {
                 ingredientMap[key] = {
@@ -14772,19 +15376,10 @@
                   unit: pItem.unit || 'Kemasan',
                   quantities: [statusBadge],
                   group: normalizeIngredientGroup(pItem.group, normName),
-                  usedInDishes: [isHabis ? 'Stok Dapur Habis' : 'Stok Dapur Menipis'],
-                  dishBreakdown: [{
-                    dishId: null,
-                    dishName: `Stok Dapur: ${normName}`,
-                    category: 'stok',
-                    sessionText: 'Kebutuhan Dapur',
-                    sessionLabels: ['Stok Dapur'],
-                    numQty: 1,
-                    qtyText: statusBadge,
-                    contextNote: contextLabel
-                  }],
+                  usedInDishes: stapleUsedInDishes,
+                  dishBreakdown: stapleBreakdown,
                   qtyText: statusBadge,
-                  pantryStockText: isHabis ? '🔴 Habis' : '🟡 Tinggal Sedikit',
+                  pantryStockText: badgeText,
                   isPantryStaple: true,
                   pantryStatus: pStatus,
                   pantryId: pItem.id
@@ -14793,46 +15388,215 @@
                 ingredientMap[existingKey].isPantryStaple = true;
                 ingredientMap[existingKey].pantryStatus = pStatus;
                 ingredientMap[existingKey].pantryId = pItem.id;
-                ingredientMap[existingKey].pantryStockText = isHabis ? '🔴 Habis' : '🟡 Tinggal Sedikit';
+                ingredientMap[existingKey].pantryStockText = badgeText;
               }
             }
           });
 
-          // Format summarized text
-          const result = Object.values(ingredientMap).map(item => {
+          // Track remaining available non-staple pantry stock per pantry item ID so stock is never double-subtracted
+          const remainingStockByPantryId = {};
+          Object.values(pantryStocks.value || {}).forEach(p => {
+            if (!p || !p.id || isStapleIngredient(p.group, p.name)) return;
+            const q = parseIngredientQtyNumber(p.qty);
+            if (q !== null && q > 0) {
+              remainingStockByPantryId[p.id] = q;
+            }
+          });
+
+          const applyStockDeduction = (item, totalNeedNum, totalQtyText) => {
+            const scopedKey = getShoppingCheckKey(item.id, activeShoppingRange.value?.start || activeShoppingCycleKey.value);
+            const isChecked = !!checkedItems.value[scopedKey];
+            const snap = checkedBoughtSnapshot.value[scopedKey];
+            const matches = getMatchingPantryEntries(item.name).filter(p => !isStapleIngredient(p.group, p.name));
+
+            let pantryStockText = '';
+            let stockUsedNum = 0;
+            let stockUsedText = '';
+            let stockUnitMismatch = false;
+            let netNum = totalNeedNum;
+            let qtyText = totalQtyText;
+            let isCoveredByStock = false;
+
+            if (matches.length > 0) {
+              const nonZeroMatches = matches.filter(p => (parseIngredientQtyNumber(p.qty) || 0) > 0);
+              if (nonZeroMatches.length > 0) {
+                pantryStockText = nonZeroMatches.map(p => `${p.qty} ${p.unit}`.trim()).join(' + ');
+              }
+            } else if (item.isPantryStaple && item.pantryStockText) {
+              pantryStockText = item.pantryStockText;
+            }
+
+            if (!item.isManual && !item.isPantryStaple && totalNeedNum !== null && totalNeedNum > 0) {
+              let remainingNeed = totalNeedNum;
+              let anyCompatibleMatch = false;
+              const usedParts = [];
+
+              matches.forEach(p => {
+                if (remainingNeed <= 0) return;
+                const availRaw = remainingStockByPantryId[p.id];
+                if (availRaw === undefined || availRaw <= 0) return;
+                const availInItemUnit = convertQtyBetweenUnits(availRaw, p.unit, item.unit);
+                if (availInItemUnit === null) return;
+                anyCompatibleMatch = true;
+                const deductInItemUnit = Math.min(remainingNeed, availInItemUnit);
+                if (deductInItemUnit > 0) {
+                  const deductInPantryUnit = convertQtyBetweenUnits(deductInItemUnit, item.unit, p.unit);
+                  if (deductInPantryUnit !== null) {
+                    remainingStockByPantryId[p.id] = Math.max(0, Math.round((availRaw - deductInPantryUnit) * 10000) / 10000);
+                  }
+                  stockUsedNum = Math.round((stockUsedNum + deductInItemUnit) * 100) / 100;
+                  remainingNeed = Math.max(0, Math.round((remainingNeed - deductInItemUnit) * 100) / 100);
+                  const origUnitNorm = getUnitConversionInfo(p.unit).canonical;
+                  const itemUnitNorm = getUnitConversionInfo(item.unit).canonical;
+                  if (origUnitNorm !== itemUnitNorm && deductInPantryUnit !== null) {
+                    usedParts.push(`${formatQtyNumber(deductInItemUnit)} ${item.unit} (${formatQtyNumber(deductInPantryUnit)} ${p.unit})`.trim());
+                  } else {
+                    usedParts.push(`${formatQtyNumber(deductInItemUnit)} ${item.unit}`.trim());
+                  }
+                }
+              });
+
+              if (!anyCompatibleMatch && matches.some(p => (parseIngredientQtyNumber(p.qty) || 0) > 0)) {
+                stockUnitMismatch = true;
+              }
+
+              stockUsedText = usedParts.join(' + ');
+              netNum = remainingNeed;
+
+              if (netNum <= 0) {
+                isCoveredByStock = true;
+                if (isChecked) {
+                  qtyText = snap?.qtyText || totalQtyText;
+                } else {
+                  qtyText = `0 ${item.unit}`.trim();
+                }
+              } else {
+                qtyText = `${formatQtyNumber(netNum)} ${item.unit}`.trim();
+              }
+            }
+
+            return {
+              ...item,
+              totalNeedNum,
+              totalNeedText: totalQtyText,
+              stockUsedNum,
+              stockUsedText,
+              preCheckStockUsedNum: (isChecked && snap) ? (snap.stockUsedNum || 0) : stockUsedNum,
+              preCheckStockUsedText: (isChecked && snap) ? (snap.stockUsedText || '') : stockUsedText,
+              stockUnitMismatch,
+              netNum,
+              qtyText,
+              pantryStockText,
+              isCoveredByStock,
+              isCheckedFulfilled: isChecked && isCoveredByStock
+            };
+          };
+
+          const toBuyList = [];
+          const coveredByStockList = [];
+
+          // 1. Recipe & package extras & pantry staples
+          Object.values(ingredientMap).forEach(item => {
+            if (item.isPantryStaple && !item.quantities.some(q => typeof q === 'number')) {
+              toBuyList.push({
+                ...item,
+                totalNeedNum: null,
+                totalNeedText: item.qtyText,
+                stockUsedNum: 0,
+                stockUsedText: '',
+                stockUnitMismatch: false,
+                netNum: 1,
+                isCoveredByStock: false,
+                isCheckedFulfilled: false
+              });
+              return;
+            }
+
+            let totalNeedNum = null;
             let totalQtyText = '';
             const allNumbers = item.quantities.every(q => typeof q === 'number');
             if (allNumbers && item.quantities.length > 0) {
               const rawSum = item.quantities.reduce((a, b) => a + b, 0);
-              const sum = Math.round(rawSum * 100) / 100;
-              totalQtyText = `${sum} ${item.unit}`.trim();
+              totalNeedNum = Math.round(rawSum * 100) / 100;
+              totalQtyText = `${formatQtyNumber(totalNeedNum)} ${item.unit}`.trim();
             } else if (item.quantities.length > 0) {
               totalQtyText = `${item.quantities.join(' + ')} ${item.unit}`.trim();
             } else {
               totalQtyText = item.unit || 'Secukupnya';
             }
 
-            const pantryMatch = getPantryStockForIngredient(item.name);
-            const pantryStockText = pantryMatch ? `${pantryMatch.qty} ${pantryMatch.unit}` : '';
-
-            return {
-              ...item,
-              qtyText: totalQtyText,
-              pantryStockText
-            };
+            const evaluated = applyStockDeduction(item, totalNeedNum, totalQtyText);
+            const evalCheckKey = getShoppingCheckKey(evaluated.id, activeShoppingRange.value?.start || activeShoppingCycleKey.value);
+            if (evaluated.isCoveredByStock && !checkedItems.value[evalCheckKey]) {
+              coveredByStockList.push(evaluated);
+            } else {
+              toBuyList.push(evaluated);
+            }
           });
 
-          const manualItems = (manualShoppingItems.value || []).map(m => {
+          // 2. Include cycle fruits for the active shopping range (also deducts fruit stock in pantry!)
+          const cycleFruitsForShopping = (cycleFruits.value && activeShoppingRange.value?.start) ? (cycleFruits.value[activeShoppingRange.value.start] || []) : [];
+          cycleFruitsForShopping.forEach(fr => {
+            const normName = (fr.name || '').trim();
+            const unitStr = (fr.unit || 'Buah').trim();
+            const parsedNum = parseIngredientQtyNumber(fr.qty);
+            const qtyStr = (parsedNum !== null)
+              ? `${formatQtyNumber(parsedNum)} ${unitStr}`.trim()
+              : ((fr.qty !== undefined && fr.qty !== null && String(fr.qty).trim() !== '') ? `${fr.qty} ${unitStr}`.trim() : (unitStr || '1 Buah'));
+            const baseItem = {
+              id: 'fruit_' + fr.id,
+              name: normName,
+              unit: fr.unit || 'Buah',
+              group: 'Buah Buahan',
+              qtyText: qtyStr,
+              usedInDishes: ['Buah Pekan Ini'],
+              dishBreakdown: [{
+                dishId: null,
+                dishName: normName,
+                category: 'serat_buah',
+                sessionText: 'Konsumsi Sepekan (Sabtu - Jumat)',
+                sessionLabels: ['Sepekan'],
+                numQty: parsedNum !== null ? parsedNum : 1,
+                qtyText: qtyStr,
+                contextNote: 'Menu Buah Harian'
+              }],
+              isManual: false,
+              isCycleFruit: true,
+              fruitId: fr.id
+            };
+            const evaluated = applyStockDeduction(baseItem, parsedNum !== null ? parsedNum : 1, qtyStr);
+            const fruitCheckKey = getShoppingCheckKey(evaluated.id, activeShoppingRange.value?.start || activeShoppingCycleKey.value);
+            if (evaluated.isCoveredByStock && !checkedItems.value[fruitCheckKey]) {
+              coveredByStockList.push(evaluated);
+            } else {
+              toBuyList.push(evaluated);
+            }
+          });
+
+          // 3. Manual shopping items (user explicitly added to buy, not auto-subtracted)
+          (manualShoppingItems.value || []).forEach(m => {
             const unitStr = (m.unit || '').trim();
+            const parsedNum = parseIngredientQtyNumber(m.qty);
             const qtyStr = (m.qty !== undefined && m.qty !== null && String(m.qty).trim() !== '') ? `${m.qty} ${unitStr}`.trim() : unitStr || 'Secukupnya';
-            const pantryMatch = getPantryStockForIngredient(m.name);
-            const pantryStockText = pantryMatch ? `${pantryMatch.qty} ${pantryMatch.unit}` : '';
-            return {
+            const pantryMatch = getPantryStockForIngredient(m.name, m.unit);
+            const pantryQtyNum = pantryMatch ? parseIngredientQtyNumber(pantryMatch.qty) : null;
+            const pantryStockText = (pantryMatch && !isStapleIngredient(pantryMatch.group, pantryMatch.name) && (pantryQtyNum === null || pantryQtyNum > 0))
+              ? `${pantryMatch.qty} ${pantryMatch.unit}`
+              : (pantryMatch && isStapleIngredient(pantryMatch.group, pantryMatch.name)
+                ? (pantryMatch.status === 'habis' ? '🔴 Habis' : (pantryMatch.status === 'sedikit' ? '🟡 Tinggal Sedikit' : '🟢 Full'))
+                : '');
+            toBuyList.push({
               id: 'manual_' + m.id,
               name: m.name,
               unit: m.unit || '',
               group: normalizeIngredientGroup(m.group, m.name),
               qtyText: qtyStr,
+              totalNeedNum: parsedNum,
+              totalNeedText: qtyStr,
+              stockUsedNum: 0,
+              stockUsedText: '',
+              stockUnitMismatch: false,
+              netNum: parsedNum,
               usedInDishes: m.note ? [m.note] : ['Stok Manual'],
               dishBreakdown: [{
                 dishId: null,
@@ -14840,51 +15604,24 @@
                 category: 'stok',
                 sessionText: 'Kebutuhan Dapur',
                 sessionLabels: ['Stok Dapur'],
-                numQty: parseIngredientQtyNumber(m.qty),
+                numQty: parsedNum,
                 qtyText: qtyStr,
                 contextNote: m.note || 'Belanja Stok'
               }],
               pantryStockText,
               isManual: true,
               manualId: m.id,
-              note: m.note || ''
-            };
+              note: m.note || '',
+              isCoveredByStock: false,
+              isCheckedFulfilled: false
+            });
           });
 
-          // Include cycle fruits for the active shopping range
-            const cycleFruitsForShopping = (cycleFruits.value && activeShoppingRange.value?.start) ? (cycleFruits.value[activeShoppingRange.value.start] || []) : [];
-            const fruitShoppingItems = cycleFruitsForShopping.map(fr => {
-              const normName = (fr.name || '').trim();
-              const unitStr = (fr.unit || 'Buah').trim();
-              const qtyStr = (fr.qty !== undefined && fr.qty !== null && String(fr.qty).trim() !== '') ? `${fr.qty} ${unitStr}`.trim() : unitStr || '1 Buah';
-              const pantryMatch = getPantryStockForIngredient(normName);
-              const pantryStockText = pantryMatch ? `${pantryMatch.qty} ${pantryMatch.unit}` : '';
-              return {
-                id: 'fruit_' + fr.id,
-                name: normName,
-                unit: fr.unit || 'Buah',
-                group: 'Buah Buahan',
-                qtyText: qtyStr,
-                usedInDishes: ['Buah Pekan Ini'],
-                dishBreakdown: [{
-                  dishId: null,
-                  dishName: normName,
-                  category: 'serat_buah',
-                  sessionText: 'Konsumsi Sepekan (Sabtu - Jumat)',
-                  sessionLabels: ['Sepekan'],
-                  numQty: parseIngredientQtyNumber(fr.qty) || 1,
-                  qtyText: qtyStr,
-                  contextNote: 'Menu Buah Harian'
-                }],
-                pantryStockText,
-                isManual: false,
-                isCycleFruit: true,
-                fruitId: fr.id
-              };
-            });
-
-            return [...result, ...fruitShoppingItems, ...manualItems];
+          return { toBuyList, coveredByStockList };
         });
+
+        const aggregatedShoppingList = computed(() => shoppingCalculationResult.value.toBuyList);
+        const stockCoveredShoppingList = computed(() => shoppingCalculationResult.value.coveredByStockList);
 
         const shoppingAvailableGroups = computed(() => {
           const counts = {};
@@ -14912,7 +15649,7 @@
             const matchesGroup = item.group === groupName;
             if (!matchesGroup) return false;
 
-            const matchesStatus = shoppingFilter.value === 'all' || !isItemChecked(item.id);
+            const matchesStatus = shoppingFilter.value === 'all' || !isItemResolved(item.id);
             if (!matchesStatus) return false;
 
             if (!query) return true;
@@ -14948,13 +15685,36 @@
           nextTick(() => { if (window.lucide) lucide.createIcons(); });
         });
 
-        const autoAddShoppingItemToPantry = (item) => {
-          if (!item || !item.name) return;
+        const autoAddShoppingItemToPantry = (item, options = {}) => {
+          if (!item || !item.name) return null;
           const trimmedName = (item.name || '').trim();
-          if (!trimmedName) return;
+          if (!trimmedName) return null;
+          const { skipSave = false, silent = false } = options;
+
+          if (item.isPantryStaple && item.pantryId && pantryStocks.value[item.pantryId]) {
+            const existing = pantryStocks.value[item.pantryId];
+            const prevStatus = existing.status || 'habis';
+            existing.status = 'full';
+            existing.updatedAt = new Date().toISOString();
+            if (!skipSave) savePantryStocks();
+            if (!silent) {
+              showToast(`✅ Stok "${trimmedName}" ditandai Full (🟢 Aman)!`);
+            }
+            return {
+              qtyText: item.qtyText,
+              netNum: 1,
+              unit: item.unit,
+              pantryId: existing.id,
+              addedQtyInPantryUnit: 0,
+              createdNew: false,
+              prevStatus
+            };
+          }
 
           let qtyVal = 1;
-          if (Array.isArray(item.quantities) && item.quantities.length > 0) {
+          if (typeof item.netNum === 'number' && item.netNum > 0) {
+            qtyVal = Math.round(item.netNum * 100) / 100;
+          } else if (Array.isArray(item.quantities) && item.quantities.length > 0) {
             const rawSum = item.quantities.reduce((a, b) => (typeof b === 'number' ? a + b : a), 0);
             if (rawSum > 0) {
               qtyVal = Math.round(rawSum * 100) / 100;
@@ -14968,16 +15728,51 @@
           const unitVal = (item.unit || '').trim() || 'buah';
           const groupVal = normalizeIngredientGroup(item.group, trimmedName);
 
-          // Cek apakah bahan ini sudah ada di stok pantry
-          const existing = getPantryStockForIngredient(trimmedName);
-          if (existing && existing.id) {
+          // Cek apakah bahan ini sudah ada di stok pantry dengan satuan yang kompatibel
+          const existing = getPantryStockForIngredient(trimmedName, unitVal);
+          const convertedAdd = (existing && existing.id && !isStapleIngredient(existing.group, existing.name))
+            ? convertQtyBetweenUnits(qtyVal, unitVal, existing.unit)
+            : null;
+
+          if (existing && existing.id && (isStapleIngredient(existing.group, existing.name) || convertedAdd !== null)) {
+            if (isStapleIngredient(existing.group, existing.name)) {
+              const prevStatus = existing.status || 'habis';
+              existing.status = 'full';
+              existing.updatedAt = new Date().toISOString();
+              if (!skipSave) savePantryStocks();
+              if (!silent) {
+                showToast(`✅ Stok "${trimmedName}" ditandai Full (🟢 Aman)!`);
+              }
+              return {
+                qtyText: item.qtyText,
+                netNum: qtyVal,
+                unit: unitVal,
+                pantryId: existing.id,
+                addedQtyInPantryUnit: 0,
+                createdNew: false,
+                prevStatus
+              };
+            }
             const curNum = parseIngredientQtyNumber(existing.qty) || 0;
-            const newQty = Math.round((curNum + qtyVal) * 100) / 100;
+            const addAmt = convertedAdd !== null ? convertedAdd : qtyVal;
+            const newQty = Math.round((curNum + addAmt) * 100) / 100;
             existing.qty = String(newQty);
-            if (isStapleIngredient(existing.group, existing.name)) { existing.status = 'full'; }
             existing.updatedAt = new Date().toISOString();
-            savePantryStocks();
-            showToast(`✅ Stok "${trimmedName}" bertambah +${qtyVal} ${unitVal} (Total: ${newQty} ${existing.unit})!`);
+            if (!skipSave) savePantryStocks();
+            if (!silent) {
+              showToast(`✅ Stok "${trimmedName}" bertambah +${formatQtyNumber(qtyVal)} ${unitVal} (Total: ${formatQtyNumber(newQty)} ${existing.unit})!`);
+            }
+            return {
+              qtyText: item.qtyText,
+              netNum: qtyVal,
+              unit: unitVal,
+              pantryId: existing.id,
+              addedQtyInPantryUnit: addAmt,
+              createdNew: false,
+              prevStatus: null,
+              stockUsedNum: item.stockUsedNum || 0,
+              stockUsedText: item.stockUsedText || ''
+            };
           } else {
             const safeId = 'ps_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
             pantryStocks.value[safeId] = {
@@ -14989,57 +15784,189 @@
               note: 'Otomatis dari Centang Belanja',
               updatedAt: new Date().toISOString()
             };
-            savePantryStocks();
-            showToast(`✅ "${trimmedName}" (${qtyVal} ${unitVal}) otomatis masuk ke Stok Bahan!`);
+            if (!skipSave) savePantryStocks();
+            if (!silent) {
+              showToast(`✅ "${trimmedName}" (${formatQtyNumber(qtyVal)} ${unitVal}) otomatis masuk ke Stok Bahan!`);
+            }
+            return {
+              qtyText: item.qtyText,
+              netNum: qtyVal,
+              unit: unitVal,
+              pantryId: safeId,
+              addedQtyInPantryUnit: qtyVal,
+              createdNew: true,
+              prevStatus: null,
+              stockUsedNum: item.stockUsedNum || 0,
+              stockUsedText: item.stockUsedText || ''
+            };
           }
         };
 
-        const toggleItemCheck = (itemId) => {
-          const wasChecked = !!checkedItems.value[itemId];
-          checkedItems.value[itemId] = !wasChecked;
-          saveCheckedItems();
-          if (!wasChecked) {
-            const item = aggregatedShoppingList.value.find(i => i.id === itemId);
-            if (item) {
-              autoAddShoppingItemToPantry(item);
+        const revertAutoAddedShoppingItemFromPantry = (checkKey, fallbackItem = null) => {
+          const snap = checkedBoughtSnapshot.value[checkKey];
+          if (!snap) {
+            delete checkedBoughtSnapshot.value[checkKey];
+            return;
+          }
+          let live = (snap.pantryId && pantryStocks.value[snap.pantryId]) ? pantryStocks.value[snap.pantryId] : null;
+          let liveId = live ? snap.pantryId : '';
+          if (!live && fallbackItem?.name) {
+            const byName = getPantryStockForIngredient(fallbackItem.name, snap.unit || fallbackItem.unit);
+            if (byName && byName.id) {
+              live = byName;
+              liveId = byName.id;
             }
+          }
+          if (!live) {
+            delete checkedBoughtSnapshot.value[checkKey];
+            return;
+          }
+          if (snap.prevStatus) {
+            live.status = snap.prevStatus;
+            live.updatedAt = new Date().toISOString();
+            savePantryStocks();
+            showToast(`↩️ Centang dibatalkan, status "${live.name}" dikembalikan.`);
+          } else if (snap.addedQtyInPantryUnit > 0) {
+            const curNum = parseIngredientQtyNumber(live.qty) || 0;
+            const nextNum = Math.max(0, Math.round((curNum - snap.addedQtyInPantryUnit) * 100) / 100);
+            if (snap.createdNew && nextNum <= 0) {
+              delete pantryStocks.value[liveId];
+              if (!deletedPantryIds.value.includes(liveId)) {
+                deletedPantryIds.value.push(liveId);
+                localStorage.setItem('seleraku_deleted_pantry_stocks', JSON.stringify(deletedPantryIds.value));
+              }
+              savePantryStocks();
+              showToast(`↩️ Centang dibatalkan, "${live.name}" dihapus dari Stok Bahan.`);
+            } else {
+              live.qty = String(nextNum);
+              live.updatedAt = new Date().toISOString();
+              savePantryStocks();
+              showToast(`↩️ Centang dibatalkan, stok "${live.name}" dikembalikan (${formatQtyNumber(nextNum)} ${live.unit}).`);
+            }
+          }
+          delete checkedBoughtSnapshot.value[checkKey];
+        };
+
+        const toggleItemCheck = (itemId) => {
+          const scopedKey = getShoppingCheckKey(itemId);
+          const skipKey = getShoppingSkipKey(itemId);
+          const wasChecked = !!checkedItems.value[scopedKey];
+          const item = aggregatedShoppingList.value.find(i => i.id === itemId);
+          if (!wasChecked) {
+            if (item) {
+              const snap = autoAddShoppingItemToPantry(item);
+              if (snap) {
+                checkedBoughtSnapshot.value[scopedKey] = snap;
+              }
+            }
+            if (checkedItems.value[skipKey]) {
+              checkedItems.value[skipKey] = false;
+            }
+            checkedItems.value[scopedKey] = true;
+            saveCheckedItems();
+          } else {
+            checkedItems.value[scopedKey] = false;
+            revertAutoAddedShoppingItemFromPantry(scopedKey, item);
+            saveCheckedItems();
+          }
+        };
+
+        const toggleItemSkip = (itemId) => {
+          const skipKey = getShoppingSkipKey(itemId);
+          const checkKey = getShoppingCheckKey(itemId);
+          const wasSkipped = !!checkedItems.value[skipKey];
+          const item = aggregatedShoppingList.value.find(i => i.id === itemId);
+          if (!wasSkipped) {
+            if (checkedItems.value[checkKey]) {
+              checkedItems.value[checkKey] = false;
+              revertAutoAddedShoppingItemFromPantry(checkKey, item);
+            }
+            checkedItems.value[skipKey] = true;
+            saveCheckedItems();
+            showToast(`⏭️ "${item?.name || 'Bahan'}" ditandai tidak beli minggu ini.`);
+          } else {
+            checkedItems.value[skipKey] = false;
+            saveCheckedItems();
+            showToast(`↩️ "${item?.name || 'Bahan'}" dikembalikan ke daftar belanja.`);
           }
         };
 
         const isItemChecked = (itemId) => {
-          return !!checkedItems.value[itemId];
+          const scopedKey = getShoppingCheckKey(itemId);
+          return !!checkedItems.value[scopedKey];
+        };
+
+        const isItemSkipped = (itemId) => {
+          const skipKey = getShoppingSkipKey(itemId);
+          return !!checkedItems.value[skipKey] && !isItemChecked(itemId);
+        };
+
+        const isItemResolved = (itemId) => {
+          return isItemChecked(itemId) || isItemSkipped(itemId);
         };
 
         const checkedCount = computed(() => {
           return aggregatedShoppingList.value.filter(item => isItemChecked(item.id)).length;
         });
 
+        const skippedCount = computed(() => {
+          return aggregatedShoppingList.value.filter(item => isItemSkipped(item.id)).length;
+        });
+
+        const resolvedCount = computed(() => {
+          return aggregatedShoppingList.value.filter(item => isItemResolved(item.id)).length;
+        });
+
         const shoppingProgressPercent = computed(() => {
           const total = aggregatedShoppingList.value.length;
           if (total === 0) return 0;
-          return Math.round((checkedCount.value / total) * 100);
+          return Math.round((resolvedCount.value / total) * 100);
         });
 
         const resetShoppingChecks = () => {
-          checkedItems.value = {};
+          const prefix = `${activeShoppingCycleKey.value}__`;
+          const nextChecks = {};
+          Object.keys(checkedItems.value || {}).forEach(k => {
+            if (!k.startsWith(prefix) && isScopedCheckKey(k) && checkedItems.value[k]) {
+              nextChecks[k] = true;
+            }
+          });
+          checkedItems.value = nextChecks;
+
+          const nextSnap = {};
+          Object.keys(checkedBoughtSnapshot.value || {}).forEach(k => {
+            if (!k.startsWith(prefix) && isScopedCheckKey(k) && checkedBoughtSnapshot.value[k]) {
+              nextSnap[k] = checkedBoughtSnapshot.value[k];
+            }
+          });
+          checkedBoughtSnapshot.value = nextSnap;
+
           saveCheckedItems();
-          showToast('Status centang belanja berhasil di-reset.');
+          showToast('Status centang & tidak beli untuk pekan ini berhasil di-reset.');
         };
 
         const checkAllShopping = () => {
           let addedCount = 0;
-          aggregatedShoppingList.value.forEach(item => {
-            if (!checkedItems.value[item.id]) {
-              checkedItems.value[item.id] = true;
-              autoAddShoppingItemToPantry(item);
+          const itemsToMark = [...aggregatedShoppingList.value];
+          itemsToMark.forEach(item => {
+            const scopedKey = getShoppingCheckKey(item.id);
+            if (!isItemResolved(item.id)) {
+              const snap = autoAddShoppingItemToPantry(item, { skipSave: true, silent: true });
+              if (snap) {
+                checkedBoughtSnapshot.value[scopedKey] = snap;
+              }
+              checkedItems.value[scopedKey] = true;
               addedCount++;
             }
           });
+          if (addedCount > 0) {
+            savePantryStocks();
+          }
           saveCheckedItems();
           if (addedCount > 0) {
-            showToast(`Semua bahan telah ditandai selesai dibeli & ${addedCount} bahan ditambahkan ke Stok Bahan!`);
+            showToast(`Semua bahan sisa telah ditandai selesai dibeli & ${addedCount} bahan ditambahkan ke Stok Bahan!`);
           } else {
-            showToast('Semua bahan telah ditandai selesai dibeli.');
+            showToast('Semua bahan telah ditandai selesai ditangani.');
           }
         };
 
@@ -15056,12 +15983,15 @@
             if (items.length > 0) {
               text += `*${grp.icon} ${grp.name.toUpperCase()}*\n`;
               items.forEach(i => {
-                const check = isItemChecked(i.id) ? '✅' : '⬜';
+                const check = isItemChecked(i.id) ? '✅' : (isItemSkipped(i.id) ? '⏭️ [Tidak Beli]' : '⬜');
+                const dispStockNum = isItemChecked(i.id) ? (i.preCheckStockUsedNum || 0) : (i.stockUsedNum || 0);
+                const dispStockText = isItemChecked(i.id) ? (i.preCheckStockUsedText || '') : (i.stockUsedText || '');
+                const stockNote = dispStockNum > 0 && dispStockText ? ` [butuh ${i.totalNeedText} - stok ${dispStockText}]` : '';
                 if (i.dishBreakdown && i.dishBreakdown.length > 0) {
                   const details = i.dishBreakdown.map(b => `${b.dishName}${b.sessionText ? ' (' + b.sessionText + ')' : ''}: ${b.qtyText}`).join(', ');
-                  text += `${check} ${i.name} - *${i.qtyText}* (u/ ${details})\n`;
+                  text += `${check} ${i.name} - *${i.qtyText}*${stockNote} (u/ ${details})\n`;
                 } else {
-                  text += `${check} ${i.name} - *${i.qtyText}* (untuk: ${i.usedInDishes.join(', ')})\n`;
+                  text += `${check} ${i.name} - *${i.qtyText}*${stockNote} (untuk: ${i.usedInDishes.join(', ')})\n`;
                 }
               });
               text += `\n`;
@@ -15145,8 +16075,19 @@
             cancelButtonText: 'Batal',
             onConfirm: () => {
               manualShoppingItems.value = manualShoppingItems.value.filter(i => i.id !== realId);
-              delete checkedItems.value['manual_' + realId];
-              delete checkedItems.value[realId];
+              Object.keys(checkedItems.value || {}).forEach(k => {
+                if (
+                  k === 'manual_' + realId ||
+                  k === realId ||
+                  k.endsWith('__manual_' + realId) ||
+                  k.endsWith('__' + realId) ||
+                  k.endsWith('__skip__manual_' + realId) ||
+                  k.endsWith('__skip__' + realId)
+                ) {
+                  delete checkedItems.value[k];
+                  delete checkedBoughtSnapshot.value[k];
+                }
+              });
               saveManualShopping();
               saveCheckedItems();
               modalConfirm.value.show = false;
@@ -15158,46 +16099,82 @@
         };
 
         // --- 11. LIFECYCLE & WATCHERS ---
+        let autoSyncInterval = null;
+        const isBackgroundPullPaused = () => {
+          if (showRescueModal.value) return true;
+          const editModals = [
+            modalStock, modalPantryStock, modalCookMenuDeduction, modalUsePantry,
+            modalMasterIngredient, modalSwap, modalQuickSchedule, modalFood, modalPackage,
+            modalConfirm, modalNutritionTarget, modalProteinPrep, modalAddWeeklyMenu,
+            modalAssignWeeklyDay, modalPickSlotPackage, modalPlanSnackDate, modalAddSnack,
+            modalConfirmSnackStatus, modalManualShopping
+          ];
+          return editModals.some(m => Boolean(m?.value?.show));
+        };
+
         onMounted(() => {
           loadData();
           capturePreCloudLocalSnapshot();
           loadDayIntoDraft(selectedDate.value);
           initSupabaseAuth();
-          const triggerWakeupSync = () => {
-            if (wakeSyncTimer) clearTimeout(wakeSyncTimer);
-            wakeSyncTimer = setTimeout(() => {
-              if (!authUser.value || !householdId.value || !navigator.onLine) return;
-              if (!realtimeConnected.value) {
-                subscribeRealtime(householdId.value);
-              }
-              if (dirtyDomains.size > 0) {
-                flushDirtyDomains();
-              } else if (!showRescueModal.value) {
-                pullSyncFromSupabase(true);
-              }
-            }, 200);
-          };
-          window.addEventListener('focus', triggerWakeupSync);
-          document.addEventListener('visibilitychange', () => {
-            if (document.visibilityState === 'visible') {
-              triggerWakeupSync();
+
+          const runAutoSyncNow = () => {
+            if (!authUser.value || !householdId.value || !navigator.onLine) return;
+            if (!realtimeConnected.value) {
+              subscribeRealtime(householdId.value);
             }
-          });
-          window.addEventListener('online', () => {
-            if (authUser.value && householdId.value) {
-              if (!realtimeConnected.value) {
-                subscribeRealtime(householdId.value);
+            if (dirtyDomains.size > 0) {
+              if (syncTimer) {
+                clearTimeout(syncTimer);
+                syncTimer = null;
               }
               flushDirtyDomains().then(() => {
-                if (!showRescueModal.value && dirtyDomains.size === 0) {
+                if (!isBackgroundPullPaused() && dirtyDomains.size === 0 && !syncInFlight) {
                   pullSyncFromSupabase(true);
                 }
               });
+            } else if (!isBackgroundPullPaused() && !syncInFlight && Date.now() >= localMutationGuardUntil) {
+              pullSyncFromSupabase(true);
+            }
+          };
+
+          const triggerWakeupSync = () => {
+            if (wakeSyncTimer) clearTimeout(wakeSyncTimer);
+            wakeSyncTimer = setTimeout(runAutoSyncNow, 200);
+          };
+
+          const flushBeforeSuspend = () => {
+            if (dirtyDomains.size > 0 && navigator.onLine && authUser.value && householdId.value) {
+              if (syncTimer) {
+                clearTimeout(syncTimer);
+                syncTimer = null;
+              }
+              flushDirtyDomains();
+            }
+          };
+
+          window.addEventListener('focus', triggerWakeupSync);
+          window.addEventListener('pageshow', triggerWakeupSync);
+          window.addEventListener('pagehide', flushBeforeSuspend);
+          document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') {
+              triggerWakeupSync();
+            } else {
+              flushBeforeSuspend();
             }
           });
+          window.addEventListener('online', triggerWakeupSync);
           window.addEventListener('offline', () => {
             syncStatus.value = 'offline';
           });
+          if (typeof setInterval === 'function') {
+            if (autoSyncInterval) clearInterval(autoSyncInterval);
+            autoSyncInterval = setInterval(() => {
+              if (document.visibilityState === 'visible') {
+                runAutoSyncNow();
+              }
+            }, 25000);
+          }
           nextTick(() => {
             if (window.lucide) lucide.createIcons();
           });
@@ -15920,11 +16897,20 @@
           clearAllManualStocks,
           getPantryStockForIngredient,
           aggregatedShoppingList,
+          stockCoveredShoppingList,
+          showStockCoveredPanel,
           getIngredientsInGroup,
           autoAddShoppingItemToPantry,
+          encodeBoughtSnapshotSyncKey,
+          decodeBoughtSnapshotSyncKey,
           toggleItemCheck,
+          toggleItemSkip,
           isItemChecked,
+          isItemSkipped,
+          isItemResolved,
           checkedCount,
+          skippedCount,
+          resolvedCount,
           shoppingProgressPercent,
           resetShoppingChecks,
           checkAllShopping,
@@ -16016,6 +17002,10 @@
           sortedPackages,
           packageSearchQuery,
           packageFilter,
+          packageCarousel,
+          activePackageSlideIdx,
+          onPackageCarouselScroll,
+          scrollPackageCarousel,
           selectedPackagesCount,
           filteredPackages,
           modalFilteredPackages,
@@ -16093,6 +17083,9 @@
           isSlotAllIngredientsExpanded,
           toggleAllSlotIngredients,
           modalDishDetail,
+          modalDishEffectiveIngredients,
+          getEffectiveDishIngredients,
+          getMealSlotFoods,
           openDishDetailModal,
           openSnackDetailModal
         };
