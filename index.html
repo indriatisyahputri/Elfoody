@@ -1062,10 +1062,12 @@
                 <span>⚖️</span>
                 <span>Timbang Protein</span>
               </button>
-              <button @click="setTab('paket')"
-                      class="px-4 py-2.5 rounded-2xl text-xs font-bold bg-caramel-500 hover:bg-caramel-600 text-white shadow-card transition flex items-center gap-1.5 cursor-pointer min-h-[42px]">
-                <i data-lucide="plus" class="w-4 h-4"></i>
-                <span>+ Pilih Paket Menu</span>
+              <button type="button"
+                      @click="setTab('paket')"
+                      title="Pilih Paket Menu"
+                      aria-label="Pilih Paket Menu"
+                      class="w-10 h-10 rounded-2xl bg-caramel-500 hover:bg-caramel-600 text-white shadow-card transition flex items-center justify-center cursor-pointer flex-shrink-0">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
               </button>
             </div>
           </div>
@@ -1526,10 +1528,12 @@
                   <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-taupe-500"></i>
                   <span>Target Gizi</span>
                 </button>
-                <button @click="openAddFoodModal" 
-                        class="flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl text-xs font-bold bg-caramel-500 hover:bg-caramel-600 text-white shadow-card transition cursor-pointer min-h-[40px]">
-                  <i data-lucide="plus" class="w-4 h-4"></i>
-                  <span>+ Tambah Masakan Baru</span>
+                <button type="button"
+                        @click="openAddFoodModal"
+                        title="Tambah Masakan Baru"
+                        aria-label="Tambah Masakan Baru"
+                        class="w-10 h-10 rounded-2xl bg-caramel-500 hover:bg-caramel-600 text-white shadow-card transition flex items-center justify-center cursor-pointer flex-shrink-0">
+                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
                 </button>
               </div>
 
@@ -1537,9 +1541,10 @@
               <div v-else-if="nutrisiSubTab === 'ingredients'" class="flex flex-wrap items-center gap-2">
                 <button type="button"
                         @click="openAddMasterIngredientModal()"
-                        class="flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-2xl text-xs font-bold bg-caramel-500 hover:bg-caramel-600 active:bg-caramel-700 text-white shadow-card transition cursor-pointer min-h-[40px]">
-                  <i data-lucide="plus" class="w-4 h-4"></i>
-                  <span>Tambah Bahan Baru</span>
+                        title="Tambah Bahan Baru"
+                        aria-label="Tambah Bahan Baru"
+                        class="w-10 h-10 rounded-2xl bg-caramel-500 hover:bg-caramel-600 active:bg-caramel-700 text-white shadow-card transition flex items-center justify-center cursor-pointer flex-shrink-0">
+                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
                 </button>
               </div>
             </div>
@@ -1632,10 +1637,12 @@
                ? 'Anda siap mengisinya dari 0! Tambahkan masakan pertama Anda untuk 6 kategori gizi (Karbohidrat, Protein, Sayur, Buah, Tambahan, Cemilan) beserta daftar bahan belanjanya.' 
                : 'Tidak ada masakan yang cocok dengan filter kategori atau kata kunci pencarian.' }}
           </p>
-          <button @click="openAddFoodModal" 
-                  class="px-6 py-3 rounded-2xl text-xs sm:text-sm font-bold bg-caramel-500 hover:bg-caramel-600 text-white shadow-card transition inline-flex items-center gap-2">
-            <i data-lucide="plus" class="w-4 h-4"></i>
-            <span>+ Tambah Masakan Pertama</span>
+          <button type="button"
+                  @click="openAddFoodModal"
+                  title="Tambah Masakan Pertama"
+                  aria-label="Tambah Masakan Pertama"
+                  class="w-11 h-11 rounded-2xl bg-caramel-500 hover:bg-caramel-600 text-white shadow-card transition inline-flex items-center justify-center cursor-pointer">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
           </button>
         </div>
 
@@ -1876,9 +1883,10 @@
                 </span>
                 <button type="button"
                         @click="openAddMasterIngredientModal()"
-                        class="sm:hidden px-3.5 py-2 rounded-xl bg-caramel-500 hover:bg-caramel-600 active:bg-caramel-700 text-white font-bold text-xs flex items-center gap-1.5 min-h-[38px] shadow-2xs cursor-pointer">
-                  <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                  <span>Tambah</span>
+                        title="Tambah Bahan Baru"
+                        aria-label="Tambah Bahan Baru"
+                        class="sm:hidden w-9 h-9 rounded-xl bg-caramel-500 hover:bg-caramel-600 active:bg-caramel-700 text-white flex items-center justify-center shadow-2xs cursor-pointer flex-shrink-0">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
                 </button>
               </div>
 
@@ -1898,14 +1906,16 @@
               <p class="text-xs text-taupe-500 max-w-md mx-auto leading-relaxed">
                 {{ masterIngSearchQuery || masterIngGroupFilter !== 'all'
                   ? 'Coba ganti kata kunci pencarian atau ubah filter kategori di atas.'
-                  : 'Klik "+ Tambah Bahan Baru" untuk mendaftarkan bahan pertama Anda ke Master List.' }}
+                  : 'Klik tombol + untuk mendaftarkan bahan pertama Anda ke Master List.' }}
               </p>
             </div>
             <div class="flex flex-wrap items-center justify-center gap-2.5 pt-2">
               <button type="button"
                       @click="openAddMasterIngredientModal()"
-                      class="px-5 py-2.5 rounded-2xl text-xs font-bold bg-caramel-500 hover:bg-caramel-600 active:bg-caramel-700 text-white shadow-card transition min-h-[44px]">
-                + Tambah Bahan Baru
+                      title="Tambah Bahan Baru"
+                      aria-label="Tambah Bahan Baru"
+                      class="w-11 h-11 rounded-2xl bg-caramel-500 hover:bg-caramel-600 active:bg-caramel-700 text-white shadow-card transition inline-flex items-center justify-center cursor-pointer">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
               </button>
             </div>
           </div>
@@ -2057,32 +2067,38 @@
             </div>
           </div>
 
-          <!-- Action Buttons Row: Buat Paket Baru & Lanjut ke Jadwal -->
-          <div class="pt-0.5" :class="paketSubTab === 'menu' ? 'grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center sm:justify-between gap-2 sm:gap-3' : 'flex flex-wrap items-center justify-between gap-3'">
+          <!-- Action Buttons Row: + Buat Paket & Lanjut ke Jadwal -->
+          <div class="pt-0.5 flex items-center justify-between gap-2.5">
             <div class="flex items-center gap-2">
               <button v-if="paketSubTab === 'menu'"
-                      @click="openAddPackageModal" 
-                      class="w-full sm:w-auto flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-2 sm:py-2.5 rounded-2xl text-[11px] sm:text-xs font-bold bg-caramel-500 hover:bg-caramel-600 text-white shadow-card transition cursor-pointer min-h-[40px] sm:min-h-[42px]">
-                <i data-lucide="plus" class="w-4 h-4 flex-shrink-0"></i>
-                <span class="truncate">Buat Paket Baru</span>
+                      type="button"
+                      @click="openAddPackageModal"
+                      title="Buat Paket Baru"
+                      aria-label="Buat Paket Baru"
+                      class="w-10 h-10 rounded-2xl bg-caramel-500 hover:bg-caramel-600 text-white shadow-card transition flex items-center justify-center cursor-pointer flex-shrink-0">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
               </button>
               <button v-else-if="paketSubTab === 'buah'"
+                      type="button"
                       @click="openAddMasterIngredientModal('', 'Buah Buahan')"
-                      class="flex items-center gap-2 px-5 py-2.5 rounded-2xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-card transition cursor-pointer min-h-[42px]">
-                <i data-lucide="plus" class="w-4 h-4"></i>
-                <span>+ Buah Baru ke Master Bahan</span>
+                      title="Tambah Buah ke Master Bahan"
+                      aria-label="Tambah Buah ke Master Bahan"
+                      class="w-10 h-10 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white shadow-card transition flex items-center justify-center cursor-pointer flex-shrink-0">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
               </button>
               <button v-else
+                      type="button"
                       @click="openAddFoodModalWithCategory('dessert')"
-                      class="flex items-center gap-2 px-5 py-2.5 rounded-2xl text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white shadow-card transition cursor-pointer min-h-[42px]">
-                <i data-lucide="plus" class="w-4 h-4"></i>
-                <span>+ Buat Resep Cemilan</span>
+                      title="Buat Resep Cemilan"
+                      aria-label="Buat Resep Cemilan"
+                      class="w-10 h-10 rounded-2xl bg-amber-600 hover:bg-amber-700 text-white shadow-card transition flex items-center justify-center cursor-pointer flex-shrink-0">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
               </button>
             </div>
 
             <div v-if="paketSubTab === 'menu'">
               <button @click="setTab('isi')"
-                      class="w-full sm:w-auto min-h-[40px] sm:min-h-[42px] px-3 sm:px-5 py-2 sm:py-2.5 rounded-2xl text-[11px] sm:text-xs font-bold bg-espresso-900 hover:bg-espresso-800 text-white shadow-card transition flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer">
+                      class="min-h-[40px] sm:min-h-[42px] px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-2xl text-[11px] sm:text-xs font-bold bg-espresso-900 hover:bg-espresso-800 text-white shadow-card transition flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer">
                 <span class="truncate">Lanjut ke Jadwal</span>
                 <span v-if="activeWeeklyPoolEntries.length > 0" class="px-1.5 sm:px-2 py-0.5 rounded-full text-[9.5px] sm:text-[10px] bg-caramel-500 text-white font-extrabold flex-shrink-0">
                   {{ activeWeeklyPoolEntries.length }}
@@ -2110,10 +2126,12 @@
             Paket menu menggabungkan kombinasi masakan dari Dapur Gizi agar Anda bisa memilih menu harian hanya dalam 1 kali klik.
           </p>
           <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
-            <button @click="openAddPackageModal" 
-                    class="px-6 py-3 rounded-2xl text-xs sm:text-sm font-bold bg-caramel-500 hover:bg-caramel-600 text-white shadow-card transition inline-flex items-center gap-2">
-              <i data-lucide="plus" class="w-4 h-4"></i>
-              <span>+ Buat Paket Menu Baru</span>
+            <button type="button"
+                    @click="openAddPackageModal"
+                    title="Buat Paket Menu Baru"
+                    aria-label="Buat Paket Menu Baru"
+                    class="w-11 h-11 rounded-2xl bg-caramel-500 hover:bg-caramel-600 text-white shadow-card transition inline-flex items-center justify-center cursor-pointer">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
             </button>
             <button @click="pullSyncFromServer(false)" 
                     class="px-5 py-3 rounded-2xl text-xs sm:text-sm font-semibold bg-sage-50 hover:bg-sage-100 text-sage-800 border border-sage-300 transition inline-flex items-center gap-2 cursor-pointer">
@@ -2512,10 +2530,12 @@
               <p class="text-xs text-taupe-500">
                 {{ fruitSearchQuery ? 'Tidak ada buah yang cocok dengan pencarian "' + fruitSearchQuery + '".' : 'Belum ada bahan berkategori "Buah Buahan" di Master Bahan.' }}
               </p>
-              <button type="button" @click="openAddMasterIngredientModal('', 'Buah Buahan')"
-                      class="px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-xs inline-flex items-center gap-1.5 cursor-pointer">
-                <i data-lucide="plus" class="w-4 h-4"></i>
-                <span>+ Tambah Buah ke Master Bahan</span>
+              <button type="button"
+                      @click="openAddMasterIngredientModal('', 'Buah Buahan')"
+                      title="Tambah Buah ke Master Bahan"
+                      aria-label="Tambah Buah ke Master Bahan"
+                      class="w-10 h-10 rounded-xl bg-rose-600 hover:bg-rose-700 text-white shadow-xs inline-flex items-center justify-center cursor-pointer">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
               </button>
             </div>
 
@@ -2718,10 +2738,12 @@
               <p class="text-xs text-taupe-500">
                 {{ snackSearchQuery ? 'Tidak ada cemilan yang cocok dengan pencarian "' + snackSearchQuery + '".' : 'Belum ada resep berkategori "Cemilan" di Dapur Gizi.' }}
               </p>
-              <button type="button" @click="openAddFoodModalWithCategory('dessert')"
-                      class="px-4 py-2 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white shadow-xs inline-flex items-center gap-1.5 cursor-pointer">
-                <i data-lucide="plus" class="w-4 h-4"></i>
-                <span>+ Buat Resep Cemilan Baru</span>
+              <button type="button"
+                      @click="openAddFoodModalWithCategory('dessert')"
+                      title="Buat Resep Cemilan Baru"
+                      aria-label="Buat Resep Cemilan Baru"
+                      class="w-10 h-10 rounded-xl bg-amber-600 hover:bg-amber-700 text-white shadow-xs inline-flex items-center justify-center cursor-pointer">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
               </button>
             </div>
 
@@ -2874,9 +2896,10 @@
                 <!-- Add Fridge Stock Button -->
                 <button type="button"
                         @click="openAddStockModal()"
-                        class="flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-2xl text-xs font-bold bg-caramel-500 hover:bg-caramel-600 text-white shadow-card transition cursor-pointer min-h-[40px]">
-                  <i data-lucide="plus" class="w-4 h-4"></i>
-                  <span>+ Sisa Masakan</span>
+                        title="Catat Sisa Masakan"
+                        aria-label="Catat Sisa Masakan"
+                        class="w-10 h-10 rounded-2xl bg-caramel-500 hover:bg-caramel-600 text-white shadow-card transition flex items-center justify-center cursor-pointer flex-shrink-0">
+                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
                 </button>
               </div>
 
@@ -2891,9 +2914,10 @@
                 </button>
                 <button type="button"
                         @click="openAddPantryModal()"
-                        class="flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-bold bg-caramel-500 hover:bg-caramel-600 active:bg-caramel-700 text-white shadow-card transition cursor-pointer min-h-[40px]">
-                  <i data-lucide="plus" class="w-4 h-4"></i>
-                  <span>Catat Stok Bahan Baru</span>
+                        title="Catat Stok Bahan Baru"
+                        aria-label="Catat Stok Bahan Baru"
+                        class="w-10 h-10 rounded-2xl bg-caramel-500 hover:bg-caramel-600 active:bg-caramel-700 text-white shadow-card transition flex items-center justify-center cursor-pointer flex-shrink-0">
+                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
                 </button>
               </div>
             </div>
@@ -2959,8 +2983,10 @@
             <div class="flex flex-wrap items-center justify-center gap-2.5 pt-2">
               <button type="button"
                       @click="openAddStockModal()"
-                      class="px-5 py-2.5 rounded-2xl text-xs font-bold bg-caramel-500 hover:bg-caramel-600 text-white shadow-card transition min-h-[44px]">
-                + Catat Stok Kulkas
+                      title="Catat Stok Kulkas"
+                      aria-label="Catat Stok Kulkas"
+                      class="w-11 h-11 rounded-2xl bg-caramel-500 hover:bg-caramel-600 text-white shadow-card transition inline-flex items-center justify-center cursor-pointer">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
               </button>
               <button type="button"
                       @click="setTab('nutrisi')"
@@ -3237,9 +3263,10 @@
                 </span>
                 <button type="button"
                         @click="openAddPantryModal()"
-                        class="sm:hidden px-3.5 py-2 rounded-xl bg-caramel-500 hover:bg-caramel-600 active:bg-caramel-700 text-white font-bold text-xs flex items-center gap-1.5 min-h-[38px] shadow-2xs cursor-pointer">
-                  <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                  <span>Tambah</span>
+                        title="Tambah Stok Bahan"
+                        aria-label="Tambah Stok Bahan"
+                        class="sm:hidden w-9 h-9 rounded-xl bg-caramel-500 hover:bg-caramel-600 active:bg-caramel-700 text-white flex items-center justify-center shadow-2xs cursor-pointer flex-shrink-0">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
                 </button>
               </div>
 
@@ -3265,8 +3292,10 @@
             <div class="pt-2">
               <button type="button"
                       @click="openAddPantryModal()"
-                      class="px-5 py-2.5 rounded-2xl text-xs font-bold bg-caramel-500 hover:bg-caramel-600 active:bg-caramel-700 text-white shadow-card transition min-h-[44px]">
-                + Catat Stok Bahan Baru
+                      title="Catat Stok Bahan Baru"
+                      aria-label="Catat Stok Bahan Baru"
+                      class="w-11 h-11 rounded-2xl bg-caramel-500 hover:bg-caramel-600 active:bg-caramel-700 text-white shadow-card transition inline-flex items-center justify-center cursor-pointer">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
               </button>
             </div>
           </div>
@@ -3566,10 +3595,12 @@
           <!-- Action Toolbar: Copy to WA, Print, Filter -->
           <div class="mt-6 pt-5 border-t border-cream-100 flex flex-wrap items-center justify-between gap-3">
             <div class="flex flex-wrap items-center gap-2">
-              <button @click="openAddManualShoppingModal" 
-                      class="px-4 py-2.5 rounded-xl text-xs font-bold bg-caramel-500 hover:bg-caramel-600 text-white shadow-xs transition flex items-center gap-1.5 cursor-pointer">
-                <i data-lucide="plus-circle" class="w-4 h-4"></i>
-                <span>+ Tambah Belanja Stok</span>
+              <button type="button"
+                      @click="openAddManualShoppingModal"
+                      title="Tambah Belanja Stok"
+                      aria-label="Tambah Belanja Stok"
+                      class="w-10 h-10 rounded-xl bg-caramel-500 hover:bg-caramel-600 text-white shadow-xs transition flex items-center justify-center cursor-pointer flex-shrink-0">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
               </button>
 
               <button @click="copyShoppingListToWA" 
@@ -3666,9 +3697,12 @@
             <button @click="setTab('stok'); stockSubTab = 'pantry'" class="px-5 py-2.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs cursor-pointer">
               Lihat Stok Dapur
             </button>
-            <button @click="openAddManualShoppingModal" class="px-5 py-2.5 rounded-xl text-xs font-bold bg-caramel-500 hover:bg-caramel-600 text-white shadow-xs cursor-pointer flex items-center gap-1.5">
-              <i data-lucide="plus-circle" class="w-4 h-4"></i>
-              <span>+ Tambah Belanja Stok</span>
+            <button type="button"
+                    @click="openAddManualShoppingModal"
+                    title="Tambah Belanja Stok"
+                    aria-label="Tambah Belanja Stok"
+                    class="w-10 h-10 rounded-xl bg-caramel-500 hover:bg-caramel-600 text-white shadow-xs cursor-pointer flex items-center justify-center">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
             </button>
           </div>
         </div>
@@ -3687,9 +3721,12 @@
             <button @click="setTab('isi')" class="px-5 py-2.5 rounded-xl text-xs font-bold bg-taupe-700 hover:bg-taupe-800 text-white shadow-xs cursor-pointer">
               Atur Menu Masak
             </button>
-            <button @click="openAddManualShoppingModal" class="px-5 py-2.5 rounded-xl text-xs font-bold bg-caramel-500 hover:bg-caramel-600 text-white shadow-xs cursor-pointer flex items-center gap-1.5">
-              <i data-lucide="plus-circle" class="w-4 h-4"></i>
-              <span>+ Tambah Belanja Stok</span>
+            <button type="button"
+                    @click="openAddManualShoppingModal"
+                    title="Tambah Belanja Stok"
+                    aria-label="Tambah Belanja Stok"
+                    class="w-10 h-10 rounded-xl bg-caramel-500 hover:bg-caramel-600 text-white shadow-xs cursor-pointer flex items-center justify-center">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
             </button>
           </div>
         </div>
@@ -4421,9 +4458,11 @@
                 <i data-lucide="shopping-bag" class="w-3.5 h-3.5 text-taupe-500"></i>
                 <span>Daftar Bahan Belanja untuk Menu Ini</span>
               </label>
-              <button @click="addIngredientRowToModal" type="button" 
-                      class="text-[11px] font-bold text-espresso-800 bg-cream-100 hover:bg-cream-200 px-2.5 py-1.5 rounded-lg transition active:scale-95">
-                + Tambah Bahan
+              <button @click="addIngredientRowToModal" type="button"
+                      title="Tambah Bahan"
+                      aria-label="Tambah Bahan"
+                      class="w-8 h-8 rounded-lg bg-caramel-500 hover:bg-caramel-600 text-white flex items-center justify-center transition active:scale-95 cursor-pointer shadow-2xs">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
               </button>
             </div>
 
@@ -6285,9 +6324,12 @@
                 Semua Resep ({{ foodItems.length }})
               </button>
             </div>
-            <button type="button" @click="modalAddSnack.show = false; openAddFoodModalWithCategory('dessert')"
-                    class="text-[11px] font-bold text-caramel-600 hover:text-caramel-800 flex items-center gap-1 cursor-pointer">
-              <span>+ Resep Baru</span>
+            <button type="button"
+                    @click="modalAddSnack.show = false; openAddFoodModalWithCategory('dessert')"
+                    title="Buat Resep Cemilan Baru"
+                    aria-label="Buat Resep Cemilan Baru"
+                    class="w-7 h-7 rounded-lg bg-caramel-500 hover:bg-caramel-600 text-white flex items-center justify-center cursor-pointer shadow-2xs">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
             </button>
           </div>
 
@@ -6306,10 +6348,12 @@
             <p class="text-[11px] text-taupe-500 max-w-xs mx-auto leading-relaxed">
               Tambahkan resep masakan dengan kategori <strong>Cemilan</strong> di Dapur Gizi agar bahannya bisa otomatis dibelanjakan.
             </p>
-            <button type="button" @click="modalAddSnack.show = false; openAddFoodModalWithCategory('dessert')"
-                    class="px-4 py-2 rounded-xl text-xs font-bold bg-caramel-500 hover:bg-caramel-600 text-white shadow-xs inline-flex items-center gap-1.5 cursor-pointer">
-              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-              <span>+ Buat Resep Cemilan Baru</span>
+            <button type="button"
+                    @click="modalAddSnack.show = false; openAddFoodModalWithCategory('dessert')"
+                    title="Buat Resep Cemilan Baru"
+                    aria-label="Buat Resep Cemilan Baru"
+                    class="w-10 h-10 rounded-xl bg-caramel-500 hover:bg-caramel-600 text-white shadow-xs inline-flex items-center justify-center cursor-pointer">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
             </button>
           </div>
 
@@ -6813,8 +6857,10 @@
               <button v-if="!modalDishDetail.readOnly"
                       type="button"
                       @click="editFoodModal(modalDishDetail.food); modalDishDetail.show = false;"
-                      class="px-3 py-1.5 rounded-xl bg-caramel-500 hover:bg-caramel-600 text-white font-bold text-xs shadow-xs cursor-pointer">
-                + Tambah Bahan Resep
+                      title="Tambah Bahan Resep"
+                      aria-label="Tambah Bahan Resep"
+                      class="w-9 h-9 rounded-xl bg-caramel-500 hover:bg-caramel-600 text-white shadow-xs cursor-pointer inline-flex items-center justify-center">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
               </button>
             </div>
           </div>
