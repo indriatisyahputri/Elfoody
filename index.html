@@ -760,9 +760,6 @@
                   <div class="text-xs text-taupe-500">
                     Belum ada hidangan <strong>{{ slot.label }}</strong> hari ini
                   </div>
-                  <div class="text-[10.5px] text-taupe-400">
-                    Jadwal dapat diatur melalui menu Jadwal
-                  </div>
                 </div>
               </div>
 
@@ -931,12 +928,9 @@
 
           <!-- Empty State -->
           <div v-if="activeSnackList.length === 0" 
-               class="p-6 rounded-xl bg-cream-50/60 border border-dashed border-cream-300 text-center space-y-2">
+               class="p-6 rounded-xl bg-cream-50/60 border border-dashed border-cream-300 text-center space-y-1.5">
             <div class="text-2xl">🍪</div>
-            <div class="text-xs font-bold text-espresso-900">Belum Ada Cemilan yang Aktif</div>
-            <p class="text-[11px] text-taupe-500 max-w-sm mx-auto">
-              Tambahkan daftar cemilan melalui menu Rencana. Bahannya otomatis masuk daftar belanja pekan yang dipilih.
-            </p>
+            <div class="text-xs font-bold text-espresso-900">Belum Ada Cemilan Aktif</div>
           </div>
 
           <!-- Active Snacks Grid -->
@@ -1121,14 +1115,11 @@
             <div v-if="activeWeeklyPoolEntries.length === 0"
                  class="p-8 rounded-2xl bg-cream-50/70 border border-dashed border-cream-300 text-center space-y-3">
               <div class="text-4xl">🍱</div>
-              <div class="text-sm font-bold text-espresso-900">Belum Ada Paket Menu yang Dipilih</div>
-              <p class="text-xs text-taupe-500 max-w-md mx-auto leading-relaxed">
-                Sesuai alur baru, silakan buka menu <strong>Paket Menu</strong> untuk memilih paket-paket yang ingin dimasak dalam sepekan. Setelah dipilih, paket otomatis muncul di sini!
-              </p>
+              <div class="text-sm font-bold text-espresso-900">Belum Ada Paket Menu Dipilih</div>
               <button @click="setTab('paket')"
                       class="px-5 py-2.5 rounded-xl text-xs font-bold bg-caramel-500 hover:bg-caramel-600 text-white shadow-card inline-flex items-center gap-2 cursor-pointer min-h-[42px]">
                 <i data-lucide="layers" class="w-4 h-4"></i>
-                <span>Buka Menu Rencana &rarr;</span>
+                <span>Buka Menu Paket &rarr;</span>
               </button>
             </div>
 
@@ -1619,11 +1610,6 @@
           <h3 class="text-base sm:text-lg font-serif font-bold text-espresso-900">
             {{ foodCategoryFilter === 'all' && !foodSearchQuery ? 'Dapur Gizi Masih Kosong' : 'Tidak Ditemukan Masakan' }}
           </h3>
-          <p class="text-xs sm:text-sm text-espresso-600 max-w-md mx-auto leading-relaxed">
-            {{ foodCategoryFilter === 'all' && !foodSearchQuery 
-               ? 'Anda siap mengisinya dari 0! Tambahkan masakan pertama Anda untuk 6 kategori gizi (Karbohidrat, Protein, Sayur, Buah, Tambahan, Cemilan) beserta daftar bahan belanjanya.' 
-               : 'Tidak ada masakan yang cocok dengan filter kategori atau kata kunci pencarian.' }}
-          </p>
           <button type="button"
                   @click="openAddFoodModal"
                   title="Tambah Masakan Pertama"
@@ -1888,13 +1874,8 @@
             </div>
             <div class="space-y-1">
               <h3 class="font-bold text-base sm:text-lg text-espresso-900">
-                {{ masterIngSearchQuery || masterIngGroupFilter !== 'all' ? 'Tidak Ada Bahan Yang Cocok' : 'Belum Ada Bahan Terdaftar' }}
+                {{ masterIngSearchQuery || masterIngGroupFilter !== 'all' ? 'Tidak Ada Bahan yang Cocok' : 'Belum Ada Bahan Terdaftar' }}
               </h3>
-              <p class="text-xs text-taupe-500 max-w-md mx-auto leading-relaxed">
-                {{ masterIngSearchQuery || masterIngGroupFilter !== 'all'
-                  ? 'Coba ganti kata kunci pencarian atau ubah filter kategori di atas.'
-                  : 'Klik tombol + untuk mendaftarkan bahan pertama Anda ke Master List.' }}
-              </p>
             </div>
             <div class="flex flex-wrap items-center justify-center gap-2.5 pt-2">
               <button type="button"
@@ -2420,12 +2401,9 @@
 
             <!-- Empty State for Selected Fruits -->
             <div v-if="activeCycleFruits.length === 0" 
-                 class="p-8 rounded-2xl bg-cream-50/60 border border-dashed border-cream-300 text-center space-y-2">
+                 class="p-8 rounded-2xl bg-cream-50/60 border border-dashed border-cream-300 text-center space-y-1.5">
               <div class="text-3xl">🍎</div>
-              <div class="text-sm font-bold text-espresso-900">Belum Ada Buah yang Dipilih untuk Pekan Ini</div>
-              <p class="text-xs text-taupe-500 max-w-md mx-auto">
-                Pilih buah-buahan dari katalog Master Bahan di bawah ini. Buah yang Anda pilih akan otomatis tercantum di daftar belanja hari Jumat!
-              </p>
+              <div class="text-sm font-bold text-espresso-900">Belum Ada Buah Dipilih</div>
             </div>
 
             <!-- Grid of Selected Fruits in Cycle with Cover Images -->
@@ -2613,12 +2591,9 @@
 
             <!-- Empty State for Selected Snacks -->
             <div v-if="activeWeeklySnacks.length === 0" 
-                 class="p-8 rounded-2xl bg-cream-50/60 border border-dashed border-cream-300 text-center space-y-2">
+                 class="p-8 rounded-2xl bg-cream-50/60 border border-dashed border-cream-300 text-center space-y-1.5">
               <div class="text-3xl">🍪</div>
-              <div class="text-sm font-bold text-espresso-900">Belum Ada Cemilan yang Dipilih untuk Pekan Ini</div>
-              <p class="text-xs text-taupe-500 max-w-md mx-auto">
-                Pilih cemilan dari resep di bawah ini. Bahan pembuatannya akan otomatis diakumulasikan ke daftar belanja Jumat pekan yang Anda pilih!
-              </p>
+              <div class="text-sm font-bold text-espresso-900">Belum Ada Cemilan Dipilih</div>
             </div>
 
             <!-- Grid of Selected Snacks in Cycle with Cute 3D Covers -->
@@ -3266,13 +3241,8 @@
             </div>
             <div class="space-y-1">
               <h3 class="font-bold text-base sm:text-lg text-espresso-900">
-                {{ pantrySearchQuery || pantryGroupFilter !== 'all' ? 'Tidak Ada Bahan Yang Cocok' : 'Belum Ada Stok Bahan Dapur Tercatat' }}
+                {{ pantrySearchQuery || pantryGroupFilter !== 'all' ? 'Tidak Ada Bahan yang Cocok' : 'Belum Ada Stok Bahan Dapur' }}
               </h3>
-              <p class="text-xs text-taupe-500 max-w-md mx-auto leading-relaxed">
-                {{ pantrySearchQuery || pantryGroupFilter !== 'all'
-                  ? 'Coba ubah kata kunci pencarian atau ganti filter kelompok bahan di atas.'
-                  : 'Catat stok bumbu dapur, rempah, telur, atau persediaan lain yang masih tersimpan di rumah agar daftar belanja otomatis memberi tahu.' }}
-              </p>
             </div>
             <div class="pt-2">
               <button type="button"
@@ -3698,10 +3668,7 @@
           <div class="w-16 h-16 mx-auto rounded-3xl bg-cream-100 flex items-center justify-center text-taupe-400">
             <i data-lucide="shopping-basket" class="w-8 h-8"></i>
           </div>
-          <h3 class="text-base font-bold text-espresso-900">Belum Ada Daftar Belanja untuk Siklus Ini</h3>
-          <p class="text-xs text-taupe-500 max-w-md mx-auto">
-            Daftar belanja otomatis terisi dari menu yang diatur di <strong>Isi Menu</strong>, atau Anda bisa langsung menambahkan belanja stok manual untuk kebutuhan dapur.
-          </p>
+          <h3 class="text-base font-bold text-espresso-900">Belum Ada Daftar Belanja</h3>
           <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
             <button @click="setTab('isi')" class="px-5 py-2.5 rounded-xl text-xs font-bold bg-taupe-700 hover:bg-taupe-800 text-white shadow-xs cursor-pointer">
               Atur Menu Masak
