@@ -2817,12 +2817,6 @@
                   <span>Kurangi Stok Masak / Prep</span>
                 </button>
                 <button type="button"
-                        @click="openPantryBatchAdjustModal()"
-                        class="flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-bold bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 text-white shadow-card transition cursor-pointer min-h-[40px]">
-                  <i data-lucide="sliders-horizontal" class="w-4 h-4 text-emerald-100"></i>
-                  <span>Tambah / Kurang Stok</span>
-                </button>
-                <button type="button"
                         @click="openAddPantryModal()"
                         class="flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-bold bg-caramel-500 hover:bg-caramel-600 active:bg-caramel-700 text-white shadow-card transition cursor-pointer min-h-[40px]">
                   <i data-lucide="plus" class="w-4 h-4"></i>
@@ -3295,14 +3289,146 @@
               </div>
 
               <!-- Card Actions -->
-              <div class="flex items-center justify-end gap-2 pt-2 border-t border-cream-100">
+              <div class="flex items-center gap-2 pt-2 border-t border-cream-100">
+                <button v-if="!isStapleIngredient(item.group, item.name)"
+                        type="button"
+                        @click="openSinglePantryAdjustModal(item)"
+                        class="flex-grow min-h-[40px] px-3 py-2 rounded-xl text-xs font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition flex items-center justify-center gap-1.5 cursor-pointer">
+                  <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+                  <span>Tambah / Kurang</span>
+                </button>
                 <button type="button"
                         @click="confirmDeletePantryStock(item.id)"
                         title="Hapus stok bahan ini"
-                        class="w-full min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-bold bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 transition cursor-pointer flex items-center justify-center gap-1.5">
+                        class="min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-bold bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 transition cursor-pointer flex items-center justify-center gap-1.5"
+                        :class="isStapleIngredient(item.group, item.name) ? 'w-full' : ''">
                   <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                   <span>Hapus</span>
                 </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Laporan Bahan Busuk per Bulan (%) -->
+          <div class="bg-white rounded-3xl border border-cream-200 shadow-card p-5 sm:p-6 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-cream-100">
+              <div class="flex items-center gap-2.5">
+                <span class="w-9 h-9 rounded-2xl bg-rose-50 border border-rose-200 flex items-center justify-center text-lg flex-shrink-0">🥀</span>
+                <div>
+                  <h3 class="font-serif font-bold text-base sm:text-lg text-espresso-900 leading-tight">
+                    Laporan Bahan Busuk Bulanan
+                  </h3>
+                  <p class="text-[11px] text-taupe-500 mt-0.5">
+                    Persentase bahan yang busuk dari total stok tiap bulan untuk evaluasi belanja &amp; penyimpanan.
+                  </p>
+                </div>
+              </div>
+
+              <!-- Month Selector -->
+              <div class="flex items-center gap-2 self-start sm:self-center">
+                <label class="text-[10px] font-bold uppercase tracking-wider text-taupe-500">Bulan:</label>
+                <select v-model="selectedSpoilageMonth"
+                        class="px-3 py-2 rounded-xl text-xs font-bold text-espresso-900 bg-cream-50 border border-cream-300 focus:outline-none focus:ring-2 focus:ring-rose-400 cursor-pointer">
+                  <option v-for="mKey in availableSpoilageMonths" :key="mKey" :value="mKey">
+                    {{ formatMonthLabel(mKey) }}
+                  </option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Per-Month Pills Summary (when multiple months have data) -->
+            <div v-if="allMonthsSpoilageSummary.length > 1" class="flex flex-wrap items-center gap-2">
+              <button v-for="mSum in allMonthsSpoilageSummary" :key="mSum.monthKey"
+                      type="button"
+                      @click="selectedSpoilageMonth = mSum.monthKey"
+                      class="px-3 py-1.5 rounded-xl text-[11px] font-bold border transition cursor-pointer flex items-center gap-1.5"
+                      :class="selectedSpoilageMonth === mSum.monthKey
+                        ? 'bg-espresso-900 text-white border-espresso-900 shadow-2xs'
+                        : 'bg-cream-50 hover:bg-cream-100 text-espresso-800 border-cream-200'">
+                <span>{{ formatMonthLabel(mSum.monthKey) }}</span>
+                <span class="px-1.5 py-0.2 rounded-md text-[10px]"
+                      :class="mSum.spoiledIngredientCount > 0 ? 'bg-rose-500 text-white' : 'bg-emerald-100 text-emerald-800'">
+                  {{ mSum.spoiledIngredientCount > 0 ? (mSum.avgSpoilPercent + '% (' + mSum.spoiledIngredientCount + ' bahan)') : '0%' }}
+                </span>
+              </button>
+            </div>
+
+            <!-- Headline Stats for Selected Month -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div class="p-3 rounded-2xl bg-rose-50/70 border border-rose-200/80">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-rose-700">Bahan Mengalami Busuk</div>
+                <div class="text-lg font-extrabold text-rose-950 mt-0.5">
+                  {{ monthlySpoilageReport.spoiledIngredientCount }}
+                  <span class="text-xs font-semibold text-rose-700">
+                    / {{ monthlySpoilageReport.totalTrackedCount }} bahan ({{ monthlySpoilageReport.affectedIngredientPercent }}%)
+                  </span>
+                </div>
+              </div>
+              <div class="p-3 rounded-2xl bg-amber-50/70 border border-amber-200/80">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-amber-800">Rata-rata % Busuk Bahan</div>
+                <div class="text-lg font-extrabold text-amber-950 mt-0.5">
+                  {{ monthlySpoilageReport.avgSpoilPercent }}%
+                </div>
+              </div>
+              <div class="p-3 rounded-2xl bg-cream-50 border border-cream-200">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-taupe-600">Total Kejadian Busuk</div>
+                <div class="text-lg font-extrabold text-espresso-900 mt-0.5">
+                  {{ monthlySpoilageReport.totalEvents }}x dicatat
+                </div>
+              </div>
+            </div>
+
+            <!-- Empty Spoilage State -->
+            <div v-if="monthlySpoilageReport.items.length === 0"
+                 class="p-6 rounded-2xl bg-emerald-50/60 border border-dashed border-emerald-200 text-center space-y-1">
+              <div class="text-xl">🌿</div>
+              <div class="text-xs font-bold text-emerald-900">
+                Tidak ada bahan busuk tercatat di {{ formatMonthLabel(selectedSpoilageMonth) }}
+              </div>
+              <p class="text-[11px] text-emerald-800/80">
+                Saat mengurangi stok karena rusak/busuk via tombol Tambah / Kurang, persentasenya akan otomatis muncul di daftar ini.
+              </p>
+            </div>
+
+            <!-- Monthly Spoilage List Per Ingredient (%) -->
+            <div v-else class="space-y-2.5">
+              <div v-for="sp in monthlySpoilageReport.items" :key="sp.key"
+                   class="p-3.5 rounded-2xl bg-cream-50/60 border border-cream-200 space-y-2">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="text-base flex-shrink-0">{{ getGroupIcon(sp.group) }}</span>
+                    <div class="min-w-0">
+                      <div class="font-bold text-xs sm:text-sm text-espresso-900 truncate">{{ sp.name }}</div>
+                      <div class="text-[11px] text-taupe-600 mt-0.5">
+                        Busuk <strong class="text-rose-800">{{ formatQtyNumber(sp.spoiledQty) }} {{ sp.unit }}</strong>
+                        dari total stok <strong class="text-espresso-800">{{ formatQtyNumber(sp.totalHandledQty) }} {{ sp.unit }}</strong>
+                        • {{ sp.eventCount }}x kejadian
+                      </div>
+                    </div>
+                  </div>
+                  <span class="px-2.5 py-1 rounded-full text-xs font-extrabold border flex-shrink-0"
+                        :class="sp.percent >= 30 ? 'bg-rose-100 text-rose-800 border-rose-300' : (sp.percent >= 10 ? 'bg-amber-100 text-amber-900 border-amber-300' : 'bg-cream-100 text-espresso-800 border-cream-300')">
+                    {{ sp.percent }}% Busuk
+                  </span>
+                </div>
+
+                <!-- Visual % Bar -->
+                <div class="w-full h-2 rounded-full bg-cream-200 overflow-hidden">
+                  <div class="h-full rounded-full transition-all duration-300"
+                       :class="sp.percent >= 30 ? 'bg-rose-500' : (sp.percent >= 10 ? 'bg-amber-500' : 'bg-emerald-500')"
+                       :style="{ width: Math.min(100, sp.percent) + '%' }"></div>
+                </div>
+
+                <!-- Event Entries Summary -->
+                <div class="flex flex-wrap gap-1.5 pt-0.5">
+                  <span v-for="ev in sp.events" :key="ev.id"
+                        class="inline-flex items-center gap-1.5 text-[10px] px-2 py-0.5 rounded-lg bg-white border border-cream-200 text-taupe-700">
+                    <span>📅 {{ formatShortDate(ev.eventDate) }}: −{{ formatQtyNumber(ev.deltaQty) }} {{ ev.unit }}</span>
+                    <span v-if="ev.reasonNote" class="text-taupe-500 italic">({{ ev.reasonNote }})</span>
+                    <button type="button" @click="deletePantryStockLog(ev.id)" title="Hapus catatan log ini"
+                            class="text-taupe-400 hover:text-red-600 cursor-pointer font-bold">✕</button>
+                  </span>
+                </div>
               </div>
             </div>
           </div>
@@ -5124,126 +5250,132 @@
     </div>
 
     <!-- ======================================================== -->
-    <!-- MODAL: TAMBAH / KURANGI QTY STOK DAPUR (BATCH)           -->
+    <!-- MODAL: TAMBAH / KURANG QTY STOK BAHAN (PER ITEM + REASON)-->
     <!-- ======================================================== -->
     <div v-if="modalAdjustPantryStock.show" class="fixed inset-0 z-50 flex sm:items-center items-end justify-center p-0 sm:p-4 bg-black/45 backdrop-blur-xs">
-      <div class="bg-white max-w-xl w-full rounded-t-[32px] sm:rounded-3xl border-t sm:border border-cream-200 shadow-hover p-5 sm:p-7 space-y-4 max-h-[90vh] overflow-y-auto ios-scroll ios-safe-bottom">
+      <div class="bg-white max-w-md w-full rounded-t-[32px] sm:rounded-3xl border-t sm:border border-cream-200 shadow-hover p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto ios-scroll ios-safe-bottom">
         <div class="sm:hidden w-12 h-1.5 rounded-full bg-taupe-300 mx-auto -mt-2 mb-2"></div>
 
         <!-- Header -->
         <div class="flex items-center justify-between pb-3 border-b border-cream-100">
-          <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-2xl bg-emerald-100 text-emerald-800 flex items-center justify-center text-xl shadow-2xs border border-emerald-200">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-10 h-10 rounded-2xl bg-emerald-100 text-emerald-800 flex items-center justify-center text-xl shadow-2xs border border-emerald-200 flex-shrink-0">
               ⚖️
             </div>
-            <div>
-              <h3 class="font-serif font-bold text-base sm:text-lg text-espresso-900">
-                Tambah / Kurang Stok Bahan
+            <div class="min-w-0">
+              <h3 class="font-serif font-bold text-base sm:text-lg text-espresso-900 truncate">
+                {{ modalAdjustPantryStock.name }}
               </h3>
               <p class="text-xs text-taupe-500 mt-0.5">
-                Pilih <strong>+ Tambah</strong> atau <strong>− Kurangi</strong> lalu isi jumlah perubahan qty.
+                Stok saat ini: <strong class="text-espresso-900">{{ formatQtyNumber(modalAdjustPantryStock.currentQty) }} {{ modalAdjustPantryStock.unit }}</strong>
               </p>
             </div>
           </div>
-          <button type="button" @click="modalAdjustPantryStock.show = false" class="text-taupe-400 hover:text-espresso-800 p-1 cursor-pointer">
+          <button type="button" @click="modalAdjustPantryStock.show = false" class="text-taupe-400 hover:text-espresso-800 p-1 cursor-pointer flex-shrink-0">
             <i data-lucide="x" class="w-5 h-5"></i>
           </button>
         </div>
 
-        <!-- Note for Staples -->
-        <div class="px-3 py-2 rounded-xl bg-amber-50/80 border border-amber-200/70 text-[11px] text-amber-900 flex items-center gap-2">
-          <span class="text-base flex-shrink-0">💡</span>
-          <span>Bahan <strong>Persausan, Tepung &amp; Bumbu</strong> diatur lewat indikator 🟢 Full / 🟡 Sedikit / 🔴 Habis di halaman Stok Bahan.</span>
-        </div>
-
-        <!-- Search Input -->
-        <div v-if="modalAdjustPantryStock.rows.length > 0" class="relative">
-          <i data-lucide="search" class="w-4 h-4 text-taupe-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-          <input type="text"
-                 v-model="modalAdjustPantryStock.searchQuery"
-                 placeholder="Cari bahan stok yang ingin ditambah / dikurangi..."
-                 class="w-full pl-10 pr-8 py-2.5 rounded-xl text-xs bg-cream-50 border border-cream-200 font-semibold text-espresso-900 focus:outline-none focus:ring-2 focus:ring-emerald-500">
-        </div>
-
-        <!-- Empty State -->
-        <div v-if="modalAdjustPantryStock.rows.length === 0"
-             class="p-6 rounded-2xl bg-cream-50 border border-dashed border-cream-200 text-center space-y-1.5">
-          <div class="text-2xl">🧺</div>
-          <div class="text-xs font-bold text-espresso-800">Belum ada stok bahan berhitungan qty.</div>
-          <p class="text-[11px] text-taupe-500">Tambahkan bahan lewat tombol "+ Catat Stok Bahan Baru" atau saat ceklis belanja.</p>
-        </div>
-
-        <!-- Rows -->
-        <div v-else class="space-y-2.5 max-h-[360px] overflow-y-auto pr-1">
-          <div v-for="row in filteredAdjustPantryRows" :key="row.id"
-               class="p-3 sm:p-3.5 rounded-2xl border transition space-y-2.5"
-               :class="(parseIngredientQtyNumber(row.deltaQty) || 0) > 0 ? 'bg-emerald-50/35 border-emerald-300 shadow-2xs' : 'bg-white border-cream-200'">
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-2 min-w-0">
-                <span class="text-sm flex-shrink-0">{{ getGroupIcon(row.group) }}</span>
-                <span class="font-bold text-xs text-espresso-900 truncate">{{ row.name }}</span>
-              </div>
-              <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-lg bg-cream-100 text-espresso-800 border border-cream-200 whitespace-nowrap flex-shrink-0">
-                Saat ini: {{ formatQtyNumber(row.currentQty) }} {{ row.unit }}
-              </span>
-            </div>
-
-            <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-cream-100">
-              <div class="inline-flex p-0.5 rounded-xl bg-cream-100 border border-cream-200">
-                <button type="button"
-                        @click="row.mode = 'add'"
-                        class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition cursor-pointer"
-                        :class="row.mode === 'add' ? 'bg-emerald-600 text-white shadow-2xs' : 'text-taupe-600 hover:text-espresso-900'">
-                  + Tambah
-                </button>
-                <button type="button"
-                        @click="row.mode = 'sub'"
-                        class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition cursor-pointer"
-                        :class="row.mode === 'sub' ? 'bg-rose-600 text-white shadow-2xs' : 'text-taupe-600 hover:text-espresso-900'">
-                  − Kurangi
-                </button>
-              </div>
-
-              <div class="flex items-center gap-1.5">
-                <input type="number"
-                       step="any"
-                       min="0"
-                       v-model="row.deltaQty"
-                       placeholder="0"
-                       class="w-20 px-2.5 py-1.5 rounded-xl text-xs font-bold text-espresso-900 bg-cream-50 border border-cream-300 text-center focus:outline-none focus:ring-2 focus:ring-emerald-500">
-                <span class="text-xs font-bold text-taupe-700">{{ row.unit }}</span>
-              </div>
-            </div>
-
-            <div v-if="(parseIngredientQtyNumber(row.deltaQty) || 0) > 0"
-                 class="text-[11px] font-bold px-2.5 py-1 rounded-lg border flex items-center justify-between"
-                 :class="row.mode === 'add' ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-amber-50 text-amber-900 border-amber-200'">
-              <span>{{ row.mode === 'add' ? 'Ditambah' : 'Dikurangi' }} {{ formatQtyNumber(parseIngredientQtyNumber(row.deltaQty)) }} {{ row.unit }}</span>
-              <span>Stok baru: {{ formatQtyNumber(previewAdjustNewQty(row)) }} {{ row.unit }}</span>
-            </div>
+        <!-- Mode Toggle: Penambahan vs Pengurangan -->
+        <div class="space-y-1.5">
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-taupe-600">Pilih Penyesuaian Stok:</label>
+          <div class="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-cream-100 border border-cream-200">
+            <button type="button"
+                    @click="modalAdjustPantryStock.mode = 'add'"
+                    class="py-2.5 px-3 rounded-xl text-xs font-bold transition cursor-pointer flex items-center justify-center gap-1.5"
+                    :class="modalAdjustPantryStock.mode === 'add' ? 'bg-emerald-600 text-white shadow-xs' : 'text-espresso-700 hover:bg-cream-50'">
+              <span>➕</span>
+              <span>Penambahan Stok</span>
+            </button>
+            <button type="button"
+                    @click="modalAdjustPantryStock.mode = 'sub'"
+                    class="py-2.5 px-3 rounded-xl text-xs font-bold transition cursor-pointer flex items-center justify-center gap-1.5"
+                    :class="modalAdjustPantryStock.mode === 'sub' ? 'bg-rose-600 text-white shadow-xs' : 'text-espresso-700 hover:bg-cream-50'">
+              <span>➖</span>
+              <span>Pengurangan Stok</span>
+            </button>
           </div>
+        </div>
+
+        <!-- Qty Input + Preview -->
+        <div class="space-y-1.5">
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-taupe-600">
+            Jumlah {{ modalAdjustPantryStock.mode === 'add' ? 'Penambahan' : 'Pengurangan' }} ({{ modalAdjustPantryStock.unit }}):
+          </label>
+          <div class="flex items-center gap-2">
+            <input type="number"
+                   step="any"
+                   min="0"
+                   v-model="modalAdjustPantryStock.deltaQty"
+                   placeholder="Masukkan jumlah..."
+                   class="flex-1 px-3.5 py-2.5 rounded-xl text-sm font-extrabold text-espresso-900 bg-cream-50 border border-cream-300 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            <span class="px-3 py-2.5 rounded-xl bg-cream-100 border border-cream-200 text-xs font-bold text-espresso-800">
+              {{ modalAdjustPantryStock.unit }}
+            </span>
+          </div>
+          <div v-if="(parseIngredientQtyNumber(modalAdjustPantryStock.deltaQty) || 0) > 0"
+               class="text-xs font-bold px-3 py-2 rounded-xl border flex items-center justify-between"
+               :class="modalAdjustPantryStock.mode === 'add' ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-amber-50 text-amber-900 border-amber-200'">
+            <span>{{ modalAdjustPantryStock.mode === 'add' ? 'Setelah ditambah:' : 'Setelah dikurangi:' }}</span>
+            <span>{{ formatQtyNumber(previewSingleAdjustNewQty) }} {{ modalAdjustPantryStock.unit }}</span>
+          </div>
+        </div>
+
+        <!-- Reason Options: Lebih, Busuk, Lainnya -->
+        <div class="space-y-1.5">
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-taupe-600">Alasan (Reason):</label>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button"
+                    @click="modalAdjustPantryStock.reasonType = 'lebih'"
+                    class="py-2.5 px-2 rounded-xl text-xs font-bold border transition cursor-pointer flex items-center justify-center gap-1"
+                    :class="modalAdjustPantryStock.reasonType === 'lebih'
+                      ? 'bg-espresso-800 text-white border-espresso-900 shadow-xs'
+                      : 'bg-cream-50 text-espresso-800 border-cream-200 hover:bg-cream-100'">
+              <span>📦</span>
+              <span>Lebih</span>
+            </button>
+            <button type="button"
+                    @click="modalAdjustPantryStock.reasonType = 'busuk'"
+                    class="py-2.5 px-2 rounded-xl text-xs font-bold border transition cursor-pointer flex items-center justify-center gap-1"
+                    :class="modalAdjustPantryStock.reasonType === 'busuk'
+                      ? 'bg-rose-600 text-white border-rose-700 shadow-xs'
+                      : 'bg-cream-50 text-espresso-800 border-cream-200 hover:bg-rose-50 hover:text-rose-700'">
+              <span>🥀</span>
+              <span>Busuk</span>
+            </button>
+            <button type="button"
+                    @click="modalAdjustPantryStock.reasonType = 'lainnya'"
+                    class="py-2.5 px-2 rounded-xl text-xs font-bold border transition cursor-pointer flex items-center justify-center gap-1"
+                    :class="modalAdjustPantryStock.reasonType === 'lainnya'
+                      ? 'bg-caramel-600 text-white border-caramel-700 shadow-xs'
+                      : 'bg-cream-50 text-espresso-800 border-cream-200 hover:bg-cream-100'">
+              <span>📝</span>
+              <span>Lainnya</span>
+            </button>
+          </div>
+          <p v-if="modalAdjustPantryStock.reasonType === 'busuk'" class="text-[10.5px] text-rose-700 font-medium">
+            Dicatat otomatis ke Laporan Bahan Busuk bulanan (%).
+          </p>
+          <input type="text"
+                 v-model="modalAdjustPantryStock.reasonNote"
+                 :placeholder="modalAdjustPantryStock.reasonType === 'lainnya' ? 'Tuliskan alasan lainnya...' : 'Catatan tambahan (opsional)...'"
+                 class="w-full px-3.5 py-2.5 rounded-xl text-xs bg-cream-50 border border-cream-200 font-medium text-espresso-900 focus:outline-none focus:ring-2 focus:ring-emerald-500">
         </div>
 
         <!-- Footer -->
-        <div class="flex items-center justify-between gap-3 pt-3 border-t border-cream-100">
-          <span class="text-[11px] font-semibold text-taupe-500">
-            {{ adjustPantryPendingCount }} bahan akan diperbarui
-          </span>
-          <div class="flex items-center gap-2">
-            <button type="button"
-                    @click="modalAdjustPantryStock.show = false"
-                    class="px-4 py-2.5 rounded-xl text-xs font-bold text-taupe-700 bg-cream-100 hover:bg-cream-200 transition cursor-pointer min-h-[42px]">
-              Batal
-            </button>
-            <button type="button"
-                    @click="confirmPantryBatchAdjust()"
-                    :disabled="adjustPantryPendingCount === 0"
-                    class="px-5 py-2.5 rounded-xl text-xs font-bold text-white transition flex items-center gap-1.5 min-h-[42px]"
-                    :class="adjustPantryPendingCount > 0 ? 'bg-emerald-700 hover:bg-emerald-800 shadow-card cursor-pointer' : 'bg-cream-300 text-taupe-500 cursor-not-allowed'">
-              <i data-lucide="check" class="w-4 h-4"></i>
-              <span>Simpan Perubahan</span>
-            </button>
-          </div>
+        <div class="flex items-center justify-end gap-2.5 pt-2 border-t border-cream-100">
+          <button type="button"
+                  @click="modalAdjustPantryStock.show = false"
+                  class="px-4 py-2.5 rounded-xl text-xs font-bold text-taupe-700 bg-cream-100 hover:bg-cream-200 transition cursor-pointer min-h-[42px]">
+            Batal
+          </button>
+          <button type="button"
+                  @click="confirmSinglePantryAdjust()"
+                  class="px-5 py-2.5 rounded-xl text-xs font-bold text-white transition flex items-center gap-1.5 min-h-[42px] cursor-pointer shadow-card"
+                  :class="modalAdjustPantryStock.mode === 'add' ? 'bg-emerald-700 hover:bg-emerald-800' : 'bg-rose-600 hover:bg-rose-700'">
+            <i data-lucide="check" class="w-4 h-4"></i>
+            <span>Simpan Perubahan</span>
+          </button>
         </div>
       </div>
     </div>
@@ -7119,7 +7251,8 @@
             c: snap.createdNew ? 1 : 0,
             ps: snap.prevStatus || '',
             su: Number(snap.stockUsedNum) || 0,
-            sut: snap.stockUsedText || ''
+            sut: snap.stockUsedText || '',
+            lid: snap.logId || ''
           };
           return `${cycle}__bsnap__::${encodeURIComponent(checkKey)}::${encodeURIComponent(JSON.stringify(payload))}`;
         };
@@ -7143,7 +7276,8 @@
                 createdNew: Boolean(p.c),
                 prevStatus: p.ps || null,
                 stockUsedNum: Number(p.su) || 0,
-                stockUsedText: p.sut || ''
+                stockUsedText: p.sut || '',
+                logId: p.lid || ''
               }
             };
           } catch (e) {
@@ -7195,10 +7329,24 @@
           ingredients: []
         });
 
+        const getCurrentMonthKey = () => {
+          const d = new Date();
+          return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+        };
+        const pantryStockLogs = ref([]); // [{ id, pantryId, name, group, unit, actionType, reasonType, reasonNote, deltaQty, qtyBefore, qtyAfter, eventDate, monthKey, createdAt }]
+        const selectedSpoilageMonth = ref(getCurrentMonthKey());
+
         const modalAdjustPantryStock = ref({
           show: false,
-          searchQuery: '',
-          rows: []
+          itemId: '',
+          name: '',
+          group: 'Lainnya',
+          unit: 'gram',
+          currentQty: 0,
+          mode: 'add',
+          deltaQty: '',
+          reasonType: 'lebih',
+          reasonNote: ''
         });
 
         const modalUsePantry = ref({
@@ -8751,6 +8899,10 @@
             pantryStocks.value = storedPantry ? migratePantryStocksGroups(JSON.parse(storedPantry)) : {};
             ensurePantryStaples(true);
             localStorage.setItem('seleraku_pantry_stocks', JSON.stringify(pantryStocks.value));
+            const storedPantryLogs = localStorage.getItem('seleraku_pantry_stock_logs');
+            const parsedPantryLogs = storedPantryLogs ? JSON.parse(storedPantryLogs) : [];
+            pantryStockLogs.value = Array.isArray(parsedPantryLogs) ? parsedPantryLogs : [];
+            if (!selectedSpoilageMonth.value) selectedSpoilageMonth.value = getCurrentMonthKey();
 
             const storedMaster = localStorage.getItem('seleraku_master_ingredients');
             if (storedMaster) {
@@ -8806,6 +8958,7 @@
             checkedBoughtSnapshot.value = {};
             manualStocks.value = {};
             pantryStocks.value = {};
+            pantryStockLogs.value = [];
             masterIngredients.value = [];
           }
         };
@@ -8930,6 +9083,7 @@
           localStorage.setItem('seleraku_shopping_checked', JSON.stringify(checkedItems.value || {}));
           localStorage.setItem('seleraku_manual_stocks', JSON.stringify(manualStocks.value || {}));
           localStorage.setItem('seleraku_pantry_stocks', JSON.stringify(pantryStocks.value || {}));
+          localStorage.setItem('seleraku_pantry_stock_logs', JSON.stringify(pantryStockLogs.value || []));
           localStorage.setItem('seleraku_master_ingredients', JSON.stringify(masterIngredients.value || []));
           localStorage.setItem('seleraku_manual_shopping', JSON.stringify(manualShoppingItems.value || []));
           localStorage.setItem('seleraku_nutrition_targets', JSON.stringify(nutritionTargets.value || DEFAULT_NUTRITION_TARGETS));
@@ -9300,6 +9454,40 @@
           const { data: existing, error: selErr } = await supabaseClient.from('pantry_stocks').select('id').eq('household_id', hid).range(0, 4999);
           if (selErr) throw selErr;
           await deleteObsoleteIds('pantry_stocks', hid, 'id', (existing || []).map(r => r.id), new Set(entries.map(p => p.id)));
+        };
+
+        const syncPantryStockLogsToSupabase = async (hid) => {
+          const validActions = new Set(['add', 'sub', 'cook', 'purchase', 'init']);
+          const validReasons = new Set(['lebih', 'busuk', 'masak', 'belanja', 'baru', 'lainnya']);
+          const logs = (pantryStockLogs.value || []).filter(l => l && l.id && String(l.name || '').trim());
+          const rows = logs.map(l => {
+            const evDate = isIsoDateStr(l.eventDate) ? l.eventDate : `${getCurrentMonthKey()}-01`;
+            const mKey = (/^\d{4}-\d{2}$/.test(String(l.monthKey || ''))) ? String(l.monthKey) : evDate.slice(0, 7);
+            return {
+              id: String(l.id),
+              household_id: hid,
+              pantry_id: l.pantryId ? String(l.pantryId) : null,
+              ingredient_name: String(l.name).trim(),
+              ingredient_group: normalizeIngredientGroup(l.group, l.name),
+              unit: String(l.unit || 'gram').trim() || 'gram',
+              action_type: validActions.has(l.actionType) ? l.actionType : 'sub',
+              reason_type: validReasons.has(l.reasonType) ? l.reasonType : 'lainnya',
+              reason_note: String(l.reasonNote || ''),
+              delta_qty: Math.max(0, Number(l.deltaQty) || 0),
+              qty_before: Math.max(0, Number(l.qtyBefore) || 0),
+              qty_after: Math.max(0, Number(l.qtyAfter) || 0),
+              event_date: evDate,
+              month_key: mKey,
+              created_at: l.createdAt || new Date().toISOString()
+            };
+          });
+          for (const batch of chunkArray(rows, 200)) {
+            const { error } = await supabaseClient.from('pantry_stock_logs').upsert(batch, { onConflict: 'id' });
+            if (error) throw error;
+          }
+          const { data: existing, error: selErr } = await supabaseClient.from('pantry_stock_logs').select('id').eq('household_id', hid).range(0, 4999);
+          if (selErr) throw selErr;
+          await deleteObsoleteIds('pantry_stock_logs', hid, 'id', (existing || []).map(r => r.id), new Set(logs.map(l => String(l.id))));
         };
 
         const syncManualStocksToSupabase = async (hid) => {
@@ -9766,6 +9954,7 @@
           'foods',
           'packages',
           'pantry_stocks',
+          'pantry_stock_logs',
           'manual_stocks',
           'weekly_menu_pool',
           'meal_plans',
@@ -9783,6 +9972,7 @@
           foods: syncFoodsToSupabase,
           packages: syncPackagesToSupabase,
           pantry_stocks: syncPantryStocksToSupabase,
+          pantry_stock_logs: syncPantryStockLogsToSupabase,
           manual_stocks: syncManualStocksToSupabase,
           weekly_menu_pool: syncWeeklyMenuPoolToSupabase,
           meal_plans: syncMealPlansToSupabase,
@@ -9913,7 +10103,8 @@
               checksRes,
               mShopRes,
               snacksRes,
-              cFruitsRes
+              cFruitsRes,
+              pantryLogsRes
             ] = await Promise.all([
               supabaseClient.from('households').select('id,name,weekly_menu_target').eq('id', hid).maybeSingle(),
               supabaseClient.from('nutrition_targets').select('*').eq('household_id', hid).maybeSingle(),
@@ -9937,14 +10128,15 @@
               supabaseClient.from('shopping_checked_items').select('*').eq('household_id', hid).range(0, 4999),
               supabaseClient.from('manual_shopping_items').select('*').eq('household_id', hid).range(0, 4999),
               supabaseClient.from('snack_list').select('*').eq('household_id', hid).order('created_at', { ascending: true }).range(0, 4999),
-              supabaseClient.from('cycle_fruits').select('*').eq('household_id', hid).range(0, 4999)
+              supabaseClient.from('cycle_fruits').select('*').eq('household_id', hid).range(0, 4999),
+              supabaseClient.from('pantry_stock_logs').select('*').eq('household_id', hid).order('created_at', { ascending: true }).range(0, 4999)
             ]);
 
             const allResults = [
               hhRes, nutRes, miRes, foodsRes, fiRes, pkgsRes, pkgItemsRes, pkgExtrasRes,
               pantryRes, manualRes, poolRes, poolItemsRes, poolExtrasRes, poolFruitsRes,
               slotsRes, slotItemsRes, slotExtrasRes, slotFruitsRes, weightsRes,
-              checksRes, mShopRes, snacksRes, cFruitsRes
+              checksRes, mShopRes, snacksRes, cFruitsRes, pantryLogsRes
             ];
             for (const res of allResults) {
               if (res.error) throw res.error;
@@ -10067,6 +10259,27 @@
             });
             pantryStocks.value = migratePantryStocksGroups(nextPantry);
             ensurePantryStaples(true);
+
+            // Pantry Stock Logs
+            pantryStockLogs.value = (pantryLogsRes.data || []).map(r => {
+              const evDate = r.event_date ? String(r.event_date).slice(0, 10) : `${getCurrentMonthKey()}-01`;
+              return {
+                id: r.id,
+                pantryId: r.pantry_id || '',
+                name: r.ingredient_name || '',
+                group: normalizeIngredientGroup(r.ingredient_group, r.ingredient_name),
+                unit: r.unit || 'gram',
+                actionType: r.action_type || 'sub',
+                reasonType: r.reason_type || 'lainnya',
+                reasonNote: r.reason_note || '',
+                deltaQty: Number(r.delta_qty) || 0,
+                qtyBefore: Number(r.qty_before) || 0,
+                qtyAfter: Number(r.qty_after) || 0,
+                eventDate: evDate,
+                monthKey: r.month_key || evDate.slice(0, 7),
+                createdAt: r.created_at || new Date().toISOString()
+              };
+            });
 
             // Manual Fridge Stocks
             const nextManual = {};
@@ -10339,7 +10552,7 @@
 
           const tables = [
             'households', 'nutrition_targets', 'master_ingredients', 'foods', 'food_ingredients',
-            'packages', 'package_items', 'package_extras', 'pantry_stocks', 'manual_stocks',
+            'packages', 'package_items', 'package_extras', 'pantry_stocks', 'pantry_stock_logs', 'manual_stocks',
             'weekly_menu_pool', 'weekly_pool_items', 'weekly_pool_extras', 'weekly_pool_fruits',
             'meal_plan_slots', 'meal_plan_items', 'meal_plan_extras', 'meal_plan_fruits',
             'actual_protein_weights', 'shopping_checked_items', 'manual_shopping_items',
@@ -10830,6 +11043,10 @@
         const savePantryStocks = () => {
           localStorage.setItem('seleraku_pantry_stocks', JSON.stringify(pantryStocks.value));
           queueSync('pantry_stocks');
+        };
+        const savePantryStockLogs = () => {
+          localStorage.setItem('seleraku_pantry_stock_logs', JSON.stringify(pantryStockLogs.value || []));
+          queueSync('pantry_stock_logs');
         };
         const saveMasterIngredients = () => {
           localStorage.setItem('seleraku_master_ingredients', JSON.stringify(masterIngredients.value));
@@ -13390,7 +13607,28 @@
             savedItem.unit = trimmedUnit;
           }
 
+          const isNewNonStaple = !modalPantryStock.value.isEdit && !isStaple;
+
           pantryStocks.value[safeId] = savedItem;
+
+          if (isNewNonStaple) {
+            const initQty = parseIngredientQtyNumber(savedItem.qty);
+            if (initQty !== null && initQty > 0) {
+              recordPantryStockLog({
+                pantryId: savedItem.id,
+                name: trimmedName,
+                group: trimmedGroup,
+                unit: savedItem.unit,
+                actionType: 'init',
+                reasonType: 'baru',
+                reasonNote: (note || '').trim() || 'Stok Awal',
+                deltaQty: initQty,
+                qtyBefore: 0,
+                qtyAfter: initQty
+              });
+              savePantryStockLogs();
+            }
+          }
 
           if (deletedPantryIds.value.includes(safeId)) {
             deletedPantryIds.value = deletedPantryIds.value.filter(pid => pid !== safeId);
@@ -13509,86 +13747,279 @@
           nextTick(() => { if (window.lucide) lucide.createIcons(); });
         };
 
-        const previewAdjustNewQty = (row) => {
-          if (!row) return 0;
-          const cur = Number(row.currentQty) || 0;
-          const delta = parseIngredientQtyNumber(row.deltaQty);
-          if (delta === null || delta <= 0) return cur;
-          const signed = row.mode === 'sub' ? -delta : delta;
-          return Math.max(0, Math.round((cur + signed) * 100) / 100);
+        const getLocalTodayIso = () => {
+          const d = new Date();
+          return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
         };
 
-        const filteredAdjustPantryRows = computed(() => {
-          const rows = modalAdjustPantryStock.value.rows || [];
-          const q = (modalAdjustPantryStock.value.searchQuery || '').trim().toLowerCase();
-          if (!q) return rows;
-          return rows.filter(r =>
-            (r.name && r.name.toLowerCase().includes(q)) ||
-            (r.group && r.group.toLowerCase().includes(q))
-          );
+        const formatMonthLabel = (monthKey) => {
+          const m = /^(\d{4})-(\d{2})$/.exec(String(monthKey || ''));
+          if (!m) return String(monthKey || '');
+          const monthsId = [
+            'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+            'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+          ];
+          const idx = parseInt(m[2], 10) - 1;
+          return `${monthsId[idx] || m[2]} ${m[1]}`;
+        };
+
+        const recordPantryStockLog = ({ pantryId = '', name = '', group = 'Lainnya', unit = 'gram', actionType = 'sub', reasonType = 'lainnya', reasonNote = '', deltaQty = 0, qtyBefore = 0, qtyAfter = 0, eventDate = '', monthKey = '' }) => {
+          const cleanName = String(name || '').trim();
+          const numDelta = Math.round((Number(deltaQty) || 0) * 100) / 100;
+          if (!cleanName || numDelta <= 0) return null;
+          const evDate = isIsoDateStr(eventDate) ? eventDate : getLocalTodayIso();
+          const mKey = (/^\d{4}-\d{2}$/.test(String(monthKey || ''))) ? String(monthKey) : evDate.slice(0, 7);
+          const id = 'psl_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+          const entry = {
+            id,
+            pantryId: pantryId ? String(pantryId) : '',
+            name: cleanName,
+            group: normalizeIngredientGroup(group, cleanName),
+            unit: String(unit || 'gram').trim() || 'gram',
+            actionType,
+            reasonType,
+            reasonNote: String(reasonNote || '').trim(),
+            deltaQty: numDelta,
+            qtyBefore: Math.max(0, Math.round((Number(qtyBefore) || 0) * 100) / 100),
+            qtyAfter: Math.max(0, Math.round((Number(qtyAfter) || 0) * 100) / 100),
+            eventDate: evDate,
+            monthKey: mKey,
+            createdAt: new Date().toISOString()
+          };
+          pantryStockLogs.value.push(entry);
+          return entry;
+        };
+
+        const deletePantryStockLog = (logId) => {
+          if (!logId) return;
+          const beforeLen = (pantryStockLogs.value || []).length;
+          pantryStockLogs.value = (pantryStockLogs.value || []).filter(l => l.id !== logId);
+          if (pantryStockLogs.value.length !== beforeLen) {
+            savePantryStockLogs();
+            showToast('Catatan riwayat stok berhasil dihapus.');
+          }
+        };
+
+        const previewSingleAdjustNewQty = computed(() => {
+          const cur = Number(modalAdjustPantryStock.value.currentQty) || 0;
+          const delta = parseIngredientQtyNumber(modalAdjustPantryStock.value.deltaQty);
+          if (delta === null || delta <= 0) return cur;
+          const signed = modalAdjustPantryStock.value.mode === 'sub' ? -delta : delta;
+          return Math.max(0, Math.round((cur + signed) * 100) / 100);
         });
 
-        const adjustPantryPendingCount = computed(() => {
-          return (modalAdjustPantryStock.value.rows || []).filter(r => {
-            const d = parseIngredientQtyNumber(r.deltaQty);
-            return d !== null && d > 0;
-          }).length;
-        });
-
-        const openPantryBatchAdjustModal = () => {
-          const rows = Object.values(pantryStocks.value || {})
-            .filter(p => p && p.id && !isStapleIngredient(p.group, p.name))
-            .map(p => ({
-              id: p.id,
-              name: p.name,
-              group: normalizeIngredientGroup(p.group, p.name),
-              unit: p.unit || 'gram',
-              currentQty: parseIngredientQtyNumber(p.qty) ?? 0,
-              mode: 'add',
-              deltaQty: ''
-            }))
-            .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'id'));
-
+        const openSinglePantryAdjustModal = (item) => {
+          if (!item || !item.id) return;
+          const live = pantryStocks.value[item.id] || item;
           modalAdjustPantryStock.value = {
             show: true,
-            searchQuery: '',
-            rows
+            itemId: live.id,
+            name: live.name,
+            group: normalizeIngredientGroup(live.group, live.name),
+            unit: live.unit || 'gram',
+            currentQty: parseIngredientQtyNumber(live.qty) ?? 0,
+            mode: 'add',
+            deltaQty: '',
+            reasonType: 'lebih',
+            reasonNote: ''
           };
           nextTick(() => { if (window.lucide) lucide.createIcons(); });
         };
 
-        const confirmPantryBatchAdjust = () => {
-          const rows = (modalAdjustPantryStock.value.rows || []).filter(r => {
-            const d = parseIngredientQtyNumber(r.deltaQty);
-            return d !== null && d > 0;
-          });
-          if (rows.length === 0) {
-            showToast('Isi jumlah tambah / kurang minimal 1 bahan terlebih dahulu.', 'error');
+        const confirmSinglePantryAdjust = () => {
+          const modal = modalAdjustPantryStock.value;
+          const live = modal.itemId ? pantryStocks.value[modal.itemId] : null;
+          if (!live) {
+            showToast('Bahan stok tidak ditemukan.', 'error');
+            modalAdjustPantryStock.value.show = false;
+            return;
+          }
+          const delta = parseIngredientQtyNumber(modal.deltaQty);
+          if (delta === null || delta <= 0) {
+            showToast('Masukkan jumlah tambah / kurang lebih dari 0.', 'error');
+            return;
+          }
+          const curNum = parseIngredientQtyNumber(live.qty) ?? 0;
+          if (modal.mode === 'sub' && curNum <= 0) {
+            showToast('Stok bahan saat ini sudah 0.', 'error');
             return;
           }
 
-          let updatedCount = 0;
-          rows.forEach(row => {
-            const live = pantryStocks.value[row.id];
-            if (!live) return;
-            const nextNum = previewAdjustNewQty(row);
-            live.qty = String(nextNum);
-            if (nextNum <= 0) {
-              live.status = 'habis';
-            } else if (live.status === 'habis') {
-              live.status = null;
-            }
-            live.updatedAt = new Date().toISOString();
-            updatedCount++;
+          const signed = modal.mode === 'sub' ? -delta : delta;
+          const nextNum = Math.max(0, Math.round((curNum + signed) * 100) / 100);
+          const actualDelta = modal.mode === 'sub'
+            ? Math.round(Math.max(0, curNum - nextNum) * 100) / 100
+            : Math.round(delta * 100) / 100;
+
+          live.qty = String(nextNum);
+          if (nextNum <= 0) {
+            live.status = 'habis';
+          } else if (live.status === 'habis') {
+            live.status = null;
+          }
+          live.updatedAt = new Date().toISOString();
+
+          if (deletedPantryIds.value.includes(live.id)) {
+            deletedPantryIds.value = deletedPantryIds.value.filter(pid => pid !== live.id);
+            localStorage.setItem('seleraku_deleted_pantry_stocks', JSON.stringify(deletedPantryIds.value));
+          }
+
+          const validReason = ['lebih', 'busuk', 'lainnya'].includes(modal.reasonType) ? modal.reasonType : 'lainnya';
+          const logEntry = recordPantryStockLog({
+            pantryId: live.id,
+            name: live.name,
+            group: live.group,
+            unit: live.unit,
+            actionType: modal.mode === 'sub' ? 'sub' : 'add',
+            reasonType: validReason,
+            reasonNote: modal.reasonNote || '',
+            deltaQty: actualDelta,
+            qtyBefore: curNum,
+            qtyAfter: nextNum
           });
 
-          if (updatedCount > 0) {
-            savePantryStocks();
-            showToast(`⚖️ Stok ${updatedCount} bahan berhasil diperbarui!`, 'success');
+          savePantryStocks();
+          if (logEntry) {
+            savePantryStockLogs();
           }
+
+          const actionWord = modal.mode === 'sub' ? 'dikurangi' : 'ditambah';
+          const reasonLabel = validReason === 'busuk' ? 'Busuk' : (validReason === 'lebih' ? 'Lebih' : 'Lainnya');
+          showToast(`⚖️ Stok "${live.name}" ${actionWord} ${formatQtyNumber(actualDelta)} ${live.unit} (${reasonLabel}). Sisa: ${formatQtyNumber(nextNum)} ${live.unit}.`, 'success');
           modalAdjustPantryStock.value.show = false;
           nextTick(() => { if (window.lucide) lucide.createIcons(); });
         };
+
+        const computeSpoilageReportForMonth = (monthKey) => {
+          const mKey = /^\d{4}-\d{2}$/.test(String(monthKey || '')) ? String(monthKey) : getCurrentMonthKey();
+          const logsInMonth = (pantryStockLogs.value || []).filter(l => {
+            if (!l || !l.name) return false;
+            const lm = /^\d{4}-\d{2}$/.test(String(l.monthKey || '')) ? String(l.monthKey) : String(l.eventDate || '').slice(0, 7);
+            if (lm !== mKey) return false;
+            return !isStapleIngredient(l.group, l.name);
+          });
+
+          const byKey = {};
+          logsInMonth.forEach(l => {
+            const cleanName = String(l.name || '').trim();
+            const unitNorm = String(l.unit || 'gram').trim().toLowerCase();
+            const key = `${cleanName.toLowerCase()}__${unitNorm}`;
+            if (!byKey[key]) {
+              byKey[key] = {
+                key,
+                name: cleanName,
+                group: normalizeIngredientGroup(l.group, cleanName),
+                unit: String(l.unit || 'gram').trim() || 'gram',
+                events: []
+              };
+            }
+            byKey[key].events.push(l);
+          });
+
+          const items = [];
+          Object.values(byKey).forEach(bucket => {
+            const sorted = [...bucket.events].sort((a, b) =>
+              String(a.eventDate || '').localeCompare(String(b.eventDate || '')) ||
+              String(a.createdAt || '').localeCompare(String(b.createdAt || ''))
+            );
+            const first = sorted[0];
+            const initialBeforeFirst = (first.actionType === 'init' && (Number(first.qtyBefore) || 0) === 0)
+              ? 0
+              : Math.max(0, Number(first.qtyBefore) || 0);
+
+            let addedQty = 0;
+            let spoiledQty = 0;
+            let consumedOrRemovedQty = 0;
+            const spoiledEvents = [];
+
+            sorted.forEach(ev => {
+              const d = Math.max(0, Number(ev.deltaQty) || 0);
+              if (ev.actionType === 'add' || ev.actionType === 'purchase' || ev.actionType === 'init') {
+                addedQty += d;
+              }
+              if (ev.actionType === 'sub' || ev.actionType === 'cook') {
+                consumedOrRemovedQty += d;
+              }
+              if (ev.actionType === 'sub' && ev.reasonType === 'busuk') {
+                spoiledQty += d;
+                spoiledEvents.push(ev);
+              }
+            });
+
+            spoiledQty = Math.round(spoiledQty * 100) / 100;
+            if (spoiledQty <= 0) return;
+
+            const totalHandledQty = Math.round(Math.max(initialBeforeFirst + addedQty, spoiledQty, consumedOrRemovedQty) * 100) / 100;
+            const percent = totalHandledQty > 0
+              ? Math.min(100, Math.round((spoiledQty / totalHandledQty) * 1000) / 10)
+              : 0;
+
+            items.push({
+              key: bucket.key,
+              name: bucket.name,
+              group: bucket.group,
+              unit: bucket.unit,
+              spoiledQty,
+              totalHandledQty,
+              percent,
+              eventCount: spoiledEvents.length,
+              events: [...spoiledEvents].reverse()
+            });
+          });
+
+          items.sort((a, b) => (b.percent - a.percent) || a.name.localeCompare(b.name, 'id'));
+
+          const trackedKeys = new Set(Object.keys(byKey));
+          if (mKey === getCurrentMonthKey()) {
+            Object.values(pantryStocks.value || {}).forEach(p => {
+              if (!p || !p.name || isStapleIngredient(p.group, p.name)) return;
+              const k = `${String(p.name).trim().toLowerCase()}__${String(p.unit || 'gram').trim().toLowerCase()}`;
+              trackedKeys.add(k);
+            });
+          }
+
+          const totalTrackedCount = trackedKeys.size;
+          const spoiledIngredientCount = items.length;
+          const affectedIngredientPercent = totalTrackedCount > 0
+            ? Math.round((spoiledIngredientCount / totalTrackedCount) * 1000) / 10
+            : 0;
+          const avgSpoilPercent = spoiledIngredientCount > 0
+            ? Math.round((items.reduce((acc, it) => acc + it.percent, 0) / spoiledIngredientCount) * 10) / 10
+            : 0;
+          const totalEvents = items.reduce((acc, it) => acc + it.eventCount, 0);
+
+          return {
+            monthKey: mKey,
+            items,
+            spoiledIngredientCount,
+            totalTrackedCount,
+            affectedIngredientPercent,
+            avgSpoilPercent,
+            totalEvents
+          };
+        };
+
+        const availableSpoilageMonths = computed(() => {
+          const set = new Set([getCurrentMonthKey()]);
+          if (selectedSpoilageMonth.value && /^\d{4}-\d{2}$/.test(selectedSpoilageMonth.value)) {
+            set.add(selectedSpoilageMonth.value);
+          }
+          (pantryStockLogs.value || []).forEach(l => {
+            if (!l) return;
+            const mk = /^\d{4}-\d{2}$/.test(String(l.monthKey || '')) ? String(l.monthKey) : String(l.eventDate || '').slice(0, 7);
+            if (/^\d{4}-\d{2}$/.test(mk)) set.add(mk);
+          });
+          return Array.from(set).sort((a, b) => b.localeCompare(a));
+        });
+
+        const allMonthsSpoilageSummary = computed(() => {
+          return (availableSpoilageMonths.value || []).map(mKey => computeSpoilageReportForMonth(mKey));
+        });
+
+        const monthlySpoilageReport = computed(() => {
+          const cur = selectedSpoilageMonth.value || getCurrentMonthKey();
+          return computeSpoilageReportForMonth(cur);
+        });
 
         // Helper ekstraksi bahan dari daftar makanan/lauk dalam 1 paket
         const getFoodsFromItemsMap = (itemsMap) => {
@@ -13858,6 +14289,7 @@
           }
 
           let deductedCount = 0;
+          let loggedCookCount = 0;
           ings.forEach(item => {
             const pMatch = getPantryStockForIngredient(item.name);
             if (pMatch && pMatch.id && pantryStocks.value[pMatch.id]) {
@@ -13867,11 +14299,27 @@
               if (usedNum !== null && usedNum > 0) {
                 const curNum = parseIngredientQtyNumber(liveItem.qty) || 0;
                 const newNum = Math.max(0, Math.round((curNum - usedNum) * 100) / 100);
+                const actualUsed = Math.round(Math.max(0, curNum - newNum) * 100) / 100;
                 liveItem.qty = String(newNum);
                 if (newNum <= 0) {
                   liveItem.status = 'habis';
                 } else if (item.newStatus) {
                   liveItem.status = item.newStatus;
+                }
+                if (actualUsed > 0 && !isStapleIngredient(liveItem.group, liveItem.name)) {
+                  recordPantryStockLog({
+                    pantryId: liveItem.id,
+                    name: liveItem.name,
+                    group: liveItem.group,
+                    unit: liveItem.unit,
+                    actionType: 'cook',
+                    reasonType: 'masak',
+                    reasonNote: title,
+                    deltaQty: actualUsed,
+                    qtyBefore: curNum,
+                    qtyAfter: newNum
+                  });
+                  loggedCookCount++;
                 }
               } else if (item.newStatus) {
                 liveItem.status = item.newStatus;
@@ -13883,6 +14331,7 @@
           });
 
           savePantryStocks();
+          if (loggedCookCount > 0) savePantryStockLogs();
           modalCookMenuDeduction.value.show = false;
           showToast(`🍳 Berhasil! Stok dapur untuk "${title}" telah dikurangi (${deductedCount} bahan terpotong).`, 'success');
         };
@@ -15944,7 +16393,24 @@
             const newQty = Math.round((curNum + addAmt) * 100) / 100;
             existing.qty = String(newQty);
             existing.updatedAt = new Date().toISOString();
-            if (!skipSave) savePantryStocks();
+            const logEntry = (addAmt > 0)
+              ? recordPantryStockLog({
+                  pantryId: existing.id,
+                  name: existing.name,
+                  group: existing.group,
+                  unit: existing.unit,
+                  actionType: 'purchase',
+                  reasonType: 'belanja',
+                  reasonNote: 'Centang Belanja',
+                  deltaQty: addAmt,
+                  qtyBefore: curNum,
+                  qtyAfter: newQty
+                })
+              : null;
+            if (!skipSave) {
+              savePantryStocks();
+              if (logEntry) savePantryStockLogs();
+            }
             if (!silent) {
               showToast(`✅ Stok "${trimmedName}" bertambah +${formatQtyNumber(qtyVal)} ${unitVal} (Total: ${formatQtyNumber(newQty)} ${existing.unit})!`);
             }
@@ -15957,7 +16423,8 @@
               createdNew: false,
               prevStatus: null,
               stockUsedNum: item.stockUsedNum || 0,
-              stockUsedText: item.stockUsedText || ''
+              stockUsedText: item.stockUsedText || '',
+              logId: logEntry ? logEntry.id : ''
             };
           } else {
             const safeId = 'ps_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
@@ -15970,7 +16437,24 @@
               note: 'Otomatis dari Centang Belanja',
               updatedAt: new Date().toISOString()
             };
-            if (!skipSave) savePantryStocks();
+            const logEntry = (qtyVal > 0)
+              ? recordPantryStockLog({
+                  pantryId: safeId,
+                  name: trimmedName,
+                  group: groupVal,
+                  unit: unitVal,
+                  actionType: 'purchase',
+                  reasonType: 'belanja',
+                  reasonNote: 'Centang Belanja',
+                  deltaQty: qtyVal,
+                  qtyBefore: 0,
+                  qtyAfter: qtyVal
+                })
+              : null;
+            if (!skipSave) {
+              savePantryStocks();
+              if (logEntry) savePantryStockLogs();
+            }
             if (!silent) {
               showToast(`✅ "${trimmedName}" (${formatQtyNumber(qtyVal)} ${unitVal}) otomatis masuk ke Stok Bahan!`);
             }
@@ -15983,7 +16467,8 @@
               createdNew: true,
               prevStatus: null,
               stockUsedNum: item.stockUsedNum || 0,
-              stockUsedText: item.stockUsedText || ''
+              stockUsedText: item.stockUsedText || '',
+              logId: logEntry ? logEntry.id : ''
             };
           }
         };
@@ -15993,6 +16478,13 @@
           if (!snap) {
             delete checkedBoughtSnapshot.value[checkKey];
             return;
+          }
+          if (snap.logId) {
+            const beforeLen = (pantryStockLogs.value || []).length;
+            pantryStockLogs.value = (pantryStockLogs.value || []).filter(l => l.id !== snap.logId);
+            if (pantryStockLogs.value.length !== beforeLen) {
+              savePantryStockLogs();
+            }
           }
           let live = (snap.pantryId && pantryStocks.value[snap.pantryId]) ? pantryStocks.value[snap.pantryId] : null;
           let liveId = live ? snap.pantryId : '';
@@ -17066,12 +17558,17 @@
           adjustPantryStock,
           modalUsePantry,
           modalCookMenuDeduction,
+          pantryStockLogs,
+          selectedSpoilageMonth,
+          formatMonthLabel,
           modalAdjustPantryStock,
-          filteredAdjustPantryRows,
-          adjustPantryPendingCount,
-          previewAdjustNewQty,
-          openPantryBatchAdjustModal,
-          confirmPantryBatchAdjust,
+          previewSingleAdjustNewQty,
+          openSinglePantryAdjustModal,
+          confirmSinglePantryAdjust,
+          deletePantryStockLog,
+          availableSpoilageMonths,
+          monthlySpoilageReport,
+          allMonthsSpoilageSummary,
           scheduledCookablePackages,
           poolCookablePackages,
           catalogCookablePackages,
