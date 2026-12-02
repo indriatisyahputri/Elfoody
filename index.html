@@ -152,6 +152,15 @@
     .ios-safe-bottom-nav {
       padding-bottom: max(env(safe-area-inset-bottom, 0px), 14px);
     }
+    @media (max-width: 767px) {
+      .main-paket-safe {
+        padding-top: max(env(safe-area-inset-top, 0px), 10px) !important;
+        padding-bottom: calc(max(env(safe-area-inset-bottom, 0px), 14px) + 60px) !important;
+      }
+      .main-subtab-safe-top {
+        padding-top: max(env(safe-area-inset-top, 0px), 20px) !important;
+      }
+    }
 
     /* Prevent accidental text selection and callouts on tap targets */
     nav, button, .no-select {
@@ -206,7 +215,7 @@
 <body class="bg-[#F7F1DE]/40 text-espresso-900 font-sans antialiased selection:bg-sage-200 selection:text-espresso-900 flex flex-col">
   <div id="app" v-cloak :class="activeTab === 'paket' && (isMobilePreviewFrame || devicePreviewMode !== 'mobile') ? 'h-[100dvh] overflow-hidden flex flex-col' : 'min-h-screen flex flex-col'">
 
-    <!-- DESKTOP MOBILE-PREVIEW STUDIO (Review Phone Layout directly on Computer) -->
+    <!-- DESKTOP MOBILE-PREVIEW STUDIO (iPhone 11 414x896 Layout Review on Computer) -->
     <div v-if="!isMobilePreviewFrame && devicePreviewMode === 'mobile'"
          class="hidden md:flex flex-col items-center min-h-screen bg-[#EFE7D6] px-4 py-3.5 gap-3">
       <!-- Studio Top Control Bar -->
@@ -214,13 +223,20 @@
         <div class="flex items-center gap-2.5 min-w-0">
           <span class="font-serif text-base font-bold text-espresso-900">Elfoody</span>
           <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-sage-100 text-sage-800 border border-sage-200 whitespace-nowrap">
-            📱 Tampilan Ponsel (390×780)
+            📱 iPhone 11 (414×896)
           </span>
         </div>
         <div class="flex items-center gap-2 flex-shrink-0">
+          <button v-if="mobilePreviewZoomMode === 'actual' || mobilePreviewScale < 0.999"
+                  type="button"
+                  @click="toggleMobilePreviewZoom()"
+                  :title="mobilePreviewZoomMode === 'fit' ? 'Tampilkan ukuran asli 414×896 (100%)' : 'Sesuaikan dengan layar komputer'"
+                  class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-cream-100 hover:bg-cream-200 text-espresso-800 border border-cream-300 transition cursor-pointer whitespace-nowrap">
+            <span>{{ mobilePreviewZoomMode === 'fit' ? ('Pas (' + Math.round(mobilePreviewScale * 100) + '%)') : '100%' }}</span>
+          </button>
           <button type="button"
                   @click="refreshMobilePreviewFrame()"
-                  title="Muat ulang pratinjau ponsel"
+                  title="Muat ulang pratinjau iPhone 11"
                   class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-cream-100 hover:bg-cream-200 text-espresso-800 border border-cream-300 transition cursor-pointer">
             <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i>
             <span>Muat Ulang</span>
@@ -242,15 +258,18 @@
         </div>
       </div>
 
-      <!-- Simulated Phone Bezel (True 390px viewport so mobile bottom nav & breakpoints render authentically) -->
-      <div class="w-[390px] h-[min(780px,calc(100vh-92px))] rounded-[40px] border-[10px] border-espresso-900 bg-[#FAF7F2] shadow-hover overflow-hidden flex flex-col relative ring-4 ring-white/60">
-        <div class="h-5 bg-espresso-900 flex items-center justify-center flex-shrink-0">
-          <div class="w-20 h-1.5 rounded-full bg-espresso-700/80"></div>
+      <!-- Simulated iPhone 11 Bezel (True 414x896 CSS viewport inside iframe, auto-scaled cleanly to fit desktop screen) -->
+      <div class="relative flex-shrink-0" :style="mobilePreviewStageStyle">
+        <div class="rounded-[48px] border-[10px] border-espresso-900 bg-[#FAF7F2] shadow-hover overflow-hidden flex flex-col relative ring-4 ring-white/60"
+             :style="mobilePreviewBezelStyle">
+          <div class="h-[22px] bg-espresso-900 flex items-end justify-center pb-1.5 flex-shrink-0">
+            <div class="w-24 h-1.5 rounded-full bg-espresso-700/80"></div>
+          </div>
+          <iframe :key="mobilePreviewKey"
+                  :src="mobilePreviewFrameUrl"
+                  title="Pratinjau iPhone 11 Elfoody (414×896)"
+                  class="w-[414px] h-[896px] flex-shrink-0 border-0 bg-[#FAF7F2] block"></iframe>
         </div>
-        <iframe :key="mobilePreviewKey"
-                :src="mobilePreviewFrameUrl"
-                title="Pratinjau Tampilan Ponsel Elfoody"
-                class="w-full flex-1 border-0 bg-[#FAF7F2]"></iframe>
       </div>
     </div>
 
@@ -326,7 +345,7 @@
               </button>
               <button type="button"
                       @click="setDevicePreviewMode('mobile')"
-                      title="Mode Tampilan Ponsel"
+                      title="Mode Tampilan Ponsel (iPhone 11: 414×896)"
                       class="flex items-center gap-1 px-2 lg:px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition cursor-pointer whitespace-nowrap"
                       :class="devicePreviewMode === 'mobile' ? 'bg-espresso-900 text-white shadow-xs' : 'text-taupe-600 hover:text-espresso-900'">
                 <i data-lucide="smartphone" class="w-3.5 h-3.5 flex-shrink-0"></i>
@@ -551,11 +570,8 @@
     <main v-if="authReady && authUser && householdId"
           class="max-w-7xl w-full mx-auto ios-scroll"
           :class="activeTab === 'paket'
-            ? 'flex-1 min-h-0 px-3 sm:px-6 lg:px-8 pt-2.5 sm:pt-4 pb-[74px] md:pb-4 flex flex-col overflow-hidden'
-            : 'flex-grow px-4 sm:px-6 lg:px-8 py-5 sm:py-8 pb-36 md:pb-16'"
-          :style="activeTab === 'paket'
-            ? { paddingTop: 'max(env(safe-area-inset-top, 0px), 10px)' }
-            : (activeTab !== 'papan' ? { paddingTop: 'max(env(safe-area-inset-top, 0px), 20px)' } : {})">
+            ? 'flex-1 min-h-0 px-3 sm:px-6 lg:px-8 md:pt-4 md:pb-4 main-paket-safe flex flex-col overflow-hidden'
+            : ('flex-grow px-4 sm:px-6 lg:px-8 py-5 sm:py-8 pb-36 md:pb-16' + (activeTab !== 'papan' ? ' main-subtab-safe-top' : ''))">
 
       <!-- ======================================================== -->
       <!-- TAB 1: PAPAN MENU (HALAMAN UTAMA)                        -->
@@ -6848,8 +6864,18 @@
         const validTabIds = ['papan', 'isi', 'nutrisi', 'paket', 'stok', 'belanja'];
         const initialTab = validTabIds.includes(initPreviewParams.tab) ? initPreviewParams.tab : 'papan';
 
+        const IPHONE11_VIEWPORT_W = 414;
+        const IPHONE11_VIEWPORT_H = 896;
+        const IPHONE11_FRAME_W = 434; // 414px screen + 2 * 10px bezel border
+        const IPHONE11_FRAME_H = 938; // 896px screen + 22px top speaker bar + 2 * 10px bezel border
+
         const activeTab = ref(initialTab); // papan | isi | nutrisi | paket | stok | belanja
         const devicePreviewMode = ref('desktop'); // 'desktop' | 'mobile' (for Computer review)
+        const mobilePreviewZoomMode = ref('fit'); // 'fit' | 'actual'
+        const viewportSize = ref({
+          width: typeof window !== 'undefined' && typeof window.innerWidth === 'number' && window.innerWidth > 0 ? window.innerWidth : 1280,
+          height: typeof window !== 'undefined' && typeof window.innerHeight === 'number' && window.innerHeight > 0 ? window.innerHeight : 900
+        });
         const mobilePreviewFrameUrl = ref('');
         const mobilePreviewKey = ref(0);
         const boardView = ref('today'); // today | week
@@ -12051,8 +12077,45 @@
           return `${base}?preview=mobile${tabPart}`;
         };
 
+        const updateViewportSize = () => {
+          if (typeof window === 'undefined') return;
+          viewportSize.value = {
+            width: typeof window.innerWidth === 'number' && window.innerWidth > 0 ? window.innerWidth : 1280,
+            height: typeof window.innerHeight === 'number' && window.innerHeight > 0 ? window.innerHeight : 900
+          };
+        };
+
+        const mobilePreviewScale = computed(() => {
+          if (mobilePreviewZoomMode.value === 'actual') return 1;
+          const availW = Math.max(320, viewportSize.value.width - 32);
+          const availH = Math.max(460, viewportSize.value.height - 96);
+          return Math.min(1, availW / IPHONE11_FRAME_W, availH / IPHONE11_FRAME_H);
+        });
+
+        const mobilePreviewStageStyle = computed(() => ({
+          width: `${Math.round(IPHONE11_FRAME_W * mobilePreviewScale.value)}px`,
+          height: `${Math.round(IPHONE11_FRAME_H * mobilePreviewScale.value)}px`
+        }));
+
+        const mobilePreviewBezelStyle = computed(() => {
+          const base = {
+            width: `${IPHONE11_FRAME_W}px`,
+            height: `${IPHONE11_FRAME_H}px`
+          };
+          if (mobilePreviewScale.value < 0.999) {
+            base.transform = `scale(${mobilePreviewScale.value})`;
+            base.transformOrigin = 'top left';
+          }
+          return base;
+        });
+
+        const toggleMobilePreviewZoom = () => {
+          mobilePreviewZoomMode.value = mobilePreviewZoomMode.value === 'fit' ? 'actual' : 'fit';
+        };
+
         const setDevicePreviewMode = (mode) => {
           const target = mode === 'mobile' ? 'mobile' : 'desktop';
+          updateViewportSize();
           if (target === 'mobile') {
             mobilePreviewFrameUrl.value = buildMobilePreviewUrl();
             mobilePreviewKey.value += 1;
@@ -12073,6 +12136,7 @@
         };
 
         const refreshMobilePreviewFrame = () => {
+          updateViewportSize();
           mobilePreviewFrameUrl.value = buildMobilePreviewUrl();
           mobilePreviewKey.value += 1;
           nextTick(() => { if (window.lucide) lucide.createIcons(); });
@@ -16611,6 +16675,7 @@
           });
           if (!isMobilePreviewFrame && typeof window.addEventListener === 'function') {
             window.addEventListener('resize', () => {
+              updateViewportSize();
               if (devicePreviewMode.value === 'mobile' && typeof window.innerWidth === 'number' && window.innerWidth > 0 && window.innerWidth < 768) {
                 setDevicePreviewMode('desktop');
               }
@@ -17139,6 +17204,11 @@
           activeTab,
           isMobilePreviewFrame,
           devicePreviewMode,
+          mobilePreviewZoomMode,
+          mobilePreviewScale,
+          mobilePreviewStageStyle,
+          mobilePreviewBezelStyle,
+          toggleMobilePreviewZoom,
           mobilePreviewFrameUrl,
           mobilePreviewKey,
           setDevicePreviewMode,
