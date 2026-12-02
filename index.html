@@ -303,7 +303,7 @@
           </p>
         </div>
 
-        <div v-if="rescueSummary.hasLocalData" class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-950 space-y-1">
+        <div v-if="rescueSummary.hasLocalData && (rescueSummary.local.pantryStocks + rescueSummary.local.manualStocks + rescueSummary.local.weeklyMenuPool) > 0" class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-950 space-y-1">
           <div class="font-bold flex items-center gap-1.5"><span>📱</span><span>Data Lokal HP/Browser Terdeteksi</span></div>
           <p class="text-[11px] leading-relaxed">
             Tersimpan {{ rescueSummary.local.pantryStocks }} stok dapur, {{ rescueSummary.local.manualStocks }} sisa kulkas, dan {{ rescueSummary.local.weeklyMenuPool }} menu pekan. Setelah masuk, Anda bisa langsung menggabungkannya ke Supabase tanpa kehilangan data.
@@ -445,14 +445,8 @@
           </button>
         </form>
 
-        <div class="pt-2 border-t border-cream-200 text-[11px] text-taupe-500 text-center space-y-2">
+        <div class="pt-2 border-t border-cream-200 text-[11px] text-taupe-500 text-center">
           <p>Dilindungi kunci otomatis sementara bila salah PIN 5x. Sesi tetap aktif di perangkat ini.</p>
-          <button v-if="rescueSummary.hasLocalData"
-                  type="button"
-                  @click="exportDataBackup"
-                  class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-cream-100 hover:bg-cream-200 text-espresso-800 font-semibold border border-cream-300 transition cursor-pointer">
-            <span>⬇️ Unduh Backup Lokal (.json)</span>
-          </button>
         </div>
       </div>
 
@@ -6647,68 +6641,6 @@
             </div>
           </div>
 
-          <!-- Section 1: CADANGAN DARURAT (.JSON) -->
-          <div class="p-4 rounded-2xl border border-cream-300 bg-white shadow-xs space-y-2.5">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-bold text-caramel-800 flex items-center gap-1.5">
-                <span>💾 Cadangan Darurat (Ekspor JSON)</span>
-              </span>
-              <span class="text-[10px] font-semibold text-taupe-400 uppercase tracking-wider">Opsional</span>
-            </div>
-            <p class="text-xs text-taupe-600 leading-relaxed">
-              Simpan arsip seluruh menu & stok ke file <code>.json</code> atau teks untuk cadangan darurat.
-            </p>
-            <div class="pt-1 flex flex-col gap-2">
-              <button type="button" @click="exportDataBackup"
-                      class="w-full py-2.5 px-4 rounded-2xl bg-cream-100 hover:bg-cream-200 text-espresso-900 border border-cream-300 font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer">
-                <i data-lucide="download" class="w-4 h-4 text-caramel-600"></i>
-                <span>Unduh File Cadangan Data (.json)</span>
-              </button>
-              
-              <button type="button" @click="copyDataToClipboard"
-                      class="w-full py-2 px-3 rounded-xl bg-white hover:bg-cream-100 text-espresso-700 border border-cream-200 font-semibold text-xs flex items-center justify-center gap-2 transition cursor-pointer">
-                <i data-lucide="copy" class="w-3.5 h-3.5 text-caramel-600"></i>
-                <span>Salin Teks JSON ke Clipboard</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- Section 2: IMPOR FILE CADANGAN DARURAT -->
-          <div class="p-4 rounded-2xl border border-cream-300 bg-white shadow-xs space-y-2.5">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-bold text-espresso-900 flex items-center gap-1.5">
-                <span>📥 Pulihkan dari File Cadangan (.json)</span>
-              </span>
-              <span class="text-[10px] font-semibold text-taupe-400 uppercase tracking-wider">Darurat</span>
-            </div>
-            <p class="text-xs text-taupe-600 leading-relaxed">
-              Impor file <code>.json</code> backup (termasuk backup dari HP lama) untuk menggabungkan atau memulihkan data ke Supabase.
-            </p>
-            <div class="pt-1 flex flex-col gap-2">
-              <button type="button" @click="triggerImportBackup"
-                      class="w-full py-2.5 px-4 rounded-2xl bg-espresso-900 hover:bg-espresso-800 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition cursor-pointer">
-                <i data-lucide="upload" class="w-4 h-4 text-caramel-400"></i>
-                <span>Pilih & Masukkan File Cadangan (.json)</span>
-              </button>
-              <input type="file" id="backup-file-input" @change="handleBackupFile" accept=".json,application/json" class="hidden">
-
-              <!-- Toggle Paste Text -->
-              <button type="button" @click="showPasteInput = !showPasteInput"
-                      class="text-xs text-caramel-700 hover:text-caramel-800 font-bold flex items-center justify-center gap-1 py-1 cursor-pointer">
-                <span>{{ showPasteInput ? '▲ Tutup Kolom Tempel Teks' : '▼ Atau Tempel Teks Backup JSON' }}</span>
-              </button>
-              <div v-if="showPasteInput" class="p-3 rounded-2xl bg-cream-50 border border-cream-300 space-y-2 animate-fade-in">
-                <textarea v-model="pastedBackupText" rows="3" 
-                          placeholder="Tempel / Paste teks cadangan JSON di sini..."
-                          class="w-full p-2.5 text-xs rounded-xl border border-cream-300 bg-white font-mono focus:outline-none focus:border-caramel-500"></textarea>
-                <button type="button" @click="applyPastedBackup"
-                        class="w-full py-2.5 rounded-xl bg-caramel-600 hover:bg-caramel-700 text-white font-bold text-xs transition cursor-pointer">
-                  Terapkan & Sinkronkan ke Supabase
-                </button>
-              </div>
-            </div>
-          </div>
-
         </div>
 
         <!-- Footer Modal -->
@@ -8550,8 +8482,6 @@
         const realtimeConnected = ref(false);
         const lastSyncedAt = ref(localStorage.getItem('seleraku_last_updated_label') || '');
         const showSyncModal = ref(false);
-        const pastedBackupText = ref('');
-        const showPasteInput = ref(false);
 
         const showRescueModal = ref(false);
         const rescueBusy = ref(false);
@@ -14153,197 +14083,6 @@
           showToast(`${newPkgs.length > 0 ? newPkgs.length : 3} Contoh paket menu berhasil dimuat!`, 'success');
         };
 
-        const getFullBackupPayload = () => {
-          return {
-            version: DATA_VERSION,
-            exportedAt: new Date().toISOString(),
-            foodItems: foodItems.value,
-            packages: packages.value,
-            mealPlans: mealPlans.value,
-            masterIngredients: masterIngredients.value,
-            pantryStocks: pantryStocks.value,
-            manualStocks: manualStocks.value,
-            snackList: snackList.value,
-            cycleFruits: cycleFruits.value,
-            weeklyMenuPool: weeklyMenuPool.value,
-            weeklyMenuTarget: weeklyMenuTarget.value,
-            actualProteinWeights: actualProteinWeights.value,
-            nutritionTargets: nutritionTargets.value,
-            manualShoppingItems: manualShoppingItems.value,
-            checkedItems: checkedItems.value
-          };
-        };
-
-        const exportDataBackup = () => {
-          const payload = getFullBackupPayload();
-          const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(payload, null, 2));
-          const dlAnchorElem = document.createElement('a');
-          dlAnchorElem.setAttribute('href', dataStr);
-          dlAnchorElem.setAttribute('download', `elfoody_backup_${new Date().toISOString().slice(0, 10)}.json`);
-          dlAnchorElem.click();
-          showToast('File cadangan data berhasil diunduh!', 'success');
-        };
-
-        const copyDataToClipboard = async () => {
-          try {
-            const payload = getFullBackupPayload();
-            const str = JSON.stringify(payload);
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-              await navigator.clipboard.writeText(str);
-              showToast('Teks cadangan disalin ke papan klip! Siap dikirim via WhatsApp.', 'success');
-            } else {
-              const ta = document.createElement('textarea');
-              ta.value = str;
-              document.body.appendChild(ta);
-              ta.select();
-              document.execCommand('copy');
-              document.body.removeChild(ta);
-              showToast('Teks cadangan disalin ke papan klip! Siap dikirim via WhatsApp.', 'success');
-            }
-          } catch (err) {
-            showToast('Gagal menyalin: ' + err.message, 'error');
-          }
-        };
-
-        const applyImportedData = (imported) => {
-          if (!imported || typeof imported !== 'object') {
-            throw new Error('Format data tidak valid');
-          }
-          let countItems = 0;
-
-          if (Array.isArray(imported.foodItems)) {
-            foodItems.value = migrateFoodIngredientsGroups(imported.foodItems);
-            localStorage.setItem('seleraku_food_items', JSON.stringify(foodItems.value));
-            countItems++;
-          }
-          if (Array.isArray(imported.packages)) {
-            packages.value = imported.packages;
-            localStorage.setItem('seleraku_packages', JSON.stringify(packages.value));
-            countItems++;
-          }
-          if (imported.mealPlans && typeof imported.mealPlans === 'object') {
-            mealPlans.value = imported.mealPlans;
-            localStorage.setItem('seleraku_meal_plans', JSON.stringify(mealPlans.value));
-            countItems++;
-          }
-          if (Array.isArray(imported.masterIngredients)) {
-            masterIngredients.value = migrateMasterIngredientsGroups(imported.masterIngredients);
-            localStorage.setItem('seleraku_master_ingredients', JSON.stringify(masterIngredients.value));
-            countItems++;
-          }
-          if (imported.manualStocks && typeof imported.manualStocks === 'object') {
-            manualStocks.value = imported.manualStocks;
-            localStorage.setItem('seleraku_manual_stocks', JSON.stringify(manualStocks.value));
-            countItems++;
-          }
-          if (imported.pantryStocks && typeof imported.pantryStocks === 'object') {
-            pantryStocks.value = migratePantryStocksGroups(imported.pantryStocks);
-            localStorage.setItem('seleraku_pantry_stocks', JSON.stringify(pantryStocks.value));
-            countItems++;
-          }
-          if (Array.isArray(imported.weeklyMenuPool)) {
-            weeklyMenuPool.value = imported.weeklyMenuPool;
-            localStorage.setItem('seleraku_weekly_menu_pool', JSON.stringify(weeklyMenuPool.value));
-            countItems++;
-          }
-          if (imported.weeklyMenuTarget && !isNaN(Number(imported.weeklyMenuTarget))) {
-            weeklyMenuTarget.value = Math.max(1, Math.min(28, Number(imported.weeklyMenuTarget)));
-            localStorage.setItem('seleraku_weekly_menu_target', String(weeklyMenuTarget.value));
-          }
-          if (imported.actualProteinWeights && typeof imported.actualProteinWeights === 'object') {
-            actualProteinWeights.value = imported.actualProteinWeights;
-            localStorage.setItem('seleraku_actual_protein_weights', JSON.stringify(actualProteinWeights.value));
-          }
-          if (imported.nutritionTargets && typeof imported.nutritionTargets === 'object') {
-            nutritionTargets.value = { ...DEFAULT_NUTRITION_TARGETS, ...imported.nutritionTargets };
-            localStorage.setItem('seleraku_nutrition_targets', JSON.stringify(nutritionTargets.value));
-          }
-          if (Array.isArray(imported.manualShoppingItems)) {
-            manualShoppingItems.value = imported.manualShoppingItems;
-            localStorage.setItem('seleraku_manual_shopping', JSON.stringify(manualShoppingItems.value));
-          }
-          if (imported.checkedItems && typeof imported.checkedItems === 'object') {
-            checkedItems.value = imported.checkedItems;
-            localStorage.setItem('seleraku_shopping_checked', JSON.stringify(checkedItems.value));
-          }
-          if (Array.isArray(imported.snackList)) {
-            snackList.value = imported.snackList;
-            localStorage.setItem('seleraku_snack_list', JSON.stringify(snackList.value));
-          }
-          if (imported.cycleFruits && typeof imported.cycleFruits === 'object') {
-            cycleFruits.value = imported.cycleFruits;
-            localStorage.setItem('seleraku_cycle_fruits', JSON.stringify(cycleFruits.value));
-          }
-
-          // Clear deletion tombstones
-          deletedFoodIds.value = [];
-          deletedPackageIds.value = [];
-          deletedMasterIds.value = [];
-          deletedPantryIds.value = [];
-          deletedManualStockIds.value = [];
-          deletedMealDates.value = [];
-          localStorage.removeItem('seleraku_deleted_foods');
-          localStorage.removeItem('seleraku_deleted_packages');
-          localStorage.removeItem('seleraku_deleted_masters');
-          localStorage.removeItem('seleraku_deleted_pantry_stocks');
-          localStorage.removeItem('seleraku_deleted_manual_stocks');
-          localStorage.removeItem('seleraku_deleted_meals');
-
-          const nowIso = new Date().toISOString();
-          lastLocalUpdate = nowIso;
-          localStorage.setItem('seleraku_last_updated', nowIso);
-
-          triggerSyncServer();
-          return countItems > 0;
-        };
-
-        const triggerImportBackup = () => {
-          const fileInput = document.getElementById('backup-file-input');
-          if (fileInput) fileInput.click();
-        };
-
-        const handleBackupFile = (event) => {
-          const file = event.target.files && event.target.files[0];
-          if (!file) return;
-          const reader = new FileReader();
-          reader.onload = (e) => {
-            try {
-              const imported = JSON.parse(e.target.result);
-              const success = applyImportedData(imported);
-              if (success) {
-                showToast('Cadangan berhasil dipulihkan! Semua data telah sinkron.', 'success');
-                showSyncModal.value = false;
-              } else {
-                showToast('Format file cadangan tidak valid.', 'error');
-              }
-            } catch (err) {
-              showToast('Gagal membaca file cadangan: ' + err.message, 'error');
-            }
-            event.target.value = '';
-          };
-          reader.readAsText(file);
-        };
-
-        const applyPastedBackup = () => {
-          if (!pastedBackupText.value || !pastedBackupText.value.trim()) {
-            showToast('Silakan tempel teks cadangan terlebih dahulu.', 'warning');
-            return;
-          }
-          try {
-            const imported = JSON.parse(pastedBackupText.value.trim());
-            const success = applyImportedData(imported);
-            if (success) {
-              showToast('Data berhasil dipulihkan dari teks!', 'success');
-              pastedBackupText.value = '';
-              showSyncModal.value = false;
-            } else {
-              showToast('Format data tidak valid.', 'error');
-            }
-          } catch (err) {
-            showToast('Teks cadangan tidak valid: ' + err.message, 'error');
-          }
-        };
-
         const applyPackageDirectly = (pkg) => {
           draftMeals.value[activeMealSlot.value] = {
             type: 'paket',
@@ -16020,16 +15759,8 @@
           modalConfirm,
           applyPackageDirectly,
           seedSamplePackages,
-          exportDataBackup,
-          copyDataToClipboard,
-          applyImportedData,
-          triggerImportBackup,
-          handleBackupFile,
-          applyPastedBackup,
           showSyncModal,
           openSyncModal,
-          pastedBackupText,
-          showPasteInput,
 
           getPackageCategoryFoodIds,
           getPackageCategoryFoods,
