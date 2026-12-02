@@ -2805,13 +2805,6 @@
                   <i data-lucide="plus" class="w-4 h-4"></i>
                   <span>+ Sisa Masakan</span>
                 </button>
-                <button v-if="Object.keys(manualStocks).length > 0"
-                        type="button"
-                        @click="clearAllManualStocks()"
-                        class="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-2xl text-xs font-bold bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 shadow-xs transition cursor-pointer min-h-[40px]">
-                  <i data-lucide="trash-2" class="w-4 h-4"></i>
-                  <span>Kosongkan Stok</span>
-                </button>
               </div>
 
               <!-- Context Button for Pantry -->
@@ -2824,17 +2817,16 @@
                   <span>Kurangi Stok Masak / Prep</span>
                 </button>
                 <button type="button"
+                        @click="openPantryBatchAdjustModal()"
+                        class="flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-bold bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 text-white shadow-card transition cursor-pointer min-h-[40px]">
+                  <i data-lucide="sliders-horizontal" class="w-4 h-4 text-emerald-100"></i>
+                  <span>Tambah / Kurang Stok</span>
+                </button>
+                <button type="button"
                         @click="openAddPantryModal()"
                         class="flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-bold bg-caramel-500 hover:bg-caramel-600 active:bg-caramel-700 text-white shadow-card transition cursor-pointer min-h-[40px]">
                   <i data-lucide="plus" class="w-4 h-4"></i>
                   <span>Catat Stok Bahan Baru</span>
-                </button>
-                <button v-if="Object.keys(pantryStocks).length > 0"
-                        type="button"
-                        @click="clearAllPantryStocks()"
-                        class="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-2xl text-xs font-bold bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 shadow-xs transition cursor-pointer min-h-[40px]">
-                  <i data-lucide="trash-2" class="w-4 h-4"></i>
-                  <span>Kosongkan Stok</span>
                 </button>
               </div>
             </div>
@@ -3298,45 +3290,16 @@
                         <span class="text-xs font-bold text-taupe-700 uppercase tracking-wide">{{ item.unit }}</span>
                       </div>
                     </div>
-                    <!-- Quick Increment / Decrement Buttons -->
-                    <div class="flex items-center gap-1.5">
-                      <button type="button"
-                              @click="adjustPantryStock(item.id, -1)"
-                              title="Kurangi 1 unit"
-                              class="w-8 h-8 rounded-xl bg-white border border-cream-300 text-espresso-800 font-bold text-sm hover:bg-cream-100 flex items-center justify-center cursor-pointer shadow-xs min-h-[32px]">
-                        -
-                      </button>
-                      <button type="button"
-                              @click="adjustPantryStock(item.id, 1)"
-                              title="Tambah 1 unit"
-                              class="w-8 h-8 rounded-xl bg-white border border-cream-300 text-espresso-800 font-bold text-sm hover:bg-cream-100 flex items-center justify-center cursor-pointer shadow-xs min-h-[32px]">
-                        +
-                      </button>
-                    </div>
                   </div>
                 </div>
               </div>
 
               <!-- Card Actions -->
-              <div class="flex items-center gap-2 pt-2 border-t border-cream-100">
-                <button v-if="!isStapleIngredient(item.group, item.name)"
-                        type="button"
-                        @click="openUsePantryModal(item)"
-                        class="flex-grow min-h-[40px] px-3 py-2 rounded-xl text-xs font-bold bg-caramel-50 hover:bg-caramel-100 text-caramel-800 border border-caramel-200 transition flex items-center justify-center gap-1.5 cursor-pointer">
-                  <span>🍳</span>
-                  <span>Pakai / Kurangi</span>
-                </button>
-                <button type="button"
-                        @click="editPantryModal(item)"
-                        class="min-h-[40px] px-3 py-2 rounded-xl text-xs font-bold bg-cream-100 hover:bg-cream-200 text-espresso-800 border border-cream-200 transition flex items-center justify-center gap-1.5 cursor-pointer"
-                        :class="isStapleIngredient(item.group, item.name) ? 'flex-grow' : ''">
-                  <i data-lucide="edit-2" class="w-3.5 h-3.5 text-taupe-600"></i>
-                  <span>Ubah</span>
-                </button>
+              <div class="flex items-center justify-end gap-2 pt-2 border-t border-cream-100">
                 <button type="button"
                         @click="confirmDeletePantryStock(item.id)"
-                        title="Tandai habis / Hapus stok"
-                        class="min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-bold bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 transition cursor-pointer flex items-center gap-1">
+                        title="Hapus stok bahan ini"
+                        class="w-full min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-bold bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 transition cursor-pointer flex items-center justify-center gap-1.5">
                   <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                   <span>Hapus</span>
                 </button>
@@ -5157,6 +5120,131 @@
           </button>
         </div>
 
+      </div>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- MODAL: TAMBAH / KURANGI QTY STOK DAPUR (BATCH)           -->
+    <!-- ======================================================== -->
+    <div v-if="modalAdjustPantryStock.show" class="fixed inset-0 z-50 flex sm:items-center items-end justify-center p-0 sm:p-4 bg-black/45 backdrop-blur-xs">
+      <div class="bg-white max-w-xl w-full rounded-t-[32px] sm:rounded-3xl border-t sm:border border-cream-200 shadow-hover p-5 sm:p-7 space-y-4 max-h-[90vh] overflow-y-auto ios-scroll ios-safe-bottom">
+        <div class="sm:hidden w-12 h-1.5 rounded-full bg-taupe-300 mx-auto -mt-2 mb-2"></div>
+
+        <!-- Header -->
+        <div class="flex items-center justify-between pb-3 border-b border-cream-100">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-2xl bg-emerald-100 text-emerald-800 flex items-center justify-center text-xl shadow-2xs border border-emerald-200">
+              ⚖️
+            </div>
+            <div>
+              <h3 class="font-serif font-bold text-base sm:text-lg text-espresso-900">
+                Tambah / Kurang Stok Bahan
+              </h3>
+              <p class="text-xs text-taupe-500 mt-0.5">
+                Pilih <strong>+ Tambah</strong> atau <strong>− Kurangi</strong> lalu isi jumlah perubahan qty.
+              </p>
+            </div>
+          </div>
+          <button type="button" @click="modalAdjustPantryStock.show = false" class="text-taupe-400 hover:text-espresso-800 p-1 cursor-pointer">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <!-- Note for Staples -->
+        <div class="px-3 py-2 rounded-xl bg-amber-50/80 border border-amber-200/70 text-[11px] text-amber-900 flex items-center gap-2">
+          <span class="text-base flex-shrink-0">💡</span>
+          <span>Bahan <strong>Persausan, Tepung &amp; Bumbu</strong> diatur lewat indikator 🟢 Full / 🟡 Sedikit / 🔴 Habis di halaman Stok Bahan.</span>
+        </div>
+
+        <!-- Search Input -->
+        <div v-if="modalAdjustPantryStock.rows.length > 0" class="relative">
+          <i data-lucide="search" class="w-4 h-4 text-taupe-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+          <input type="text"
+                 v-model="modalAdjustPantryStock.searchQuery"
+                 placeholder="Cari bahan stok yang ingin ditambah / dikurangi..."
+                 class="w-full pl-10 pr-8 py-2.5 rounded-xl text-xs bg-cream-50 border border-cream-200 font-semibold text-espresso-900 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+        </div>
+
+        <!-- Empty State -->
+        <div v-if="modalAdjustPantryStock.rows.length === 0"
+             class="p-6 rounded-2xl bg-cream-50 border border-dashed border-cream-200 text-center space-y-1.5">
+          <div class="text-2xl">🧺</div>
+          <div class="text-xs font-bold text-espresso-800">Belum ada stok bahan berhitungan qty.</div>
+          <p class="text-[11px] text-taupe-500">Tambahkan bahan lewat tombol "+ Catat Stok Bahan Baru" atau saat ceklis belanja.</p>
+        </div>
+
+        <!-- Rows -->
+        <div v-else class="space-y-2.5 max-h-[360px] overflow-y-auto pr-1">
+          <div v-for="row in filteredAdjustPantryRows" :key="row.id"
+               class="p-3 sm:p-3.5 rounded-2xl border transition space-y-2.5"
+               :class="(parseIngredientQtyNumber(row.deltaQty) || 0) > 0 ? 'bg-emerald-50/35 border-emerald-300 shadow-2xs' : 'bg-white border-cream-200'">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="text-sm flex-shrink-0">{{ getGroupIcon(row.group) }}</span>
+                <span class="font-bold text-xs text-espresso-900 truncate">{{ row.name }}</span>
+              </div>
+              <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-lg bg-cream-100 text-espresso-800 border border-cream-200 whitespace-nowrap flex-shrink-0">
+                Saat ini: {{ formatQtyNumber(row.currentQty) }} {{ row.unit }}
+              </span>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-cream-100">
+              <div class="inline-flex p-0.5 rounded-xl bg-cream-100 border border-cream-200">
+                <button type="button"
+                        @click="row.mode = 'add'"
+                        class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition cursor-pointer"
+                        :class="row.mode === 'add' ? 'bg-emerald-600 text-white shadow-2xs' : 'text-taupe-600 hover:text-espresso-900'">
+                  + Tambah
+                </button>
+                <button type="button"
+                        @click="row.mode = 'sub'"
+                        class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition cursor-pointer"
+                        :class="row.mode === 'sub' ? 'bg-rose-600 text-white shadow-2xs' : 'text-taupe-600 hover:text-espresso-900'">
+                  − Kurangi
+                </button>
+              </div>
+
+              <div class="flex items-center gap-1.5">
+                <input type="number"
+                       step="any"
+                       min="0"
+                       v-model="row.deltaQty"
+                       placeholder="0"
+                       class="w-20 px-2.5 py-1.5 rounded-xl text-xs font-bold text-espresso-900 bg-cream-50 border border-cream-300 text-center focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <span class="text-xs font-bold text-taupe-700">{{ row.unit }}</span>
+              </div>
+            </div>
+
+            <div v-if="(parseIngredientQtyNumber(row.deltaQty) || 0) > 0"
+                 class="text-[11px] font-bold px-2.5 py-1 rounded-lg border flex items-center justify-between"
+                 :class="row.mode === 'add' ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-amber-50 text-amber-900 border-amber-200'">
+              <span>{{ row.mode === 'add' ? 'Ditambah' : 'Dikurangi' }} {{ formatQtyNumber(parseIngredientQtyNumber(row.deltaQty)) }} {{ row.unit }}</span>
+              <span>Stok baru: {{ formatQtyNumber(previewAdjustNewQty(row)) }} {{ row.unit }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="flex items-center justify-between gap-3 pt-3 border-t border-cream-100">
+          <span class="text-[11px] font-semibold text-taupe-500">
+            {{ adjustPantryPendingCount }} bahan akan diperbarui
+          </span>
+          <div class="flex items-center gap-2">
+            <button type="button"
+                    @click="modalAdjustPantryStock.show = false"
+                    class="px-4 py-2.5 rounded-xl text-xs font-bold text-taupe-700 bg-cream-100 hover:bg-cream-200 transition cursor-pointer min-h-[42px]">
+              Batal
+            </button>
+            <button type="button"
+                    @click="confirmPantryBatchAdjust()"
+                    :disabled="adjustPantryPendingCount === 0"
+                    class="px-5 py-2.5 rounded-xl text-xs font-bold text-white transition flex items-center gap-1.5 min-h-[42px]"
+                    :class="adjustPantryPendingCount > 0 ? 'bg-emerald-700 hover:bg-emerald-800 shadow-card cursor-pointer' : 'bg-cream-300 text-taupe-500 cursor-not-allowed'">
+              <i data-lucide="check" class="w-4 h-4"></i>
+              <span>Simpan Perubahan</span>
+            </button>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -7105,6 +7193,12 @@
           targetSubtitle: '',
           targetFoods: [],
           ingredients: []
+        });
+
+        const modalAdjustPantryStock = ref({
+          show: false,
+          searchQuery: '',
+          rows: []
         });
 
         const modalUsePantry = ref({
@@ -13415,6 +13509,87 @@
           nextTick(() => { if (window.lucide) lucide.createIcons(); });
         };
 
+        const previewAdjustNewQty = (row) => {
+          if (!row) return 0;
+          const cur = Number(row.currentQty) || 0;
+          const delta = parseIngredientQtyNumber(row.deltaQty);
+          if (delta === null || delta <= 0) return cur;
+          const signed = row.mode === 'sub' ? -delta : delta;
+          return Math.max(0, Math.round((cur + signed) * 100) / 100);
+        };
+
+        const filteredAdjustPantryRows = computed(() => {
+          const rows = modalAdjustPantryStock.value.rows || [];
+          const q = (modalAdjustPantryStock.value.searchQuery || '').trim().toLowerCase();
+          if (!q) return rows;
+          return rows.filter(r =>
+            (r.name && r.name.toLowerCase().includes(q)) ||
+            (r.group && r.group.toLowerCase().includes(q))
+          );
+        });
+
+        const adjustPantryPendingCount = computed(() => {
+          return (modalAdjustPantryStock.value.rows || []).filter(r => {
+            const d = parseIngredientQtyNumber(r.deltaQty);
+            return d !== null && d > 0;
+          }).length;
+        });
+
+        const openPantryBatchAdjustModal = () => {
+          const rows = Object.values(pantryStocks.value || {})
+            .filter(p => p && p.id && !isStapleIngredient(p.group, p.name))
+            .map(p => ({
+              id: p.id,
+              name: p.name,
+              group: normalizeIngredientGroup(p.group, p.name),
+              unit: p.unit || 'gram',
+              currentQty: parseIngredientQtyNumber(p.qty) ?? 0,
+              mode: 'add',
+              deltaQty: ''
+            }))
+            .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'id'));
+
+          modalAdjustPantryStock.value = {
+            show: true,
+            searchQuery: '',
+            rows
+          };
+          nextTick(() => { if (window.lucide) lucide.createIcons(); });
+        };
+
+        const confirmPantryBatchAdjust = () => {
+          const rows = (modalAdjustPantryStock.value.rows || []).filter(r => {
+            const d = parseIngredientQtyNumber(r.deltaQty);
+            return d !== null && d > 0;
+          });
+          if (rows.length === 0) {
+            showToast('Isi jumlah tambah / kurang minimal 1 bahan terlebih dahulu.', 'error');
+            return;
+          }
+
+          let updatedCount = 0;
+          rows.forEach(row => {
+            const live = pantryStocks.value[row.id];
+            if (!live) return;
+            const nextNum = previewAdjustNewQty(row);
+            live.qty = String(nextNum);
+            if (nextNum <= 0) {
+              live.status = 'habis';
+            } else if (live.status === 'habis') {
+              live.status = null;
+            }
+            live.updatedAt = new Date().toISOString();
+            updatedCount++;
+          });
+
+          if (updatedCount > 0) {
+            savePantryStocks();
+            showToast(`⚖️ Stok ${updatedCount} bahan berhasil diperbarui!`, 'success');
+          }
+          modalAdjustPantryStock.value.show = false;
+          nextTick(() => { if (window.lucide) lucide.createIcons(); });
+        };
+
         // Helper ekstraksi bahan dari daftar makanan/lauk dalam 1 paket
         const getFoodsFromItemsMap = (itemsMap) => {
           if (!itemsMap || typeof itemsMap !== 'object') return [];
@@ -16114,7 +16289,7 @@
         const isBackgroundPullPaused = () => {
           if (showRescueModal.value) return true;
           const editModals = [
-            modalStock, modalPantryStock, modalCookMenuDeduction, modalUsePantry,
+            modalStock, modalPantryStock, modalCookMenuDeduction, modalAdjustPantryStock, modalUsePantry,
             modalMasterIngredient, modalSwap, modalQuickSchedule, modalFood, modalPackage,
             modalConfirm, modalNutritionTarget, modalProteinPrep, modalAddWeeklyMenu,
             modalAssignWeeklyDay, modalPickSlotPackage, modalPlanSnackDate, modalAddSnack,
@@ -16891,6 +17066,12 @@
           adjustPantryStock,
           modalUsePantry,
           modalCookMenuDeduction,
+          modalAdjustPantryStock,
+          filteredAdjustPantryRows,
+          adjustPantryPendingCount,
+          previewAdjustNewQty,
+          openPantryBatchAdjustModal,
+          confirmPantryBatchAdjust,
           scheduledCookablePackages,
           poolCookablePackages,
           catalogCookablePackages,
