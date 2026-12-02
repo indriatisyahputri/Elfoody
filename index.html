@@ -8492,9 +8492,12 @@
           remote: { pantryStocks: 0, manualStocks: 0, weeklyMenuPool: 0, mealPlanSlots: 0, foodItems: 0, packages: 0, masterIngredients: 0 }
         });
 
+        const CLIENT_TAB_ID = Math.random().toString(36).slice(2) + '_' + Date.now().toString(36);
         let preCloudLocalSnapshot = null;
         let syncTimer = null;
         let realtimePullTimer = null;
+        let realtimeReconnectTimer = null;
+        let wakeSyncTimer = null;
         let realtimeChannel = null;
         let syncInFlight = false;
         let localMutationGuardUntil = 0;
@@ -8665,6 +8668,7 @@
             localStorage.setItem(getRescueMarkerKey(hid), new Date().toISOString());
             dirtyDomains.clear();
             persistPendingDomains();
+            broadcastHouseholdSync(['all']);
             await pullSyncFromSupabase(true);
             showRescueModal.value = false;
             const pCnt = data?.pantryStocks || 0;
@@ -9464,6 +9468,7 @@
             syncErrorMessage.value = '';
             markSyncSuccessTimestamp();
             syncStatus.value = 'synced';
+            broadcastHouseholdSync(toRun);
           }
         };
 
@@ -9891,7 +9896,26 @@
         const pullSyncFromServer = (silent = false) => pullSyncFromSupabase(silent);
 
         // --- REALTIME SUBSCRIPTION ---
+        const broadcastHouseholdSync = (domains = []) => {
+          if (!realtimeChannel || !realtimeConnected.value) return;
+          try {
+            realtimeChannel.send({
+              type: 'broadcast',
+              event: 'sync_updated',
+              payload: {
+                clientId: CLIENT_TAB_ID,
+                domains: Array.isArray(domains) ? domains : [],
+                at: Date.now()
+              }
+            }).catch(() => {});
+          } catch (e) {}
+        };
+
         const unsubscribeRealtime = async () => {
+          if (realtimeReconnectTimer) {
+            clearTimeout(realtimeReconnectTimer);
+            realtimeReconnectTimer = null;
+          }
           if (realtimeChannel && supabaseClient) {
             try {
               await supabaseClient.removeChannel(realtimeChannel);
@@ -9905,6 +9929,13 @@
           await unsubscribeRealtime();
           if (!supabaseClient || !hid) return;
 
+          try {
+            const { data: sessWrap } = await supabaseClient.auth.getSession();
+            if (sessWrap?.session?.access_token && supabaseClient.realtime) {
+              supabaseClient.realtime.setAuth(sessWrap.session.access_token);
+            }
+          } catch (e) {}
+
           const tables = [
             'households', 'nutrition_targets', 'master_ingredients', 'foods', 'food_ingredients',
             'packages', 'package_items', 'package_extras', 'pantry_stocks', 'manual_stocks',
@@ -9914,9 +9945,12 @@
             'snack_list', 'cycle_fruits'
           ];
 
-          let channel = supabaseClient.channel(`elfoody-household-${hid}`);
-          const handleChange = () => {
-            if (syncInFlight || dirtyDomains.size > 0 || Date.now() < localMutationGuardUntil) {
+          let channel = supabaseClient.channel(`elfoody-household-${hid}`, {
+            config: { broadcast: { self: false } }
+          });
+
+          const scheduleRemotePull = (bypassGuard = false) => {
+            if (!bypassGuard && (syncInFlight || dirtyDomains.size > 0 || Date.now() < localMutationGuardUntil)) {
               if (realtimePullTimer) clearTimeout(realtimePullTimer);
               const waitMs = Math.max(600, localMutationGuardUntil - Date.now() + 250);
               realtimePullTimer = setTimeout(() => {
@@ -9928,23 +9962,42 @@
             }
             if (realtimePullTimer) clearTimeout(realtimePullTimer);
             realtimePullTimer = setTimeout(() => {
-              pullSyncFromSupabase(true);
-            }, 450);
+              if (!syncInFlight && dirtyDomains.size === 0) {
+                pullSyncFromSupabase(true);
+              }
+            }, bypassGuard ? 180 : 400);
           };
 
+          channel = channel.on('broadcast', { event: 'sync_updated' }, (msg) => {
+            if (msg?.payload?.clientId === CLIENT_TAB_ID) return;
+            localMutationGuardUntil = 0;
+            scheduleRemotePull(true);
+          });
+
           tables.forEach(tbl => {
-            const filterCol = tbl === 'households' ? 'id' : 'household_id';
+            // Unfiltered per-table subscription ensures DELETE events also fire
+            // (Supabase Realtime cannot apply column filters on DELETE WAL records);
+            // pullSyncFromSupabase() enforces full RLS isolation for the signed-in household.
             channel = channel.on(
               'postgres_changes',
-              { event: '*', schema: 'public', table: tbl, filter: `${filterCol}=eq.${hid}` },
-              handleChange
+              { event: '*', schema: 'public', table: tbl },
+              () => scheduleRemotePull(false)
             );
           });
 
-          channel.subscribe((status) => {
-            realtimeConnected.value = status === 'SUBSCRIBED';
-          });
           realtimeChannel = channel;
+          channel.subscribe((status) => {
+            if (realtimeChannel !== channel) return;
+            realtimeConnected.value = status === 'SUBSCRIBED';
+            if ((status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') && navigator.onLine && authUser.value && householdId.value) {
+              if (realtimeReconnectTimer) clearTimeout(realtimeReconnectTimer);
+              realtimeReconnectTimer = setTimeout(() => {
+                if (realtimeChannel === channel && !realtimeConnected.value && navigator.onLine && authUser.value && householdId.value) {
+                  subscribeRealtime(householdId.value);
+                }
+              }, 3500);
+            }
+          });
         };
 
         // --- HOUSEHOLD RESOLUTION & AUTH FLOW ---
@@ -10342,6 +10395,9 @@
               fetchPinStatus();
               syncStatus.value = 'offline';
             } else if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
+              if (session?.access_token && supabaseClient.realtime) {
+                supabaseClient.realtime.setAuth(session.access_token);
+              }
               if (session?.user && (!authUser.value || authUser.value.id !== session.user.id)) {
                 onAuthenticatedSession(session);
               }
@@ -15107,17 +15163,31 @@
           capturePreCloudLocalSnapshot();
           loadDayIntoDraft(selectedDate.value);
           initSupabaseAuth();
-          window.addEventListener('focus', () => {
-            if (authUser.value && householdId.value && navigator.onLine) {
+          const triggerWakeupSync = () => {
+            if (wakeSyncTimer) clearTimeout(wakeSyncTimer);
+            wakeSyncTimer = setTimeout(() => {
+              if (!authUser.value || !householdId.value || !navigator.onLine) return;
+              if (!realtimeConnected.value) {
+                subscribeRealtime(householdId.value);
+              }
               if (dirtyDomains.size > 0) {
                 flushDirtyDomains();
               } else if (!showRescueModal.value) {
                 pullSyncFromSupabase(true);
               }
+            }, 200);
+          };
+          window.addEventListener('focus', triggerWakeupSync);
+          document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') {
+              triggerWakeupSync();
             }
           });
           window.addEventListener('online', () => {
             if (authUser.value && householdId.value) {
+              if (!realtimeConnected.value) {
+                subscribeRealtime(householdId.value);
+              }
               flushDirtyDomains().then(() => {
                 if (!showRescueModal.value && dirtyDomains.size === 0) {
                   pullSyncFromSupabase(true);
