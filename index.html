@@ -3159,9 +3159,9 @@
                   </div>
                 </div>
 
-                <!-- Highlighted Stock Display: 3 Indikator (Saus/Bumbu/Tepung) vs Takaran Angka (Bahan Lain) -->
+                <!-- Highlighted Stock Display: 3 Indikator (Saus/Bumbu/Tepung/Lainnya v) vs Takaran Angka (Lainnya & Bahan Lain) -->
                 <div class="p-3.5 rounded-2xl bg-cream-50 border border-cream-200">
-                  <!-- Mode 1: Saus, Bumbu, Tepung (Hanya 3 Indikator Status, Tanpa sdm/sdt) -->
+                  <!-- Mode 1: Saus, Bumbu, Tepung, Lainnya v (Hanya 3 Indikator Status, Tanpa sdm/sdt) -->
                   <div v-if="isStapleIngredient(item.group, item.name)" class="space-y-2.5">
                     <div class="flex items-center justify-between">
                       <span class="text-[10.5px] font-bold uppercase tracking-wider text-taupe-500">Kondisi Stok:</span>
@@ -4827,7 +4827,18 @@
             </div>
           </div>
 
-          <!-- TAMPILAN 1: Untuk Saus, Bumbu, Tepung (3 Indikator Status, Tanpa sdm/sdt) -->
+          <!-- Kelompok Bahan -->
+          <div>
+            <label class="block font-bold text-espresso-800 mb-1.5">Kelompok Bahan</label>
+            <select v-model="modalPantryStock.form.group"
+                    class="w-full px-3.5 py-2.5 rounded-xl text-xs bg-cream-50 border border-cream-200 font-semibold text-espresso-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 min-h-[42px]">
+              <option v-for="grp in groceryGroups" :key="grp.name" :value="grp.name">
+                {{ grp.icon }} {{ grp.name }}
+              </option>
+            </select>
+          </div>
+
+          <!-- TAMPILAN 1: Untuk Saus, Bumbu, Tepung, Lainnya v (3 Indikator Status, Tanpa satuan) -->
           <div v-if="isStapleIngredient(modalPantryStock.form.group, modalPantryStock.form.name)" class="space-y-2">
             <label class="block font-bold text-espresso-800">Kondisi Persediaan Stok (3 Indikator) *</label>
             <div class="grid grid-cols-3 gap-2">
@@ -4858,7 +4869,7 @@
             </div>
           </div>
 
-          <!-- TAMPILAN 2: Untuk Bahan Lain (Takaran Angka & Satuan) -->
+          <!-- TAMPILAN 2: Untuk Lainnya & Bahan Lain (Takaran Angka & Satuan) -->
           <div v-else class="space-y-4">
             <!-- Jumlah & Satuan -->
             <div class="grid grid-cols-2 gap-3">
@@ -4894,17 +4905,6 @@
                 </button>
               </div>
             </div>
-          </div>
-
-          <!-- Kelompok Bahan -->
-          <div>
-            <label class="block font-bold text-espresso-800 mb-1.5">Kelompok Bahan</label>
-            <select v-model="modalPantryStock.form.group"
-                    class="w-full px-3.5 py-2.5 rounded-xl text-xs bg-cream-50 border border-cream-200 font-semibold text-espresso-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 min-h-[42px]">
-              <option v-for="grp in groceryGroups" :key="grp.name" :value="grp.name">
-                {{ grp.icon }} {{ grp.name }}
-              </option>
-            </select>
           </div>
 
           <!-- Catatan Lokasi / Wadah -->
@@ -7275,6 +7275,7 @@
           { name: 'Tepung', icon: '🌾' },
           { name: 'Instan', icon: '🍜' },
           { name: 'Alat', icon: '🛠️' },
+          { name: 'Lainnya v', icon: '📦' },
           { name: 'Lainnya', icon: '🧺' },
           { name: 'Cemilan', icon: '🍪' },
         ];
@@ -8115,9 +8116,11 @@
                 // Default Starter Pantry Staples (Dikosongkan sesuai permintaan user, agar diisi dari awal dari rumah)
         const DEFAULT_PANTRY_STAPLES = [];
 
-        // 3 Indikator Kondisi Stok (Full, Sedikit, Habis) HANYA untuk kategori Saus, Bumbu, dan Tepung (Bukan Rempah / Bawang / Cabai)
+        // 3 Indikator Kondisi Stok (Full, Sedikit, Habis) HANYA untuk kategori Saus, Bumbu, Tepung, dan Lainnya v
+        // (Sedangkan kategori Lainnya tetap memakai takaran angka & satuan biasa)
         const isStapleIngredient = (group, name = '') => {
           const normGrp = normalizeIngredientGroup(group, name);
+          if (normGrp === 'Lainnya v') return true;
           if (!['Sauce', 'Tepung', 'Bumbu'].includes(normGrp)) return false;
           // Bawang dan Cabai tergolong Rempah segar, tidak memakai indikator 3-level
           const low = (name || '').toLowerCase().trim();
@@ -8236,7 +8239,7 @@
 
           // Khusus aneka Bawang dan Cabai (kecuali Daun Bawang): selalu Rempah, bukan Bumbu
           if (/bawang|cabai|cabe|rawit/.test(itemLow) && !itemLow.includes('daun bawang')) {
-            if (!['daging & unggas', 'sayur mayur', 'buah buahan', 'instan', 'alat', 'cemilan'].includes(low)) {
+            if (!['daging & unggas', 'sayur mayur', 'buah buahan', 'sauce', 'tepung', 'lainnya', 'lainnya v', 'instan', 'alat', 'cemilan'].includes(low)) {
               return 'Rempah';
             }
           }
@@ -8246,6 +8249,7 @@
           if (exact) return exact.name;
 
           // 2. Synonyms / aliases for standard groups
+          if (low === 'lainnya v' || low === 'lainnya-v' || low === 'lainnya_v' || low === 'lainnya (status)') return 'Lainnya v';
           if (low === 'sauce' || low === 'saus' || low === 'saos' || low === 'sauces') return 'Sauce';
           if (low === 'tepung' || low === 'tepung-tepungan' || low === 'flour') return 'Tepung';
           if (low === 'instan' || low === 'instant' || low === 'makanan instan' || low === 'mie instan') return 'Instan';
@@ -8315,7 +8319,7 @@
             if (!item || typeof item !== 'object') return item;
             const low = (item.name || '').toLowerCase().trim();
             let grp = normalizeIngredientGroup(item.group, item.name);
-            if (/bawang|cabai|cabe|rawit/.test(low) && !low.includes('daun bawang')) {
+            if (/bawang|cabai|cabe|rawit/.test(low) && !low.includes('daun bawang') && (grp === 'Bumbu' || !item.group)) {
               grp = 'Rempah';
             }
             return {
@@ -8334,14 +8338,14 @@
             if (item && typeof item === 'object') {
               const low = (item.name || '').toLowerCase().trim();
               let grp = normalizeIngredientGroup(item.group, item.name);
-              if (/bawang|cabai|cabe|rawit/.test(low) && !low.includes('daun bawang')) {
+              if (/bawang|cabai|cabe|rawit/.test(low) && !low.includes('daun bawang') && (grp === 'Bumbu' || !item.group)) {
                 grp = 'Rempah';
               }
               const cleanItem = {
                 ...item,
                 group: grp
               };
-              // Jika bukan Saus, Tepung, Bumbu (misal Rempah), buang status 3-indikator
+              // Jika bukan Saus, Tepung, Bumbu, atau Lainnya v (misal Rempah/Lainnya), buang status 3-indikator
               if (!isStapleIngredient(grp, item.name)) {
                 delete cleanItem.status;
               }
@@ -13293,6 +13297,8 @@
           const safeId = id || ('mi_' + Date.now());
 
           const existingIdx = masterIngredients.value.findIndex(i => i.id === safeId || (i.name || '').toLowerCase().trim() === trimmedName.toLowerCase());
+          const prevGroup = existingIdx >= 0 ? (masterIngredients.value[existingIdx].group || '') : '';
+          const lowName = trimmedName.toLowerCase();
 
           if (existingIdx >= 0) {
             masterIngredients.value[existingIdx] = {
@@ -13321,6 +13327,36 @@
               keywords: [trimmedName.toLowerCase()],
               updatedAt: new Date().toISOString()
             });
+          }
+
+          // Sinkronkan kategori stok pantry & bahan resep saat kategori Master Bahan diperbarui
+          if (trimmedGroup && trimmedGroup !== prevGroup) {
+            let pantryChanged = false;
+            Object.values(pantryStocks.value || {}).forEach(p => {
+              if (!p || (p.name || '').toLowerCase().trim() !== lowName) return;
+              if (p.group !== trimmedGroup) {
+                p.group = trimmedGroup;
+                p.updatedAt = new Date().toISOString();
+                pantryChanged = true;
+              }
+            });
+            if (pantryChanged) {
+              ensurePantryStaples(false);
+            }
+
+            let foodsChanged = false;
+            (foodItems.value || []).forEach(f => {
+              if (!f || !Array.isArray(f.ingredients)) return;
+              f.ingredients.forEach(ing => {
+                if (ing && (ing.name || '').toLowerCase().trim() === lowName && ing.group !== trimmedGroup) {
+                  ing.group = trimmedGroup;
+                  foodsChanged = true;
+                }
+              });
+            });
+            if (foodsChanged && typeof saveFoods === 'function') {
+              saveFoods();
+            }
           }
 
           if (deletedMasterIds.value.includes(safeId)) {
@@ -13411,6 +13447,29 @@
           nextTick(() => { if (window.lucide) lucide.createIcons(); });
         };
 
+        // Selaraskan grup 'Lainnya' vs 'Lainnya v' dengan Master List / Pantry saat kalkulasi
+        const resolveEffectiveIngredientGroup = (group, name = '') => {
+          const normGrp = normalizeIngredientGroup(group, name);
+          if (normGrp !== 'Lainnya' && normGrp !== 'Lainnya v') return normGrp;
+          const lowName = (name || '').toLowerCase().trim();
+          if (!lowName) return normGrp;
+          const pantryExact = Object.values(pantryStocks.value || {}).find(
+            p => p && (p.name || '').toLowerCase().trim() === lowName
+          );
+          if (pantryExact) {
+            const pGrp = normalizeIngredientGroup(pantryExact.group, pantryExact.name);
+            if (pGrp === 'Lainnya v' || pGrp === 'Lainnya') return pGrp;
+          }
+          const masterExact = (masterIngredients.value || []).find(
+            m => m && (m.name || '').toLowerCase().trim() === lowName
+          );
+          if (masterExact) {
+            const mGrp = normalizeIngredientGroup(masterExact.group, masterExact.name);
+            if (mGrp === 'Lainnya v' || mGrp === 'Lainnya') return mGrp;
+          }
+          return normGrp;
+        };
+
         // Pantry Management State & Helpers
         const getPantryGroupCount = (grpName) => {
           return Object.values(pantryStocks.value || {}).filter(item => item.group === grpName).length;
@@ -13419,10 +13478,11 @@
         const ensurePantryStaples = (skipSync = false) => {
           if (!pantryStocks.value) pantryStocks.value = {};
           let changed = false;
-          // Sinkronisasi kategori dan pastikan HANYA bahan Saus, Bumbu, dan Tepung yang memiliki status 3-indikator
+          // Sinkronisasi kategori dan pastikan HANYA bahan Saus, Bumbu, Tepung, dan Lainnya v yang memiliki status 3-indikator
           Object.values(pantryStocks.value).forEach(p => {
             const low = (p.name || '').toLowerCase().trim();
-            if (/bawang|cabai|cabe|rawit/.test(low) && !low.includes('daun bawang')) {
+            const normGrp = normalizeIngredientGroup(p.group, p.name);
+            if (/bawang|cabai|cabe|rawit/.test(low) && !low.includes('daun bawang') && (normGrp === 'Bumbu' || !p.group)) {
               if (p.group !== 'Rempah') {
                 p.group = 'Rempah';
                 changed = true;
@@ -13605,6 +13665,32 @@
           const isNewNonStaple = !modalPantryStock.value.isEdit && !isStaple;
 
           pantryStocks.value[safeId] = savedItem;
+
+          // Selaraskan grup Lainnya vs Lainnya v ke Master Bahan & Resep jika berbeda
+          if (trimmedGroup === 'Lainnya v' || trimmedGroup === 'Lainnya') {
+            const lowName = trimmedName.toLowerCase();
+            let masterChanged = false;
+            (masterIngredients.value || []).forEach(mi => {
+              if (mi && (mi.name || '').toLowerCase().trim() === lowName && (mi.group === 'Lainnya' || mi.group === 'Lainnya v') && mi.group !== trimmedGroup) {
+                mi.group = trimmedGroup;
+                mi.icon = getGroupIcon(trimmedGroup);
+                mi.updatedAt = new Date().toISOString();
+                masterChanged = true;
+              }
+            });
+            if (masterChanged) saveMasterIngredients();
+            let foodChanged = false;
+            (foodItems.value || []).forEach(f => {
+              if (!f || !Array.isArray(f.ingredients)) return;
+              f.ingredients.forEach(ing => {
+                if (ing && (ing.name || '').toLowerCase().trim() === lowName && (ing.group === 'Lainnya' || ing.group === 'Lainnya v') && ing.group !== trimmedGroup) {
+                  ing.group = trimmedGroup;
+                  foodChanged = true;
+                }
+              });
+            });
+            if (foodChanged && typeof saveFoods === 'function') saveFoods();
+          }
 
           if (isNewNonStaple) {
             const initQty = parseIngredientQtyNumber(savedItem.qty);
@@ -14039,9 +14125,9 @@
             f.ingredients.forEach(ing => {
               if (!ing || !ing.name) return;
               const normName = ing.name.trim();
-              const normGrp = normalizeIngredientGroup(ing.group, normName);
+              const normGrp = resolveEffectiveIngredientGroup(ing.group, normName);
 
-              // Persausan, Tepung, dan Bumbu tidak dipotong stoknya saat masak/prep (dipantau via 3 indikator sebelum belanja)
+              // Persausan, Tepung, Bumbu, dan Lainnya v tidak dipotong stoknya saat masak/prep (dipantau via 3 indikator sebelum belanja)
               if (isStapleIngredient(normGrp, normName)) {
                 return;
               }
@@ -15733,7 +15819,7 @@
               const rawUnit = (ing.unit || '').trim();
               const unitInfo = getUnitConversionInfo(rawUnit);
               const normUnitKey = unitInfo.canonical || rawUnit.toLowerCase();
-              const normGrp = normalizeIngredientGroup(ing.group, ing.name);
+              const normGrp = resolveEffectiveIngredientGroup(ing.group, ing.name);
 
               const numQty = parseIngredientQtyNumber(ing.qty);
               const displayUnit = rawUnit || normUnitKey;
@@ -15852,7 +15938,7 @@
               const rawUnit = (ex.unit || '').trim();
               const unitInfo = getUnitConversionInfo(rawUnit);
               const normUnitKey = unitInfo.canonical || rawUnit.toLowerCase();
-              const normGrp = normalizeIngredientGroup(ex.group, ex.name);
+              const normGrp = resolveEffectiveIngredientGroup(ex.group, ex.name);
               const numQty = parseIngredientQtyNumber(ex.qty);
               const displayUnit = rawUnit || normUnitKey;
               let exQtyText = '';
@@ -16484,16 +16570,21 @@
             };
           } else {
             const safeId = 'ps_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
-            pantryStocks.value[safeId] = {
+            const isNewStaple = isStapleIngredient(groupVal, trimmedName);
+            const newPantryEntry = {
               id: safeId,
               name: trimmedName,
-              qty: String(qtyVal),
-              unit: unitVal,
+              qty: isNewStaple ? '1' : String(qtyVal),
+              unit: isNewStaple ? (unitVal || 'Kemasan') : unitVal,
               group: groupVal,
               note: 'Otomatis dari Centang Belanja',
               updatedAt: new Date().toISOString()
             };
-            const logEntry = (qtyVal > 0)
+            if (isNewStaple) {
+              newPantryEntry.status = 'full';
+            }
+            pantryStocks.value[safeId] = newPantryEntry;
+            const logEntry = (!isNewStaple && qtyVal > 0)
               ? recordPantryStockLog({
                   pantryId: safeId,
                   name: trimmedName,
@@ -16512,7 +16603,11 @@
               if (logEntry) savePantryStockLogs();
             }
             if (!silent) {
-              showToast(`✅ "${trimmedName}" (${formatQtyNumber(qtyVal)} ${unitVal}) otomatis masuk ke Stok Bahan!`);
+              if (isNewStaple) {
+                showToast(`✅ Stok "${trimmedName}" otomatis ditambahkan & ditandai Full (🟢 Aman)!`);
+              } else {
+                showToast(`✅ "${trimmedName}" (${formatQtyNumber(qtyVal)} ${unitVal}) otomatis masuk ke Stok Bahan!`);
+              }
             }
             return {
               qtyText: item.qtyText,
@@ -16522,6 +16617,7 @@
               addedQtyInPantryUnit: qtyVal,
               createdNew: true,
               prevStatus: null,
+              isNewStaple,
               stockUsedNum: item.stockUsedNum || 0,
               stockUsedText: item.stockUsedText || '',
               logId: logEntry ? logEntry.id : ''
@@ -16560,6 +16656,14 @@
             live.updatedAt = new Date().toISOString();
             savePantryStocks();
             showToast(`↩️ Centang dibatalkan, status "${live.name}" dikembalikan.`);
+          } else if (snap.createdNew && snap.isNewStaple) {
+            delete pantryStocks.value[liveId];
+            if (!deletedPantryIds.value.includes(liveId)) {
+              deletedPantryIds.value.push(liveId);
+              localStorage.setItem('seleraku_deleted_pantry_stocks', JSON.stringify(deletedPantryIds.value));
+            }
+            savePantryStocks();
+            showToast(`↩️ Centang dibatalkan, "${live.name}" dihapus dari Stok Bahan.`);
           } else if (snap.addedQtyInPantryUnit > 0) {
             const curNum = parseIngredientQtyNumber(live.qty) || 0;
             const nextNum = Math.max(0, Math.round((curNum - snap.addedQtyInPantryUnit) * 100) / 100);
@@ -17676,6 +17780,7 @@
           setPantryItemStatus,
           ensurePantryStaples,
           isStapleIngredient,
+          resolveEffectiveIngredientGroup,
           getPantryGroupCount,
           pantryItemCount,
           pantryBumbuCount,
