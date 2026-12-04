@@ -1093,6 +1093,7 @@
             <option value="ongoing">📅 {{ formatShortDate(ongoingFridayRange.start) }} – {{ formatShortDate(ongoingFridayRange.end) }}</option>
             <option value="current">📅 {{ formatShortDate(fridayRange.start) }} – {{ formatShortDate(fridayRange.end) }}</option>
             <option value="next">📅 {{ formatShortDate(nextFridayRange.start) }} – {{ formatShortDate(nextFridayRange.end) }}</option>
+            <option value="next2">📅 {{ formatShortDate(next2FridayRange.start) }} – {{ formatShortDate(next2FridayRange.end) }}</option>
           </select>
         </div>
 
@@ -2063,6 +2064,7 @@
             <option value="ongoing">📅 {{ formatShortDate(ongoingFridayRange.start) }} – {{ formatShortDate(ongoingFridayRange.end) }}</option>
             <option value="current">📅 {{ formatShortDate(fridayRange.start) }} – {{ formatShortDate(fridayRange.end) }}</option>
             <option value="next">📅 {{ formatShortDate(nextFridayRange.start) }} – {{ formatShortDate(nextFridayRange.end) }}</option>
+            <option value="next2">📅 {{ formatShortDate(next2FridayRange.start) }} – {{ formatShortDate(next2FridayRange.end) }}</option>
           </select>
         </div>
 
@@ -2726,25 +2728,15 @@
 
               <!-- Context Buttons for Dishes -->
               <div v-if="stockSubTab === 'dishes'" class="flex items-center gap-2">
-                <!-- Cycle Toggle -->
-                <div class="inline-flex p-1 rounded-xl bg-cream-100 border border-cream-200">
-                  <button type="button"
-                          @click="selectedStockCycle = 'current'"
-                          class="px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer min-h-[36px]"
-                          :class="selectedStockCycle === 'current'
-                            ? 'bg-white text-espresso-900 shadow-xs'
-                            : 'text-taupe-600 hover:text-espresso-800'">
-                    Minggu Ini
-                  </button>
-                  <button type="button"
-                          @click="selectedStockCycle = 'next'"
-                          class="px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer min-h-[36px]"
-                          :class="selectedStockCycle === 'next'
-                            ? 'bg-white text-espresso-900 shadow-xs'
-                            : 'text-taupe-600 hover:text-espresso-800'">
-                    Minggu Depan
-                  </button>
-                </div>
+                <!-- Cycle Selector -->
+                <select v-model="selectedStockCycle"
+                        aria-label="Pilih Pekan Stok Masakan"
+                        class="compact-control px-2.5 h-9 sm:h-10 rounded-xl text-[11px] sm:text-xs font-bold text-espresso-900 bg-cream-50 border border-cream-200 focus:outline-none focus:ring-2 focus:ring-caramel-400 cursor-pointer">
+                  <option value="ongoing">📅 {{ formatShortDate(ongoingFridayRange.start) }} – {{ formatShortDate(ongoingFridayRange.end) }}</option>
+                  <option value="current">📅 {{ formatShortDate(fridayRange.start) }} – {{ formatShortDate(fridayRange.end) }}</option>
+                  <option value="next">📅 {{ formatShortDate(nextFridayRange.start) }} – {{ formatShortDate(nextFridayRange.end) }}</option>
+                  <option value="next2">📅 {{ formatShortDate(next2FridayRange.start) }} – {{ formatShortDate(next2FridayRange.end) }}</option>
+                </select>
 
                 <!-- Add Fridge Stock Button -->
                 <button type="button"
@@ -3390,6 +3382,7 @@
                 <option value="ongoing">{{ formatShortDate(ongoingFridayRange.start) }} – {{ formatShortDate(ongoingFridayRange.end) }}</option>
                 <option value="current">{{ formatShortDate(fridayRange.start) }} – {{ formatShortDate(fridayRange.end) }}</option>
                 <option value="next">{{ formatShortDate(nextFridayRange.start) }} – {{ formatShortDate(nextFridayRange.end) }}</option>
+                <option value="next2">{{ formatShortDate(next2FridayRange.start) }} – {{ formatShortDate(next2FridayRange.end) }}</option>
               </select>
             </div>
           </div>
@@ -3935,6 +3928,7 @@
             <option value="ongoing">{{ formatShortDate(ongoingFridayRange.start) }} – {{ formatShortDate(ongoingFridayRange.end) }}</option>
             <option value="current">{{ formatShortDate(fridayRange.start) }} – {{ formatShortDate(fridayRange.end) }}</option>
             <option value="next">{{ formatShortDate(nextFridayRange.start) }} – {{ formatShortDate(nextFridayRange.end) }}</option>
+            <option value="next2">{{ formatShortDate(next2FridayRange.start) }} – {{ formatShortDate(next2FridayRange.end) }}</option>
           </select>
         </div>
 
@@ -5546,6 +5540,17 @@
           </div>
 
           <div>
+            <label class="block text-taupe-500 font-semibold mb-1">Pekan Daftar Belanja</label>
+            <select v-model="modalManualShopping.form.cycleKey"
+                    class="w-full px-3.5 py-2.5 rounded-xl text-xs bg-cream-50 border border-cream-200 font-semibold text-espresso-900 min-h-[42px]">
+              <option :value="ongoingFridayRange.start">📅 {{ formatShortDate(ongoingFridayRange.start) }} – {{ formatShortDate(ongoingFridayRange.end) }}</option>
+              <option :value="fridayRange.start">📅 {{ formatShortDate(fridayRange.start) }} – {{ formatShortDate(fridayRange.end) }}</option>
+              <option :value="nextFridayRange.start">📅 {{ formatShortDate(nextFridayRange.start) }} – {{ formatShortDate(nextFridayRange.end) }}</option>
+              <option :value="next2FridayRange.start">📅 {{ formatShortDate(next2FridayRange.start) }} – {{ formatShortDate(next2FridayRange.end) }}</option>
+            </select>
+          </div>
+
+          <div>
             <label class="block text-taupe-500 font-semibold mb-1">Departemen / Grup Belanja</label>
             <select v-model="modalManualShopping.form.group"
                     class="w-full px-3.5 py-2.5 rounded-xl text-xs bg-cream-50 border border-cream-200 font-semibold text-espresso-900 min-h-[42px]">
@@ -6099,6 +6104,7 @@
             <option value="ongoing">{{ formatShortDate(ongoingFridayRange.start) }} – {{ formatShortDate(ongoingFridayRange.end) }}</option>
             <option value="current">{{ formatShortDate(fridayRange.start) }} – {{ formatShortDate(fridayRange.end) }}</option>
             <option value="next">{{ formatShortDate(nextFridayRange.start) }} – {{ formatShortDate(nextFridayRange.end) }}</option>
+            <option value="next2">{{ formatShortDate(next2FridayRange.start) }} – {{ formatShortDate(next2FridayRange.end) }}</option>
           </select>
         </div>
 
@@ -8589,7 +8595,7 @@
         // Flexible Weekly Menu Planner (Daftar Menu Seminggu Tanpa Hari Dulu + Cancel Rollover Stock)
         const isiViewMode = ref('mingguan'); // 'mingguan' (default) | 'harian'
         const paketSubTab = ref('menu'); // 'menu' | 'buah' | 'cemilan'
-          const selectedWeeklyCycle = ref('current'); // 'ongoing' | 'current' | 'next'
+          const selectedWeeklyCycle = ref('current'); // 'ongoing' | 'current' | 'next' | 'next2'
           const fruitSearchQuery = ref('');
           const snackSearchQuery = ref('');
           const cycleFruits = ref({}); // { [cycleKey]: [ { id, masterId, name, qty, unit, icon } ] }
@@ -8655,7 +8661,8 @@
             qty: '',
             unit: 'gram',
             group: 'Bumbu',
-            note: ''
+            note: '',
+            cycleKey: ''
           }
         });
 
@@ -9719,7 +9726,8 @@
             qty: String(i.qty || ''),
             unit: String(i.unit || 'gram').trim() || 'gram',
             ingredient_group: normalizeIngredientGroup(i.group, i.name),
-            note: String(i.note || '')
+            note: String(i.note || ''),
+            cycle_key: i.cycleKey ? String(i.cycleKey).trim() : null
           }));
           if (rows.length > 0) {
             const { error } = await supabaseClient.from('manual_shopping_items').upsert(rows, { onConflict: 'id' });
@@ -10314,6 +10322,7 @@
               unit: r.unit || 'gram',
               group: r.ingredient_group || 'Bumbu',
               note: r.note || '',
+              cycleKey: r.cycle_key || '',
               updatedAt: r.updated_at || new Date().toISOString()
             }));
 
@@ -11908,13 +11917,10 @@
         };
 
         const goToShoppingForWeeklyCycle = () => {
-          if (selectedWeeklyCycle.value === 'next') {
-            selectedShoppingCycle.value = 'next';
-          } else if (selectedWeeklyCycle.value === 'ongoing') {
-            selectedShoppingCycle.value = 'ongoing';
-          } else {
-            selectedShoppingCycle.value = 'current';
-          }
+          const validCycles = ['ongoing', 'current', 'next', 'next2'];
+          selectedShoppingCycle.value = validCycles.includes(selectedWeeklyCycle.value)
+            ? selectedWeeklyCycle.value
+            : 'current';
           setTab('belanja');
         };
 
@@ -14677,10 +14683,7 @@
         };
 
         const getQuickScheduleCycleKey = () => {
-          const ct = modalQuickSchedule.value?.cycleType || 'current';
-          if (ct === 'ongoing') return ongoingFridayRange.value.start;
-          if (ct === 'next') return nextFridayRange.value.start;
-          return fridayRange.value.start;
+          return getFridayRangeForCycleType(modalQuickSchedule.value?.cycleType || 'current').start;
         };
 
         const quickScheduleCycleEntries = computed(() => {
@@ -15372,18 +15375,18 @@
         const ongoingFridayRange = computed(() => getFridayCycleRange(-1));
         const fridayRange = computed(() => getFridayCycleRange(0));
         const nextFridayRange = computed(() => getFridayCycleRange(1));
+        const next2FridayRange = computed(() => getFridayCycleRange(2));
 
-        const activeWeeklyRange = computed(() => {
-          if (selectedWeeklyCycle.value === 'ongoing') return ongoingFridayRange.value;
-          if (selectedWeeklyCycle.value === 'next') return nextFridayRange.value;
+        const getFridayRangeForCycleType = (cycleType) => {
+          if (cycleType === 'ongoing') return ongoingFridayRange.value;
+          if (cycleType === 'next') return nextFridayRange.value;
+          if (cycleType === 'next2') return next2FridayRange.value;
           return fridayRange.value;
-        });
+        };
 
-        const activeShoppingRange = computed(() => {
-          if (selectedShoppingCycle.value === 'ongoing') return ongoingFridayRange.value;
-          if (selectedShoppingCycle.value === 'next') return nextFridayRange.value;
-          return fridayRange.value;
-        });
+        const activeWeeklyRange = computed(() => getFridayRangeForCycleType(selectedWeeklyCycle.value));
+
+        const activeShoppingRange = computed(() => getFridayRangeForCycleType(selectedShoppingCycle.value));
 
         const activeShoppingCycleKey = computed(() => {
           return activeShoppingRange.value?.start || fridayRange.value?.start || 'default';
@@ -15399,11 +15402,7 @@
           return `${cycleKey}__skip__${itemId}`;
         };
 
-        const activeStockRange = computed(() => {
-          if (selectedStockCycle.value === 'ongoing') return ongoingFridayRange.value;
-          if (selectedStockCycle.value === 'next') return nextFridayRange.value;
-          return fridayRange.value;
-        });
+        const activeStockRange = computed(() => getFridayRangeForCycleType(selectedStockCycle.value));
 
         // Collect all unique scheduled dishes AND unassigned weeklyMenuPool dishes across a 7-day cycle
         // Automatically SKIPS rollover menus (isRollover === true) whose ingredients were already bought last week!
@@ -15495,6 +15494,7 @@
         const ongoingCycleUsageMap = computed(() => getCycleFoodUsageMap(ongoingFridayRange.value));
         const currentCycleUsageMap = computed(() => getCycleFoodUsageMap(fridayRange.value));
         const nextCycleUsageMap = computed(() => getCycleFoodUsageMap(nextFridayRange.value));
+        const next2CycleUsageMap = computed(() => getCycleFoodUsageMap(next2FridayRange.value));
 
         // Pool direct batch schedules + linked variation schedules into the base batch's shared counter
         const buildCyclePooledMap = (usageMap) => {
@@ -15519,23 +15519,30 @@
         const ongoingCyclePooledMap = computed(() => buildCyclePooledMap(ongoingCycleUsageMap.value));
         const currentCyclePooledMap = computed(() => buildCyclePooledMap(currentCycleUsageMap.value));
         const nextCyclePooledMap = computed(() => buildCyclePooledMap(nextCycleUsageMap.value));
+        const next2CyclePooledMap = computed(() => buildCyclePooledMap(next2CycleUsageMap.value));
 
         const getCycleEffectiveLabels = (food, cycleType) => {
           if (!food) return [];
           if (getFoodBatchConfig(food).mode === 'batch') {
-            const poolMap = cycleType === 'next' ? nextCyclePooledMap.value : (cycleType === 'ongoing' ? ongoingCyclePooledMap.value : currentCyclePooledMap.value);
+            const poolMap = cycleType === 'next2' ? next2CyclePooledMap.value
+              : (cycleType === 'next' ? nextCyclePooledMap.value
+                : (cycleType === 'ongoing' ? ongoingCyclePooledMap.value : currentCyclePooledMap.value));
             return poolMap[food.id] || [];
           }
-          const usageMap = cycleType === 'next' ? nextCycleUsageMap.value : (cycleType === 'ongoing' ? ongoingCycleUsageMap.value : currentCycleUsageMap.value);
+          const usageMap = cycleType === 'next2' ? next2CycleUsageMap.value
+            : (cycleType === 'next' ? nextCycleUsageMap.value
+              : (cycleType === 'ongoing' ? ongoingCycleUsageMap.value : currentCycleUsageMap.value));
           return usageMap[food.id]?.sessionLabels || [];
         };
 
         const getEffectiveFridgeQtyForCycle = (foodId, cycleType) => {
           const rawQty = Math.max(0, parseInt(manualStocks.value[foodId]?.qty, 10) || 0);
-          if (cycleType !== 'next') return rawQty;
+          if (cycleType !== 'next' && cycleType !== 'next2') return rawQty;
           const food = getFoodItem(foodId);
           const usedInCurrent = food ? getCycleEffectiveLabels(food, 'current').length : 0;
-          return Math.max(0, rawQty - usedInCurrent);
+          if (cycleType === 'next') return Math.max(0, rawQty - usedInCurrent);
+          const usedInNext = food ? getCycleEffectiveLabels(food, 'next').length : 0;
+          return Math.max(0, rawQty - usedInCurrent - usedInNext);
         };
 
         // Shared calculation for remaining stock, batch cook counts, and shopping multiplier
@@ -15633,8 +15640,10 @@
 
         const getDishLeftoverHint = (foodId) => {
           const ds = selectedDate.value || currentDate.value;
-          const isNextCycle = ds >= nextFridayRange.value.start && ds <= nextFridayRange.value.end;
-          const cycleType = isNextCycle ? 'next' : 'current';
+          let cycleType = 'current';
+          if (ds >= next2FridayRange.value.start && ds <= next2FridayRange.value.end) cycleType = 'next2';
+          else if (ds >= nextFridayRange.value.start && ds <= nextFridayRange.value.end) cycleType = 'next';
+          else if (ds >= ongoingFridayRange.value.start && ds <= ongoingFridayRange.value.end) cycleType = 'ongoing';
           const food = getFoodItem(foodId);
           if (!food) return 0;
           const ownLeftover = computeFoodStockStats(
@@ -16354,8 +16363,11 @@
             }
           });
 
-          // 3. Manual shopping items (user explicitly added to buy, not auto-subtracted)
+          // 3. Manual shopping items (filtered strictly per shopping cycle so each week's grocery list stays separate)
+          const activeManualCycleKey = activeShoppingRange.value?.start || fridayRange.value?.start || '';
           (manualShoppingItems.value || []).forEach(m => {
+            const itemCycleKey = (m.cycleKey || '').trim() || (fridayRange.value?.start || '');
+            if (activeManualCycleKey && itemCycleKey !== activeManualCycleKey) return;
             const unitStr = (m.unit || '').trim();
             const parsedNum = parseIngredientQtyNumber(m.qty);
             const qtyStr = (m.qty !== undefined && m.qty !== null && String(m.qty).trim() !== '') ? `${m.qty} ${unitStr}`.trim() : unitStr || 'Secukupnya';
@@ -16859,19 +16871,20 @@
             show: true,
             isEdit: false,
             form: {
-              id: 'mshop_' + Date.now(),
+              id: 'mshop_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
               name: '',
               qty: '',
               unit: 'gram',
               group: 'Bumbu',
-              note: ''
+              note: '',
+              cycleKey: activeShoppingRange.value?.start || fridayRange.value?.start || ''
             }
           };
           nextTick(() => { if (window.lucide) lucide.createIcons(); });
         };
 
         const saveManualShoppingModal = () => {
-          const { id, name, qty, unit, group, note } = modalManualShopping.value.form;
+          const { id, name, qty, unit, group, note, cycleKey } = modalManualShopping.value.form;
           const trimmedName = (name || '').trim();
           if (!trimmedName) {
             showToast('Nama bahan atau barang belanja wajib diisi!', 'error');
@@ -16879,7 +16892,8 @@
           }
           const trimmedUnit = (unit || 'gram').trim();
           const trimmedGroup = normalizeIngredientGroup(group, trimmedName);
-          const safeId = id || ('mshop_' + Date.now());
+          const safeId = id || ('mshop_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6));
+          const resolvedCycleKey = (cycleKey || '').trim() || activeShoppingRange.value?.start || fridayRange.value?.start || '';
 
           const idx = manualShoppingItems.value.findIndex(item => item.id === safeId);
           const newItem = {
@@ -16889,6 +16903,7 @@
             unit: trimmedUnit,
             group: trimmedGroup,
             note: (note || '').trim(),
+            cycleKey: resolvedCycleKey,
             updatedAt: new Date().toISOString()
           };
 
@@ -17389,9 +17404,9 @@
 
         const formatSnackCycleLabel = (cycleKey) => {
           if (!cycleKey) return 'Pekan Bebas';
-          if (cycleKey === ongoingFridayRange.value.start) return `${formatShortDate(ongoingFridayRange.value.start)} – ${formatShortDate(ongoingFridayRange.value.end)}`;
-          if (cycleKey === fridayRange.value.start) return `${formatShortDate(fridayRange.value.start)} – ${formatShortDate(fridayRange.value.end)}`;
-          if (cycleKey === nextFridayRange.value.start) return `${formatShortDate(nextFridayRange.value.start)} – ${formatShortDate(nextFridayRange.value.end)}`;
+          const matched = [ongoingFridayRange.value, fridayRange.value, nextFridayRange.value, next2FridayRange.value]
+            .find(r => r && r.start === cycleKey);
+          if (matched) return `${formatShortDate(matched.start)} – ${formatShortDate(matched.end)}`;
           return formatShortDate(cycleKey);
         };
 
@@ -17434,9 +17449,7 @@
           const ids = modalAddSnack.value.selectedFoodIds || [];
           if (ids.length === 0) return;
           const ct = modalAddSnack.value.cycleType || 'current';
-          let cycleKey = fridayRange.value.start;
-          if (ct === 'ongoing') cycleKey = ongoingFridayRange.value.start;
-          else if (ct === 'next') cycleKey = nextFridayRange.value.start;
+          const cycleKey = getFridayRangeForCycleType(ct).start;
 
           ids.forEach(foodId => {
             const food = getFoodItem(foodId);
@@ -17732,6 +17745,7 @@
           getTotalPackageDishesCount,
           fridayRange,
           nextFridayRange,
+          next2FridayRange,
           activeShoppingRange,
           activeStockRange,
           sortedFoodCatalog,
