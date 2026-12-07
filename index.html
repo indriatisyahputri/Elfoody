@@ -3695,6 +3695,16 @@
                       <span>🥫</span>
                       <span>Ada stok di dapur: {{ ing.pantryStockText }} (beda satuan)</span>
                     </span>
+                    <span v-else-if="ing.isPantryStaple && ing.pantryStockText"
+                          class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border"
+                          :class="ing.isMissingFromPantry || ing.pantryStatus === 'habis'
+                            ? 'bg-red-50 text-red-700 border-red-200'
+                            : (ing.pantryStatus === 'sedikit'
+                              ? 'bg-amber-50 text-amber-800 border-amber-200'
+                              : 'bg-emerald-50 text-emerald-800 border-emerald-200')">
+                      <span>{{ ing.isMissingFromPantry || ing.pantryStatus === 'habis' ? '🚨' : (ing.pantryStatus === 'sedikit' ? '⚠️' : '🥫') }}</span>
+                      <span>{{ ing.isMissingFromPantry ? 'Belum ada di Stok (Pantry)' : ('Status stok: ' + ing.pantryStockText) }}</span>
+                    </span>
                     <span v-else-if="ing.pantryStockText"
                           class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
                       <span>🥫</span>
@@ -7140,7 +7150,8 @@
             ps: snap.prevStatus || '',
             su: Number(snap.stockUsedNum) || 0,
             sut: snap.stockUsedText || '',
-            lid: snap.logId || ''
+            lid: snap.logId || '',
+            ...(snap.isNewStaple ? { ns: 1 } : {})
           };
           return `${cycle}__bsnap__::${encodeURIComponent(checkKey)}::${encodeURIComponent(JSON.stringify(payload))}`;
         };
@@ -7165,7 +7176,8 @@
                 prevStatus: p.ps || null,
                 stockUsedNum: Number(p.su) || 0,
                 stockUsedText: p.sut || '',
-                logId: p.lid || ''
+                logId: p.lid || '',
+                isNewStaple: Boolean(p.ns)
               }
             };
           } catch (e) {
@@ -16144,6 +16156,7 @@
                 stapleUsageList.push({
                   name: normName,
                   group: normGrp,
+                  unit: displayUnit,
                   breakdown: breakdownEntry
                 });
                 return;
@@ -16239,12 +16252,10 @@
                 stapleUsageList.push({
                   name: normName,
                   group: normGrp,
+                  unit: displayUnit,
                   breakdown: exBreakdown
                 });
-                const hasTrackedStaple = getMatchingPantryEntries(normName).some(p => isStapleIngredient(p.group, p.name));
-                if (hasTrackedStaple) {
-                  return;
-                }
+                return;
               }
 
               const key = `${normName.toLowerCase()}_${normUnitKey}`;
@@ -16357,9 +16368,80 @@
           mergeFamilyUnits('mass', 'gram');
           mergeFamilyUnits('volume', 'ml');
 
-          // Include pantry staples (bumbu, saus, tepung) HANYA jika:
+          // Include pantry staples (bumbu, saus, tepung, Lainnya v) HANYA jika:
           // 1) Benar-benar dipakai di menu minggu belanja ini (ada di stapleUsageList), DAN
-          // 2) Statusnya 'sedikit' atau 'habis' (kalo 'full' tidak ditampilkan, kecuali baru dicentang di sesi belanja ini)
+          // 2) Statusnya 'sedikit'/'habis', belum punya catatan di Pantry, atau baru dicentang di sesi belanja ini
+          const matchedStapleUsages = new Set();
+
+          const registerStapleToIngredientMap = ({ normName, groupName, unitName, pantryId, pStatus, isChecked, matchedUsages }) => {
+            const normLow = normName.toLowerCase();
+            const key = `staple_${normLow}`;
+            const scopedStapleKey = getShoppingCheckKey(key, activeShoppingRange.value?.start || activeShoppingCycleKey.value);
+            const snap = checkedBoughtSnapshot.value[scopedStapleKey];
+            const isMissingFromPantry = !pantryId;
+            const isHabis = pStatus === 'habis';
+            const isFullChecked = pStatus === 'full' && isChecked;
+            const statusBadge = isFullChecked
+              ? (snap?.qtyText || '1 Dibeli (Stok Full)')
+              : (isMissingFromPantry
+                ? '1 Beli Baru (Belum di Stok)'
+                : (isHabis ? '1 Beli Baru (Stok Habis)' : '1 Refill (Stok Menipis)'));
+            const badgeText = isFullChecked
+              ? '🟢 Full (Baru Dibeli)'
+              : (isMissingFromPantry
+                ? '🔴 Belum Ada di Stok'
+                : (isHabis ? '🔴 Habis' : '🟡 Tinggal Sedikit'));
+
+            const stapleBreakdown = [];
+            const stapleUsedInDishes = [];
+            matchedUsages.forEach(u => {
+              const b = u.breakdown;
+              if (!b) return;
+              if (b.dishName && !stapleUsedInDishes.includes(b.dishName)) {
+                stapleUsedInDishes.push(b.dishName);
+              }
+              const existing = b.dishId
+                ? stapleBreakdown.find(eb => eb.dishId && eb.dishId === b.dishId)
+                : stapleBreakdown.find(eb => !eb.dishId && eb.dishName === b.dishName && eb.sessionText === b.sessionText);
+              if (existing) {
+                if (typeof existing.numQty === 'number' && typeof b.numQty === 'number' && (existing.unit || '').toLowerCase() === (b.unit || '').toLowerCase()) {
+                  existing.numQty = Math.round((existing.numQty + b.numQty) * 100) / 100;
+                  existing.qtyText = `${formatQtyNumber(existing.numQty)} ${existing.unit || ''}`.trim();
+                } else if (b.qtyText && existing.qtyText !== b.qtyText) {
+                  existing.qtyText += ` + ${b.qtyText}`;
+                }
+              } else {
+                stapleBreakdown.push({ ...b });
+              }
+            });
+
+            const existingKey = Object.keys(ingredientMap).find(k => k === key || ingredientMap[k].name.toLowerCase() === normLow);
+
+            if (!existingKey) {
+              ingredientMap[key] = {
+                id: key,
+                name: normName,
+                unit: unitName || 'Kemasan',
+                quantities: [statusBadge],
+                group: normalizeIngredientGroup(groupName, normName),
+                usedInDishes: stapleUsedInDishes,
+                dishBreakdown: stapleBreakdown,
+                qtyText: statusBadge,
+                pantryStockText: badgeText,
+                isPantryStaple: true,
+                isMissingFromPantry,
+                pantryStatus: pStatus,
+                pantryId: pantryId || null
+              };
+            } else {
+              ingredientMap[existingKey].isPantryStaple = true;
+              ingredientMap[existingKey].isMissingFromPantry = isMissingFromPantry;
+              ingredientMap[existingKey].pantryStatus = pStatus;
+              ingredientMap[existingKey].pantryId = pantryId || null;
+              ingredientMap[existingKey].pantryStockText = badgeText;
+            }
+          };
+
           Object.values(pantryStocks.value || {}).forEach(pItem => {
             if (!pItem || !pItem.name) return;
             if (!isStapleIngredient(pItem.group, pItem.name)) return;
@@ -16373,6 +16455,7 @@
             if (matchedUsages.length === 0) {
               return;
             }
+            matchedUsages.forEach(u => matchedStapleUsages.add(u));
 
             const key = `staple_${normLow}`;
             const scopedStapleKey = getShoppingCheckKey(key, activeShoppingRange.value?.start || activeShoppingCycleKey.value);
@@ -16384,63 +16467,54 @@
             }
 
             if (pStatus === 'sedikit' || pStatus === 'habis' || (pStatus === 'full' && isChecked)) {
-              const isHabis = pStatus === 'habis';
-              const isFullChecked = pStatus === 'full' && isChecked;
-              const snap = checkedBoughtSnapshot.value[scopedStapleKey];
-              const statusBadge = isFullChecked
-                ? (snap?.qtyText || '1 Dibeli (Stok Full)')
-                : (isHabis ? '1 Beli Baru (Stok Habis)' : '1 Refill (Stok Menipis)');
-              const badgeText = isFullChecked
-                ? '🟢 Full (Baru Dibeli)'
-                : (isHabis ? '🔴 Habis' : '🟡 Tinggal Sedikit');
-
-              const stapleBreakdown = [];
-              const stapleUsedInDishes = [];
-              matchedUsages.forEach(u => {
-                const b = u.breakdown;
-                if (!b) return;
-                if (b.dishName && !stapleUsedInDishes.includes(b.dishName)) {
-                  stapleUsedInDishes.push(b.dishName);
-                }
-                const existing = b.dishId
-                  ? stapleBreakdown.find(eb => eb.dishId && eb.dishId === b.dishId)
-                  : stapleBreakdown.find(eb => !eb.dishId && eb.dishName === b.dishName && eb.sessionText === b.sessionText);
-                if (existing) {
-                  if (typeof existing.numQty === 'number' && typeof b.numQty === 'number' && (existing.unit || '').toLowerCase() === (b.unit || '').toLowerCase()) {
-                    existing.numQty = Math.round((existing.numQty + b.numQty) * 100) / 100;
-                    existing.qtyText = `${formatQtyNumber(existing.numQty)} ${existing.unit || ''}`.trim();
-                  } else if (b.qtyText && existing.qtyText !== b.qtyText) {
-                    existing.qtyText += ` + ${b.qtyText}`;
-                  }
-                } else {
-                  stapleBreakdown.push({ ...b });
-                }
+              registerStapleToIngredientMap({
+                normName,
+                groupName: pItem.group,
+                unitName: pItem.unit || 'Kemasan',
+                pantryId: pItem.id,
+                pStatus,
+                isChecked,
+                matchedUsages
               });
-
-              const existingKey = Object.keys(ingredientMap).find(k => k === key || ingredientMap[k].name.toLowerCase() === normLow);
-
-              if (!existingKey) {
-                ingredientMap[key] = {
-                  id: key,
-                  name: normName,
-                  unit: pItem.unit || 'Kemasan',
-                  quantities: [statusBadge],
-                  group: normalizeIngredientGroup(pItem.group, normName),
-                  usedInDishes: stapleUsedInDishes,
-                  dishBreakdown: stapleBreakdown,
-                  qtyText: statusBadge,
-                  pantryStockText: badgeText,
-                  isPantryStaple: true,
-                  pantryStatus: pStatus,
-                  pantryId: pItem.id
-                };
-              } else {
-                ingredientMap[existingKey].isPantryStaple = true;
-                ingredientMap[existingKey].pantryStatus = pStatus;
-                ingredientMap[existingKey].pantryId = pItem.id;
-                ingredientMap[existingKey].pantryStockText = badgeText;
-              }
             }
+          });
+
+          // Pastikan bahan 3-indikator (Lainnya v, Sauce, Bumbu, Tepung) yang dipakai di menu
+          // tetapi BELUM ada barisnya sama sekali di Pantry tetap muncul sebagai "Belum ada di Stok"
+          const missingStaplesMap = new Map();
+          stapleUsageList.forEach(u => {
+            if (matchedStapleUsages.has(u)) return;
+            const normName = (u.name || '').trim();
+            if (!normName) return;
+            const normLow = normName.toLowerCase();
+            if (!missingStaplesMap.has(normLow)) {
+              missingStaplesMap.set(normLow, {
+                normName,
+                groupName: u.group,
+                unitName: u.unit || 'Kemasan',
+                usages: []
+              });
+            }
+            const entry = missingStaplesMap.get(normLow);
+            if ((!entry.unitName || entry.unitName === 'Kemasan') && u.unit) {
+              entry.unitName = u.unit;
+            }
+            entry.usages.push(u);
+          });
+
+          missingStaplesMap.forEach(({ normName, groupName, unitName, usages }, normLow) => {
+            const key = `staple_${normLow}`;
+            const scopedStapleKey = getShoppingCheckKey(key, activeShoppingRange.value?.start || activeShoppingCycleKey.value);
+            const isChecked = !!checkedItems.value[scopedStapleKey];
+            registerStapleToIngredientMap({
+              normName,
+              groupName,
+              unitName: unitName || 'Kemasan',
+              pantryId: null,
+              pStatus: 'habis',
+              isChecked,
+              matchedUsages: usages
+            });
           });
 
           // Track remaining available non-staple pantry stock per pantry item ID so stock is never double-subtracted
@@ -16850,8 +16924,10 @@
           const unitVal = (item.unit || '').trim() || 'buah';
           const groupVal = normalizeIngredientGroup(item.group, trimmedName);
 
-          // Cek apakah bahan ini sudah ada di stok pantry dengan satuan yang kompatibel
-          const existing = getPantryStockForIngredient(trimmedName, unitVal);
+          // Cek apakah bahan ini sudah ada di stok pantry (khusus 3-indikator: hanya cocokkan sesama 3-indikator)
+          const existing = item.isPantryStaple
+            ? (getMatchingPantryEntries(trimmedName).find(p => isStapleIngredient(p.group, p.name)) || null)
+            : getPantryStockForIngredient(trimmedName, unitVal);
           const convertedAdd = (existing && existing.id && !isStapleIngredient(existing.group, existing.name))
             ? convertQtyBetweenUnits(qtyVal, unitVal, existing.unit)
             : null;
@@ -16986,7 +17062,9 @@
           let live = (snap.pantryId && pantryStocks.value[snap.pantryId]) ? pantryStocks.value[snap.pantryId] : null;
           let liveId = live ? snap.pantryId : '';
           if (!live && fallbackItem?.name) {
-            const byName = getPantryStockForIngredient(fallbackItem.name, snap.unit || fallbackItem.unit);
+            const byName = (fallbackItem.isPantryStaple || snap.isNewStaple)
+              ? getMatchingPantryEntries(fallbackItem.name).find(p => isStapleIngredient(p.group, p.name))
+              : getPantryStockForIngredient(fallbackItem.name, snap.unit || fallbackItem.unit);
             if (byName && byName.id) {
               live = byName;
               liveId = byName.id;
