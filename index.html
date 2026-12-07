@@ -11842,6 +11842,13 @@
               }
 
               const rolloverId = 'wm_roll_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4);
+              const origDeductedRec = (cookStockDeductions.value || []).find(r =>
+                r && (
+                  r.targetKey === `pool_${entry.id}` ||
+                  r.canonicalKey === `pool_${entry.id}` ||
+                  (entry.assignedDate && entry.assignedSlot && r.targetKey === `sched_${entry.assignedDate}_${entry.assignedSlot}`)
+                )
+              );
               entry.status = 'cancelled';
               entry.rolloverChildId = rolloverId;
               entry.updatedAt = new Date().toISOString();
@@ -11864,6 +11871,19 @@
                 updatedAt: new Date().toISOString()
               });
 
+              if (origDeductedRec) {
+                cookStockDeductions.value.push({
+                  id: 'cded_roll_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                  targetKey: `pool_${rolloverId}`,
+                  canonicalKey: `pool_${rolloverId}`,
+                  cycleKey: nextCycle,
+                  title: entry.label,
+                  deductedAt: origDeductedRec.deductedAt || new Date().toISOString(),
+                  deductedItems: []
+                });
+                saveCookStockDeductions();
+              }
+
               saveMealPlans();
               saveWeeklyMenuPool();
               modalConfirm.value.show = false;
@@ -11880,6 +11900,11 @@
             const child = weeklyMenuPool.value.find(e => e.id === entry.rolloverChildId);
             if (child) detachEntryFromMealPlans(child);
             weeklyMenuPool.value = weeklyMenuPool.value.filter(e => e.id !== entry.rolloverChildId);
+            const beforeLen = (cookStockDeductions.value || []).length;
+            cookStockDeductions.value = (cookStockDeductions.value || []).filter(r =>
+              r && r.targetKey !== `pool_${entry.rolloverChildId}` && r.canonicalKey !== `pool_${entry.rolloverChildId}`
+            );
+            if (cookStockDeductions.value.length !== beforeLen) saveCookStockDeductions();
           }
           entry.status = 'planned';
           entry.rolloverChildId = null;
@@ -11923,6 +11948,9 @@
               });
 
               // Clear this slot from mealPlans
+              const origSlotDeductedRec = (cookStockDeductions.value || []).find(r =>
+                r && r.targetKey === `sched_${dateStr}_${slotId}`
+              );
               const dayPlan = mealPlans.value[dateStr];
               if (dayPlan) {
                 dayPlan[slotId] = null;
@@ -11936,8 +11964,9 @@
               }
 
               // Add rollover stock card to next week
+              const rolloverSlotId = 'wm_roll_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4);
               weeklyMenuPool.value.push({
-                id: 'wm_roll_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4),
+                id: rolloverSlotId,
                 cycleKey: nextCycle,
                 label,
                 type: slotObj.type || 'satuan',
@@ -11953,6 +11982,19 @@
                 createdAt: new Date().toISOString(),
                 updatedAt: new Date().toISOString()
               });
+
+              if (origSlotDeductedRec) {
+                cookStockDeductions.value.push({
+                  id: 'cded_roll_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                  targetKey: `pool_${rolloverSlotId}`,
+                  canonicalKey: `pool_${rolloverSlotId}`,
+                  cycleKey: nextCycle,
+                  title: label,
+                  deductedAt: origSlotDeductedRec.deductedAt || new Date().toISOString(),
+                  deductedItems: []
+                });
+                saveCookStockDeductions();
+              }
 
               saveMealPlans();
               saveWeeklyMenuPool();
@@ -16503,11 +16545,32 @@
           const toBuyList = [];
           const coveredByStockList = [];
 
-          // Collect ingredients already cooked/prepped & deducted from pantry during this cycle
+          // Collect ingredients already cooked/prepped & deducted from active (non-cancelled, non-rollover) targets in this cycle
           const activeCookCycleKey = activeShoppingRange.value?.start || fridayRange.value?.start || '';
+          const isCookDeductionActiveInCycle = (rec) => {
+            if (!rec || rec.cycleKey !== activeCookCycleKey) return false;
+            const canonKey = String(rec.canonicalKey || rec.targetKey || '');
+            if (canonKey.startsWith('pool_')) {
+              const poolId = canonKey.slice(5);
+              const poolEntry = (weeklyMenuPool.value || []).find(e => e && e.id === poolId);
+              return Boolean(poolEntry && poolEntry.cycleKey === activeCookCycleKey && poolEntry.status !== 'cancelled' && !poolEntry.isRollover);
+            }
+            const tKey = String(rec.targetKey || '');
+            const schedMatch = tKey.match(/^sched_(\d{4}-\d{2}-\d{2})_(bekal|malam)$/);
+            if (schedMatch) {
+              const meal = getMealForSlot(schedMatch[1], schedMatch[2]);
+              if (!meal || meal.type === 'tidak_masak' || meal.isRollover) return false;
+              if (meal.poolId) {
+                const pe = (weeklyMenuPool.value || []).find(e => e && e.id === meal.poolId);
+                if (!pe || pe.status === 'cancelled' || pe.isRollover) return false;
+              }
+              return true;
+            }
+            return true;
+          };
           const cycleDeductedItems = [];
           (cookStockDeductions.value || []).forEach(rec => {
-            if (!rec || rec.cycleKey !== activeCookCycleKey) return;
+            if (!isCookDeductionActiveInCycle(rec)) return;
             (rec.deductedItems || []).forEach(di => {
               if (di && di.name && Number(di.deductedQty) > 0) {
                 cycleDeductedItems.push(di);
