@@ -3674,7 +3674,12 @@
                   </div>
 
                   <!-- Pantry Stock Deduction, Info Badges & Tidak Beli Action -->
-                  <div v-if="ing.stockUsedNum > 0 || ing.pantryStockText || !isItemChecked(ing.id)" class="mt-1.5 flex flex-wrap items-center gap-1.5">
+                  <div v-if="ing.stockUsedNum > 0 || ing.pantryStockText || ing.cookedUsedNum > 0 || !isItemChecked(ing.id)" class="mt-1.5 flex flex-wrap items-center gap-1.5">
+                    <span v-if="ing.cookedUsedNum > 0 && !isItemChecked(ing.id)"
+                          class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
+                      <span>🍳</span>
+                      <span>Terpakai masak/prep: {{ ing.cookedUsedText }}</span>
+                    </span>
                     <span v-if="ing.stockUsedNum > 0 && !isItemChecked(ing.id)"
                           class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
                       <span>🥫</span>
@@ -4974,28 +4979,28 @@
               <!-- Optgroup 1: Paket yang Sedang Dijadwalkan (Pekan Ini) -->
               <optgroup v-if="scheduledCookablePackages.length > 0" label="📅 Paket Yang Sedang Dijadwalkan (Pekan Ini):">
                 <option v-for="target in scheduledCookablePackages" :key="target.id" :value="target.id">
-                  {{ target.label }}
+                  {{ isCookTargetDeducted(target) ? '✅ [Sudah Dikurangi] ' : '' }}{{ target.label }}
                 </option>
               </optgroup>
 
               <!-- Optgroup 2: Paket Pilihan Pekan Ini (Belum Di-plot Jadwal) -->
               <optgroup v-if="poolCookablePackages.length > 0" label="📦 Paket Pilihan Pekan Ini (Belum Di-plot):">
                 <option v-for="target in poolCookablePackages" :key="target.id" :value="target.id">
-                  {{ target.label }}
+                  {{ isCookTargetDeducted(target) ? '✅ [Sudah Dikurangi] ' : '' }}{{ target.label }}
                 </option>
               </optgroup>
 
               <!-- Optgroup 3: Semua Paket Menu (Katalog) -->
               <optgroup v-if="catalogCookablePackages.length > 0" label="📖 Katalog Semua Paket Menu:">
                 <option v-for="target in catalogCookablePackages" :key="target.id" :value="target.id">
-                  {{ target.label }}
+                  {{ isCookTargetDeducted(target) ? '✅ [Sudah Dikurangi] ' : '' }}{{ target.label }}
                 </option>
               </optgroup>
 
               <!-- Optgroup 4: Masakan Satuan (Resep Tunggal) -->
               <optgroup label="🍲 Masakan Satuan (Resep Tunggal):">
                 <option v-for="target in singleCookableDishes" :key="target.id" :value="target.id">
-                  {{ target.label }}
+                  {{ isCookTargetDeducted(target) ? '✅ [Sudah Dikurangi] ' : '' }}{{ target.label }}
                 </option>
               </optgroup>
             </select>
@@ -5006,16 +5011,32 @@
 
           <!-- Highlight Detail Paket yang Dipilih -->
           <div v-if="modalCookMenuDeduction.targetFoods && modalCookMenuDeduction.targetFoods.length > 0"
-               class="p-3 bg-amber-50/70 border border-amber-200/90 rounded-2xl space-y-1 shadow-2xs">
-            <div class="flex items-center justify-between text-xs font-bold text-amber-950">
+               class="p-3 rounded-2xl space-y-1.5 shadow-2xs border"
+               :class="activeCookTargetDeductionRecord ? 'bg-emerald-50/70 border-emerald-200' : 'bg-amber-50/70 border-amber-200/90'">
+            <div class="flex items-center justify-between gap-2 text-xs font-bold"
+                 :class="activeCookTargetDeductionRecord ? 'text-emerald-950' : 'text-amber-950'">
               <span class="truncate">📦 {{ modalCookMenuDeduction.targetTitle }}</span>
-              <span v-if="modalCookMenuDeduction.targetSubtitle" class="text-[10.5px] font-semibold px-2 py-0.5 rounded-lg bg-amber-100/90 text-amber-900 border border-amber-200 flex-shrink-0">
+              <span v-if="activeCookTargetDeductionRecord" class="text-[10.5px] font-bold px-2 py-0.5 rounded-lg bg-emerald-600 text-white flex-shrink-0">
+                ✓ Sudah Dikurangi
+              </span>
+              <span v-else-if="modalCookMenuDeduction.targetSubtitle" class="text-[10.5px] font-semibold px-2 py-0.5 rounded-lg bg-amber-100/90 text-amber-900 border border-amber-200 flex-shrink-0">
                 {{ modalCookMenuDeduction.targetSubtitle }}
               </span>
             </div>
             <div class="text-[11px] text-taupe-600 flex items-start gap-1">
               <span class="font-bold text-espresso-800 flex-shrink-0">Menu Paket:</span>
               <span class="text-espresso-900 font-medium">{{ modalCookMenuDeduction.targetFoods.map(f => f.name).join(' • ') }}</span>
+            </div>
+            <div v-if="activeCookTargetDeductionRecord"
+                 class="pt-1.5 border-t border-emerald-200/80 flex flex-wrap items-center justify-between gap-2 text-[11px] text-emerald-900">
+              <span class="font-semibold">
+                Stok sudah pernah dipotong pada {{ formatCookDeductionTime(activeCookTargetDeductionRecord.deductedAt) }}
+              </span>
+              <button type="button"
+                      @click="clearCookTargetDeductionRecord(activeCookTargetDeductionRecord.id)"
+                      class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-white hover:bg-red-50 text-taupe-700 hover:text-red-700 border border-emerald-200 cursor-pointer flex-shrink-0">
+                Hapus Tanda
+              </button>
             </div>
           </div>
         </div>
@@ -5077,7 +5098,10 @@
                          placeholder="Qty"
                          class="w-20 px-2.5 py-1.5 rounded-xl text-xs font-bold text-espresso-900 bg-cream-50 border border-cream-300 text-center focus:outline-none focus:ring-2 focus:ring-amber-500 shadow-2xs">
                   <span class="text-xs font-bold text-taupe-800">{{ ing.unit }}</span>
-                  <span class="text-[10.5px] text-taupe-400">(Resep: {{ ing.recipeQty }} {{ ing.unit }})</span>
+                  <span v-if="ing.hasBatchDivision" class="text-[10px] font-bold text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">
+                    ÷{{ ing.batchDivisorLabel }} batch (Full: {{ ing.recipeFullQty }} {{ ing.unit }})
+                  </span>
+                  <span v-else class="text-[10.5px] text-taupe-400">(Resep: {{ ing.recipeQty }} {{ ing.unit }})</span>
                   <span v-if="ing.usedInDishes && ing.usedInDishes.length > 1" class="text-[10px] text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">
                     Gabungan: {{ ing.usedInDishes.join(', ') }}
                   </span>
@@ -5099,9 +5123,10 @@
           </button>
           <button type="button"
                   @click="confirmCookMenuDeduction()"
-                  class="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-caramel-500 hover:bg-caramel-600 shadow-card transition cursor-pointer flex items-center gap-1.5 min-h-[42px]">
+                  class="px-5 py-2.5 rounded-xl text-xs font-bold text-white shadow-card transition cursor-pointer flex items-center gap-1.5 min-h-[42px]"
+                  :class="activeCookTargetDeductionRecord ? 'bg-amber-600 hover:bg-amber-700' : 'bg-caramel-500 hover:bg-caramel-600'">
             <i data-lucide="check" class="w-4 h-4"></i>
-            <span>Simpan &amp; Kurangi Stok Dapur</span>
+            <span>{{ activeCookTargetDeductionRecord ? 'Kurangi Ulang Stok Dapur' : 'Simpan & Kurangi Stok Dapur' }}</span>
           </button>
         </div>
 
@@ -7197,6 +7222,7 @@
           return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
         };
         const pantryStockLogs = ref([]); // [{ id, pantryId, name, group, unit, actionType, reasonType, reasonNote, deltaQty, qtyBefore, qtyAfter, eventDate, monthKey, createdAt }]
+        const cookStockDeductions = ref([]); // [{ id, targetKey, canonicalKey, cycleKey, title, deductedAt, deductedItems }]
         const selectedSpoilageMonth = ref(getCurrentMonthKey());
 
         const modalAdjustPantryStock = ref({
@@ -8770,6 +8796,9 @@
             const storedPantryLogs = localStorage.getItem('seleraku_pantry_stock_logs');
             const parsedPantryLogs = storedPantryLogs ? JSON.parse(storedPantryLogs) : [];
             pantryStockLogs.value = Array.isArray(parsedPantryLogs) ? parsedPantryLogs : [];
+            const storedCookDeductions = localStorage.getItem('seleraku_cook_stock_deductions');
+            const parsedCookDeductions = storedCookDeductions ? JSON.parse(storedCookDeductions) : [];
+            cookStockDeductions.value = Array.isArray(parsedCookDeductions) ? parsedCookDeductions : [];
             if (!selectedSpoilageMonth.value) selectedSpoilageMonth.value = getCurrentMonthKey();
 
             const storedMaster = localStorage.getItem('seleraku_master_ingredients');
@@ -8953,6 +8982,7 @@
           localStorage.setItem('seleraku_manual_stocks', JSON.stringify(manualStocks.value || {}));
           localStorage.setItem('seleraku_pantry_stocks', JSON.stringify(pantryStocks.value || {}));
           localStorage.setItem('seleraku_pantry_stock_logs', JSON.stringify(pantryStockLogs.value || []));
+          localStorage.setItem('seleraku_cook_stock_deductions', JSON.stringify(cookStockDeductions.value || []));
           localStorage.setItem('seleraku_master_ingredients', JSON.stringify(masterIngredients.value || []));
           localStorage.setItem('seleraku_manual_shopping', JSON.stringify(manualShoppingItems.value || []));
           localStorage.setItem('seleraku_nutrition_targets', JSON.stringify(nutritionTargets.value || DEFAULT_NUTRITION_TARGETS));
@@ -9357,6 +9387,27 @@
           const { data: existing, error: selErr } = await supabaseClient.from('pantry_stock_logs').select('id').eq('household_id', hid).range(0, 4999);
           if (selErr) throw selErr;
           await deleteObsoleteIds('pantry_stock_logs', hid, 'id', (existing || []).map(r => r.id), new Set(logs.map(l => String(l.id))));
+        };
+
+        const syncCookStockDeductionsToSupabase = async (hid) => {
+          const list = (cookStockDeductions.value || []).filter(r => r && r.id && r.targetKey);
+          const rows = list.map(r => ({
+            id: String(r.id),
+            household_id: hid,
+            target_key: String(r.targetKey),
+            canonical_key: r.canonicalKey ? String(r.canonicalKey) : null,
+            cycle_key: r.cycleKey ? String(r.cycleKey) : null,
+            title: String(r.title || ''),
+            deducted_at: r.deductedAt || new Date().toISOString(),
+            deducted_items: Array.isArray(r.deductedItems) ? r.deductedItems : []
+          }));
+          for (const batch of chunkArray(rows, 200)) {
+            const { error } = await supabaseClient.from('cook_stock_deductions').upsert(batch, { onConflict: 'id' });
+            if (error) throw error;
+          }
+          const { data: existing, error: selErr } = await supabaseClient.from('cook_stock_deductions').select('id').eq('household_id', hid).range(0, 4999);
+          if (selErr) throw selErr;
+          await deleteObsoleteIds('cook_stock_deductions', hid, 'id', (existing || []).map(r => r.id), new Set(list.map(r => String(r.id))));
         };
 
         const syncManualStocksToSupabase = async (hid) => {
@@ -9825,6 +9876,7 @@
           'packages',
           'pantry_stocks',
           'pantry_stock_logs',
+          'cook_stock_deductions',
           'manual_stocks',
           'weekly_menu_pool',
           'meal_plans',
@@ -9843,6 +9895,7 @@
           packages: syncPackagesToSupabase,
           pantry_stocks: syncPantryStocksToSupabase,
           pantry_stock_logs: syncPantryStockLogsToSupabase,
+          cook_stock_deductions: syncCookStockDeductionsToSupabase,
           manual_stocks: syncManualStocksToSupabase,
           weekly_menu_pool: syncWeeklyMenuPoolToSupabase,
           meal_plans: syncMealPlansToSupabase,
@@ -9974,7 +10027,8 @@
               mShopRes,
               snacksRes,
               cFruitsRes,
-              pantryLogsRes
+              pantryLogsRes,
+              cookDeductionsRes
             ] = await Promise.all([
               supabaseClient.from('households').select('id,name,weekly_menu_target').eq('id', hid).maybeSingle(),
               supabaseClient.from('nutrition_targets').select('*').eq('household_id', hid).maybeSingle(),
@@ -9999,14 +10053,15 @@
               supabaseClient.from('manual_shopping_items').select('*').eq('household_id', hid).range(0, 4999),
               supabaseClient.from('snack_list').select('*').eq('household_id', hid).order('created_at', { ascending: true }).range(0, 4999),
               supabaseClient.from('cycle_fruits').select('*').eq('household_id', hid).range(0, 4999),
-              supabaseClient.from('pantry_stock_logs').select('*').eq('household_id', hid).order('created_at', { ascending: true }).range(0, 4999)
+              supabaseClient.from('pantry_stock_logs').select('*').eq('household_id', hid).order('created_at', { ascending: true }).range(0, 4999),
+              supabaseClient.from('cook_stock_deductions').select('*').eq('household_id', hid).order('deducted_at', { ascending: true }).range(0, 4999)
             ]);
 
             const allResults = [
               hhRes, nutRes, miRes, foodsRes, fiRes, pkgsRes, pkgItemsRes, pkgExtrasRes,
               pantryRes, manualRes, poolRes, poolItemsRes, poolExtrasRes, poolFruitsRes,
               slotsRes, slotItemsRes, slotExtrasRes, slotFruitsRes, weightsRes,
-              checksRes, mShopRes, snacksRes, cFruitsRes, pantryLogsRes
+              checksRes, mShopRes, snacksRes, cFruitsRes, pantryLogsRes, cookDeductionsRes
             ];
             for (const res of allResults) {
               if (res.error) throw res.error;
@@ -10355,6 +10410,16 @@
             });
             cycleFruits.value = nextCycleFruits;
 
+            cookStockDeductions.value = (cookDeductionsRes.data || []).map(r => ({
+              id: r.id,
+              targetKey: r.target_key,
+              canonicalKey: r.canonical_key || r.target_key,
+              cycleKey: r.cycle_key || '',
+              title: r.title || '',
+              deductedAt: r.deducted_at || new Date().toISOString(),
+              deductedItems: Array.isArray(r.deducted_items) ? r.deducted_items : []
+            }));
+
             writeLocalCacheAll();
             markSyncSuccessTimestamp();
             syncErrorMessage.value = '';
@@ -10423,7 +10488,7 @@
 
           const tables = [
             'households', 'nutrition_targets', 'master_ingredients', 'foods', 'food_ingredients',
-            'packages', 'package_items', 'package_extras', 'pantry_stocks', 'pantry_stock_logs', 'manual_stocks',
+            'packages', 'package_items', 'package_extras', 'pantry_stocks', 'pantry_stock_logs', 'cook_stock_deductions', 'manual_stocks',
             'weekly_menu_pool', 'weekly_pool_items', 'weekly_pool_extras', 'weekly_pool_fruits',
             'meal_plan_slots', 'meal_plan_items', 'meal_plan_extras', 'meal_plan_fruits',
             'actual_protein_weights', 'shopping_checked_items', 'manual_shopping_items',
@@ -10918,6 +10983,10 @@
         const savePantryStockLogs = () => {
           localStorage.setItem('seleraku_pantry_stock_logs', JSON.stringify(pantryStockLogs.value || []));
           queueSync('pantry_stock_logs');
+        };
+        const saveCookStockDeductions = () => {
+          localStorage.setItem('seleraku_cook_stock_deductions', JSON.stringify(cookStockDeductions.value || []));
+          queueSync('cook_stock_deductions');
         };
         const saveMasterIngredients = () => {
           localStorage.setItem('seleraku_master_ingredients', JSON.stringify(masterIngredients.value));
@@ -14131,8 +14200,18 @@
           const ingMap = {};
 
           foods.forEach(f => {
-            if (!f || !Array.isArray(f.ingredients)) return;
-            f.ingredients.forEach(ing => {
+            if (!f) return;
+            const effIngs = getEffectiveDishIngredients(f);
+            if (!Array.isArray(effIngs.list) || effIngs.list.length === 0) return;
+
+            const ownCfg = getFoodBatchConfig(f);
+            const batchSource = ownCfg.mode === 'batch' ? f : effIngs.fromBatch;
+            const sourceCfg = batchSource ? getFoodBatchConfig(batchSource) : ownCfg;
+            const batchDivisor = (sourceCfg.mode === 'batch' && sourceCfg.servings > 1)
+              ? Math.max(1, Number(sourceCfg.servings) || 1)
+              : 1;
+
+            effIngs.list.forEach(ing => {
               if (!ing || !ing.name) return;
               const normName = ing.name.trim();
               const normGrp = resolveEffectiveIngredientGroup(ing.group, normName);
@@ -14146,10 +14225,12 @@
               const key = `${normName.toLowerCase()}_${normUnit}`;
 
               const parsedNum = parseIngredientQtyNumber(ing.qty);
+              const dividedNum = parsedNum !== null
+                ? Math.round((parsedNum / batchDivisor) * 100) / 100
+                : null;
 
               if (!ingMap[key]) {
-                const pMatch = getPantryStockForIngredient(normName);
-                const normGrp = normalizeIngredientGroup(ing.group, normName);
+                const pMatch = getPantryStockForIngredient(normName, ing.unit);
                 let initStatus = 'full';
                 if (pMatch && pMatch.status) {
                   initStatus = pMatch.status;
@@ -14162,7 +14243,9 @@
                   unit: ing.unit || '',
                   group: normGrp,
                   pantryMatch: pMatch,
-                  totalNum: parsedNum !== null ? parsedNum : 0,
+                  totalNum: dividedNum !== null ? dividedNum : 0,
+                  fullTotalNum: parsedNum !== null ? parsedNum : 0,
+                  maxDivisor: batchDivisor,
                   hasNumeric: parsedNum !== null,
                   rawQtys: (ing.qty !== undefined && ing.qty !== null && String(ing.qty).trim() !== '') ? [String(ing.qty)] : [],
                   usedInDishes: [f.name],
@@ -14170,9 +14253,13 @@
                   newStatus: initStatus
                 };
               } else {
-                if (parsedNum !== null) {
-                  ingMap[key].totalNum += parsedNum;
+                if (dividedNum !== null) {
+                  ingMap[key].totalNum += dividedNum;
+                  ingMap[key].fullTotalNum += (parsedNum || 0);
                   ingMap[key].hasNumeric = true;
+                }
+                if (batchDivisor > ingMap[key].maxDivisor) {
+                  ingMap[key].maxDivisor = batchDivisor;
                 }
                 if (ing.qty !== undefined && ing.qty !== null && String(ing.qty).trim() !== '') {
                   ingMap[key].rawQtys.push(String(ing.qty));
@@ -14188,13 +14275,19 @@
             const recipeQtyStr = item.hasNumeric
               ? String(Math.round(item.totalNum * 100) / 100)
               : (item.rawQtys.join(' + ') || '1');
+            const recipeFullStr = item.hasNumeric
+              ? String(Math.round(item.fullTotalNum * 100) / 100)
+              : (item.rawQtys.join(' + ') || '1');
             return {
               name: item.name,
               unit: item.unit,
               group: item.group,
               pantryMatch: item.pantryMatch,
               recipeQty: recipeQtyStr,
+              recipeFullQty: recipeFullStr,
               usedQty: recipeQtyStr,
+              hasBatchDivision: item.maxDivisor > 1 && item.hasNumeric,
+              batchDivisorLabel: item.maxDivisor > 1 ? `${item.maxDivisor}x` : '',
               usedInDishes: item.usedInDishes,
               isDeducted: true,
               newStatus: item.newStatus
@@ -14220,10 +14313,14 @@
                 const pkgName = getSlotPackageName(meal) || getDishSummary(meal);
                 const slotName = slotId === 'bekal' ? 'Bekal' : 'Malam';
                 const id = `sched_${day.dateStr}_${slotId}`;
+                const poolId = meal.poolId || '';
 
                 list.push({
                   id,
                   type: 'scheduled',
+                  poolId,
+                  canonicalKey: poolId ? `pool_${poolId}` : id,
+                  cycleKey: getCycleKeyForDate(day.dateStr),
                   label: `📅 ${day.dayName}, ${day.shortDate} (${slotName}): ${pkgName}`,
                   title: pkgName,
                   subtitle: `Jadwal: ${day.dayName}, ${day.shortDate} (${slotName})`,
@@ -14253,6 +14350,9 @@
               list.push({
                 id,
                 type: 'pool',
+                poolId: entry.id || '',
+                canonicalKey: id,
+                cycleKey: entry.cycleKey || activeWeeklyRange.value?.start || fridayRange.value?.start || '',
                 label: `📦 ${pkgName} (Rencana Pekan Ini)`,
                 title: pkgName,
                 subtitle: 'Rencana Pekan Ini (Belum Dijadwalkan)',
@@ -14270,14 +14370,18 @@
         const catalogCookablePackages = computed(() => {
           const list = [];
           try {
+            const curCycleKey = activeWeeklyRange.value?.start || fridayRange.value?.start || '';
             (packages.value || []).forEach(pkg => {
               if (!pkg || !pkg.items) return;
               const foods = getFoodsFromItemsMap(pkg.items);
               if (foods.length === 0) return;
 
+              const id = `catalog_${pkg.id}`;
               list.push({
-                id: `catalog_${pkg.id}`,
+                id,
                 type: 'catalog',
+                canonicalKey: id,
+                cycleKey: curCycleKey,
                 label: `📖 ${pkg.name}`,
                 title: pkg.name,
                 subtitle: 'Katalog Paket Menu',
@@ -14293,9 +14397,12 @@
 
         // 4. Masakan Satuan (Resep Tunggal)
         const singleCookableDishes = computed(() => {
+          const curCycleKey = activeWeeklyRange.value?.start || fridayRange.value?.start || '';
           return (foodItems.value || []).map(f => ({
             id: `food_${f.id}`,
             type: 'single',
+            canonicalKey: `food_${f.id}`,
+            cycleKey: curCycleKey,
             label: `🍲 ${f.name}`,
             title: f.name,
             subtitle: `Resep Satuan (${(getCategoryMeta(f.category) || {}).label || 'Masakan'})`,
@@ -14312,6 +14419,54 @@
             ...singleCookableDishes.value
           ];
         });
+
+        const getCookTargetDeductionRecord = (target) => {
+          if (!target) return null;
+          const recs = cookStockDeductions.value || [];
+          const matchesTarget = (r) => {
+            if (!r) return false;
+            if (target.type === 'scheduled' || target.type === 'pool') {
+              if (r.targetKey === target.id) return true;
+              if (target.canonicalKey && (r.targetKey === target.canonicalKey || r.canonicalKey === target.canonicalKey)) return true;
+              return false;
+            }
+            const sameCycle = !target.cycleKey || !r.cycleKey || r.cycleKey === target.cycleKey;
+            return sameCycle && r.targetKey === target.id;
+          };
+          for (let i = recs.length - 1; i >= 0; i--) {
+            if (matchesTarget(recs[i])) return recs[i];
+          }
+          return null;
+        };
+
+        const isCookTargetDeducted = (target) => Boolean(getCookTargetDeductionRecord(target));
+
+        const activeCookTargetDeductionRecord = computed(() => {
+          const id = modalCookMenuDeduction.value?.selectedTargetId;
+          if (!id) return null;
+          const target = allCookableTargets.value.find(t => t.id === id);
+          return getCookTargetDeductionRecord(target);
+        });
+
+        const formatCookDeductionTime = (isoStr) => {
+          if (!isoStr) return '';
+          try {
+            const d = new Date(isoStr);
+            if (isNaN(d.getTime())) return '';
+            return d.toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+          } catch (e) {
+            return '';
+          }
+        };
+
+        const clearCookTargetDeductionRecord = (recordId) => {
+          if (!recordId) return;
+          const targetRec = (cookStockDeductions.value || []).find(r => r && r.id === recordId);
+          cookStockDeductions.value = (cookStockDeductions.value || []).filter(r => r && r.id !== recordId);
+          saveCookStockDeductions();
+          showToast(`Tanda "Sudah Dikurangi" untuk "${targetRec?.title || 'Menu'}" dihapus.`);
+          nextTick(() => { if (window.lucide) lucide.createIcons(); });
+        };
 
         const loadCookTargetIngredients = (targetId) => {
           if (!targetId) {
@@ -14342,9 +14497,16 @@
 
             let targetId = preselectedTargetId;
             if (!targetId) {
-              const todayTarget = scheduledCookablePackages.value.find(t => t.isToday);
+              const todayUndeducted = scheduledCookablePackages.value.find(t => t.isToday && !isCookTargetDeducted(t));
+              const todayTarget = todayUndeducted || scheduledCookablePackages.value.find(t => t.isToday);
+              const firstScheduledUndeducted = scheduledCookablePackages.value.find(t => !isCookTargetDeducted(t));
+              const firstPoolUndeducted = poolCookablePackages.value.find(t => !isCookTargetDeducted(t));
               if (todayTarget) {
                 targetId = todayTarget.id;
+              } else if (firstScheduledUndeducted) {
+                targetId = firstScheduledUndeducted.id;
+              } else if (firstPoolUndeducted) {
+                targetId = firstPoolUndeducted.id;
               } else if (scheduledCookablePackages.value.length > 0) {
                 targetId = scheduledCookablePackages.value[0].id;
               } else if (poolCookablePackages.value.length > 0) {
@@ -14370,34 +14532,47 @@
           nextTick(() => { if (window.lucide) lucide.createIcons(); });
         };
 
-        const confirmCookMenuDeduction = () => {
+        const executeCookMenuDeductionNow = () => {
           const title = modalCookMenuDeduction.value.targetTitle || 'Paket Masak / Prep';
+          const selectedTargetId = modalCookMenuDeduction.value.selectedTargetId || '';
+          const targetObj = selectedTargetId ? allCookableTargets.value.find(t => t.id === selectedTargetId) : null;
           const ings = (modalCookMenuDeduction.value.ingredients || []).filter(i => i.isDeducted);
-
-          if (ings.length === 0) {
-            showToast('Pilih minimal 1 bahan yang dipakai memasak / prep!', 'error');
-            return;
-          }
 
           let deductedCount = 0;
           let loggedCookCount = 0;
+          const deductedItemsRecord = [];
+
           ings.forEach(item => {
-            const pMatch = getPantryStockForIngredient(item.name);
+            const pMatch = getPantryStockForIngredient(item.name, item.unit);
             if (pMatch && pMatch.id && pantryStocks.value[pMatch.id]) {
               const liveItem = pantryStocks.value[pMatch.id];
               const usedNum = parseIngredientQtyNumber(item.usedQty);
 
               if (usedNum !== null && usedNum > 0) {
+                const convertedToPantry = convertQtyBetweenUnits(usedNum, item.unit, liveItem.unit);
+                const deductInPantryUnit = convertedToPantry !== null ? convertedToPantry : usedNum;
                 const curNum = parseIngredientQtyNumber(liveItem.qty) || 0;
-                const newNum = Math.max(0, Math.round((curNum - usedNum) * 100) / 100);
-                const actualUsed = Math.round(Math.max(0, curNum - newNum) * 100) / 100;
+                const newNum = Math.max(0, Math.round((curNum - deductInPantryUnit) * 100) / 100);
+                const actualUsedPantry = Math.round(Math.max(0, curNum - newNum) * 100) / 100;
                 liveItem.qty = String(newNum);
                 if (newNum <= 0) {
                   liveItem.status = 'habis';
                 } else if (item.newStatus) {
                   liveItem.status = item.newStatus;
                 }
-                if (actualUsed > 0 && !isStapleIngredient(liveItem.group, liveItem.name)) {
+                const convertedBack = convertQtyBetweenUnits(actualUsedPantry, liveItem.unit, item.unit);
+                const actualUsedInItemUnit = convertedBack !== null ? Math.round(convertedBack * 100) / 100 : actualUsedPantry;
+                if (actualUsedInItemUnit > 0 && !isStapleIngredient(liveItem.group, liveItem.name)) {
+                  deductedItemsRecord.push({
+                    name: item.name,
+                    unit: item.unit || liveItem.unit || 'gram',
+                    deductedQty: actualUsedInItemUnit,
+                    pantryId: liveItem.id,
+                    pantryUnit: liveItem.unit,
+                    pantryDelta: actualUsedPantry
+                  });
+                }
+                if (actualUsedPantry > 0 && !isStapleIngredient(liveItem.group, liveItem.name)) {
                   recordPantryStockLog({
                     pantryId: liveItem.id,
                     name: liveItem.name,
@@ -14406,7 +14581,7 @@
                     actionType: 'cook',
                     reasonType: 'masak',
                     reasonNote: title,
-                    deltaQty: actualUsed,
+                    deltaQty: actualUsedPantry,
                     qtyBefore: curNum,
                     qtyAfter: newNum
                   });
@@ -14421,10 +14596,53 @@
             }
           });
 
+          if (selectedTargetId) {
+            cookStockDeductions.value.push({
+              id: 'cded_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+              targetKey: selectedTargetId,
+              canonicalKey: targetObj?.canonicalKey || selectedTargetId,
+              cycleKey: targetObj?.cycleKey || activeWeeklyRange.value?.start || fridayRange.value?.start || '',
+              title,
+              deductedAt: new Date().toISOString(),
+              deductedItems: deductedItemsRecord
+            });
+            saveCookStockDeductions();
+          }
+
           savePantryStocks();
           if (loggedCookCount > 0) savePantryStockLogs();
           modalCookMenuDeduction.value.show = false;
           showToast(`🍳 Berhasil! Stok dapur untuk "${title}" telah dikurangi (${deductedCount} bahan terpotong).`, 'success');
+        };
+
+        const confirmCookMenuDeduction = (forceRepeat = false) => {
+          const title = modalCookMenuDeduction.value.targetTitle || 'Paket Masak / Prep';
+          const ings = (modalCookMenuDeduction.value.ingredients || []).filter(i => i.isDeducted);
+
+          if (ings.length === 0) {
+            showToast('Pilih minimal 1 bahan yang dipakai memasak / prep!', 'error');
+            return;
+          }
+
+          const existingRec = activeCookTargetDeductionRecord.value;
+          if (!forceRepeat && existingRec) {
+            const whenTxt = formatCookDeductionTime(existingRec.deductedAt);
+            modalConfirm.value = {
+              show: true,
+              title: 'Menu Sudah Dikurangi Sebelumnya',
+              message: `Stok untuk "${title}" sudah pernah dikurangi oleh Masak / Prep${whenTxt ? ' pada ' + whenTxt : ''}. Yakin ingin mengurangi stok lagi?`,
+              confirmButtonText: 'Ya, Kurangi Lagi',
+              cancelButtonText: 'Batal',
+              onConfirm: () => {
+                modalConfirm.value.show = false;
+                executeCookMenuDeductionNow();
+              }
+            };
+            nextTick(() => { if (window.lucide) lucide.createIcons(); });
+            return;
+          }
+
+          executeCookMenuDeductionNow();
         };
 
         const openUsePantryModal = (item) => {
@@ -16285,6 +16503,18 @@
           const toBuyList = [];
           const coveredByStockList = [];
 
+          // Collect ingredients already cooked/prepped & deducted from pantry during this cycle
+          const activeCookCycleKey = activeShoppingRange.value?.start || fridayRange.value?.start || '';
+          const cycleDeductedItems = [];
+          (cookStockDeductions.value || []).forEach(rec => {
+            if (!rec || rec.cycleKey !== activeCookCycleKey) return;
+            (rec.deductedItems || []).forEach(di => {
+              if (di && di.name && Number(di.deductedQty) > 0) {
+                cycleDeductedItems.push(di);
+              }
+            });
+          });
+
           // 1. Recipe & package extras & pantry staples
           Object.values(ingredientMap).forEach(item => {
             if (item.isPantryStaple && !item.quantities.some(q => typeof q === 'number')) {
@@ -16315,8 +16545,44 @@
               totalQtyText = item.unit || 'Secukupnya';
             }
 
-            const evaluated = applyStockDeduction(item, totalNeedNum, totalQtyText);
-            const evalCheckKey = getShoppingCheckKey(evaluated.id, activeShoppingRange.value?.start || activeShoppingCycleKey.value);
+            const evalCheckKey = getShoppingCheckKey(item.id, activeShoppingRange.value?.start || activeShoppingCycleKey.value);
+            let effectiveNeedNum = totalNeedNum;
+            let effectiveQtyText = totalQtyText;
+            let cookedUsedNum = 0;
+            let cookedUsedText = '';
+
+            if (totalNeedNum !== null && totalNeedNum > 0 && cycleDeductedItems.length > 0) {
+              const itemNameLow = (item.name || '').trim().toLowerCase();
+              let sumCooked = 0;
+              cycleDeductedItems.forEach(di => {
+                if ((di.name || '').trim().toLowerCase() !== itemNameLow) return;
+                const conv = convertQtyBetweenUnits(Number(di.deductedQty), di.unit, item.unit);
+                if (conv !== null) {
+                  sumCooked += conv;
+                } else if ((di.unit || '').trim().toLowerCase() === (item.unit || '').trim().toLowerCase()) {
+                  sumCooked += Number(di.deductedQty);
+                }
+              });
+              cookedUsedNum = Math.round(sumCooked * 100) / 100;
+              if (cookedUsedNum > 0) {
+                let remNeed = Math.max(0, Math.round((totalNeedNum - cookedUsedNum) * 100) / 100);
+                // Guard repeating-decimal batch division dust (e.g. 1000 / 3 * 3 = 999.99)
+                if (remNeed <= 0.05 && totalNeedNum >= 1) remNeed = 0;
+                if (remNeed <= 0 && !checkedItems.value[evalCheckKey]) {
+                  return;
+                }
+                effectiveNeedNum = remNeed;
+                effectiveQtyText = `${formatQtyNumber(remNeed)} ${item.unit}`.trim();
+                cookedUsedText = `${formatQtyNumber(cookedUsedNum)} ${item.unit}`.trim();
+              }
+            }
+
+            const evaluated = applyStockDeduction(item, effectiveNeedNum, effectiveQtyText);
+            if (cookedUsedNum > 0) {
+              evaluated.cookedUsedNum = cookedUsedNum;
+              evaluated.cookedUsedText = cookedUsedText;
+              evaluated.grossNeedText = totalQtyText;
+            }
             if (evaluated.isCoveredByStock && !checkedItems.value[evalCheckKey]) {
               coveredByStockList.push(evaluated);
             } else {
@@ -17811,6 +18077,7 @@
           modalUsePantry,
           modalCookMenuDeduction,
           pantryStockLogs,
+          cookStockDeductions,
           selectedSpoilageMonth,
           formatMonthLabel,
           modalAdjustPantryStock,
@@ -17826,6 +18093,11 @@
           catalogCookablePackages,
           singleCookableDishes,
           allCookableTargets,
+          getCookTargetDeductionRecord,
+          isCookTargetDeducted,
+          activeCookTargetDeductionRecord,
+          formatCookDeductionTime,
+          clearCookTargetDeductionRecord,
           openCookMenuDeductionModal,
           loadCookTargetIngredients,
           confirmCookMenuDeduction,
