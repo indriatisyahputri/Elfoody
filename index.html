@@ -1934,145 +1934,101 @@
               <!-- Day Slots Content (Balanced Equal Flex Heights) -->
               <div class="flex-1 min-h-0 overflow-y-auto ios-scroll pt-2 flex flex-col gap-2">
                 
-                <!-- Slot 1: Makan Siang -->
-                <div class="flex-1 min-h-0 flex flex-col gap-1">
+                <!-- Slots 1 & 2: Makan Siang & Makan Malam (Unified Template) -->
+                <div v-for="slotCfg in [
+                       { id: 'bekal', title: 'Makan Siang', icon: '☀️', meal: day.bekalMeal, nut: day.bekalNut, cardCls: 'bg-amber-50/50 border-amber-200/80', protCls: 'text-amber-900', dividerCls: 'border-amber-200/50', pillCls: 'bg-white/90 hover:bg-white border-amber-200/90', emptyText: '+ Pasang Paket Makan Siang' },
+                       { id: 'malam', title: 'Makan Malam', icon: '🌙', meal: day.malamMeal, nut: day.malamNut, cardCls: 'bg-indigo-50/30 border-indigo-200/80', protCls: 'text-indigo-900', dividerCls: 'border-indigo-200/50', pillCls: 'bg-white/90 hover:bg-white border-indigo-200/80', emptyText: '+ Pasang Paket Malam' }
+                     ]"
+                     :key="day.dateStr + '-slot-' + slotCfg.id"
+                     class="flex-1 min-h-0 flex flex-col gap-1">
                   <div class="flex-shrink-0 flex items-center justify-between text-[11px]">
                     <span class="font-bold text-espresso-800 flex items-center gap-1">
-                      <span>☀️</span>
-                      <span>Makan Siang</span>
+                      <span>{{ slotCfg.icon }}</span>
+                      <span>{{ slotCfg.title }}</span>
                     </span>
-                    <span v-if="day.bekalNut && day.bekalNut.kalori > 0" class="text-[10px] font-semibold text-taupe-500">
-                      🔥 {{ day.bekalNut.kalori }} kkal
+                    <span v-if="slotCfg.nut && slotCfg.nut.kalori > 0" class="text-[10px] font-semibold text-taupe-500">
+                      🔥 {{ slotCfg.nut.kalori }} kkal
                     </span>
                   </div>
 
-                  <!-- If Bekal Assigned & Tidak Masak -->
-                  <div v-if="day.bekalMeal && day.bekalMeal.type === 'tidak_masak'"
+                  <!-- If Assigned & Tidak Masak -->
+                  <div v-if="slotCfg.meal && slotCfg.meal.type === 'tidak_masak'"
                        class="flex-1 min-h-0 p-2.5 rounded-xl bg-rose-50/60 border border-rose-200 flex flex-col justify-between gap-1 transition">
                     <div class="flex items-center justify-between gap-1.5">
                       <div class="flex items-center gap-1.5 text-xs font-bold text-rose-900 truncate">
                         <span>🚫</span>
                         <span>Tidak Masak</span>
-                        <span class="text-[10px] font-normal text-rose-700 truncate">({{ day.bekalMeal.reason || 'Libur' }})</span>
+                        <span class="text-[10px] font-normal text-rose-700 truncate">({{ slotCfg.meal.reason || 'Libur' }})</span>
                       </div>
-                      <button type="button" @click="unassignDaySlot(day.dateStr, 'bekal')" title="Batalkan status tidak masak"
+                      <button type="button" @click="unassignDaySlot(day.dateStr, slotCfg.id)" title="Batalkan status tidak masak"
                               class="w-5 h-5 rounded-md text-rose-400 hover:text-rose-700 hover:bg-rose-100 flex items-center justify-center cursor-pointer flex-shrink-0">
                         ✕
                       </button>
                     </div>
                     <div class="flex items-center justify-end">
-                      <button type="button" @click="openPickPackageForSlot(day.dateStr, 'bekal')"
+                      <button type="button" @click="openPickPackageForSlot(day.dateStr, slotCfg.id)"
                               class="text-[10px] font-bold text-rose-700 hover:text-rose-900 cursor-pointer">
                         Ubah / Ganti Menu &rarr;
                       </button>
                     </div>
                   </div>
 
-                  <!-- If Bekal Assigned -->
-                  <div v-else-if="day.bekalMeal"
-                       class="flex-1 min-h-0 p-2.5 rounded-xl bg-amber-50/50 border border-amber-200/80 flex flex-col justify-between gap-1">
-                    <div class="space-y-1 min-w-0">
-                      <div class="flex items-start justify-between gap-1.5">
-                        <div class="text-xs font-bold text-espresso-900 leading-tight truncate">
-                          {{ getSlotPackageName(day.bekalMeal) || getDishSummary(day.bekalMeal) }}
-                        </div>
-                        <button type="button" @click="unassignDaySlot(day.dateStr, 'bekal')" title="Lepas paket ini"
-                                class="w-5 h-5 rounded-md text-taupe-400 hover:text-red-600 hover:bg-red-50 flex items-center justify-center cursor-pointer flex-shrink-0">
-                          ✕
-                        </button>
+                  <!-- If Assigned (Package or Satuan Dishes) -->
+                  <div v-else-if="slotCfg.meal"
+                       class="flex-1 min-h-0 p-2.5 rounded-xl border flex flex-col justify-between gap-1.5"
+                       :class="slotCfg.cardCls">
+                    <div class="flex-shrink-0 flex items-start justify-between gap-1.5 min-w-0">
+                      <div class="text-xs font-bold text-espresso-900 leading-tight truncate min-w-0">
+                        {{ getSlotPackageName(slotCfg.meal) || getDishSummary(slotCfg.meal) }}
                       </div>
-
-                      <div class="text-[10.5px] text-taupe-600 line-clamp-2 leading-snug">
-                        {{ getDishSummary(day.bekalMeal) }}
-                      </div>
-                    </div>
-
-                    <div class="pt-1 border-t border-amber-200/50 flex items-center justify-between flex-shrink-0">
-                      <span v-if="day.bekalNut" class="text-[10px] text-amber-900 font-bold">
-                        💪 {{ day.bekalNut.protein }}g prot
-                      </span>
-                      <button type="button" @click="openPickPackageForSlot(day.dateStr, 'bekal')"
-                              class="text-[10px] font-bold text-caramel-700 hover:text-caramel-900 cursor-pointer">
-                        Ganti Paket &rarr;
-                      </button>
-                    </div>
-                  </div>
-
-                  <!-- If Bekal Empty -->
-                  <button v-else type="button" @click="openPickPackageForSlot(day.dateStr, 'bekal')"
-                          class="flex-1 min-h-[48px] w-full px-3 rounded-xl border border-dashed border-cream-300 hover:border-caramel-400 bg-cream-50/50 hover:bg-cream-100 text-taupe-600 hover:text-espresso-900 text-[11px] font-bold transition flex items-center justify-center gap-1.5 cursor-pointer">
-                    <span>+ Pasang Paket Makan Siang</span>
-                  </button>
-                </div>
-
-                <!-- Slot 2: Makan Malam -->
-                <div class="flex-1 min-h-0 flex flex-col gap-1">
-                  <div class="flex-shrink-0 flex items-center justify-between text-[11px]">
-                    <span class="font-bold text-espresso-800 flex items-center gap-1">
-                      <span>🌙</span>
-                      <span>Makan Malam</span>
-                    </span>
-                    <span v-if="day.malamNut && day.malamNut.kalori > 0" class="text-[10px] font-semibold text-taupe-500">
-                      🔥 {{ day.malamNut.kalori }} kkal
-                    </span>
-                  </div>
-
-                  <!-- If Malam Assigned & Tidak Masak -->
-                  <div v-if="day.malamMeal && day.malamMeal.type === 'tidak_masak'"
-                       class="flex-1 min-h-0 p-2.5 rounded-xl bg-rose-50/60 border border-rose-200 flex flex-col justify-between gap-1 transition">
-                    <div class="flex items-center justify-between gap-1.5">
-                      <div class="flex items-center gap-1.5 text-xs font-bold text-rose-900 truncate">
-                        <span>🚫</span>
-                        <span>Tidak Masak</span>
-                        <span class="text-[10px] font-normal text-rose-700 truncate">({{ day.malamMeal.reason || 'Libur' }})</span>
-                      </div>
-                      <button type="button" @click="unassignDaySlot(day.dateStr, 'malam')" title="Batalkan status tidak masak"
-                              class="w-5 h-5 rounded-md text-rose-400 hover:text-rose-700 hover:bg-rose-100 flex items-center justify-center cursor-pointer flex-shrink-0">
+                      <button type="button" @click="unassignDaySlot(day.dateStr, slotCfg.id)" title="Lepas paket ini"
+                              class="w-5 h-5 rounded-md text-taupe-400 hover:text-red-600 hover:bg-red-50 flex items-center justify-center cursor-pointer flex-shrink-0">
                         ✕
                       </button>
                     </div>
-                    <div class="flex items-center justify-end">
-                      <button type="button" @click="openPickPackageForSlot(day.dateStr, 'malam')"
-                              class="text-[10px] font-bold text-rose-700 hover:text-rose-900 cursor-pointer">
-                        Ubah / Ganti Menu &rarr;
+
+                    <!-- Isi Masakan, Tambahan & Buah dalam Paket / Menu -->
+                    <div class="flex-1 min-h-0 overflow-y-auto ios-scroll flex flex-wrap content-start gap-1">
+                      <button v-for="entry in getMealSlotFoods(slotCfg.meal)" :key="entry.food.id"
+                              type="button"
+                              @click="openDishDetailModal(entry.food, day.dateStr, slotCfg.id, { readOnly: true })"
+                              title="Klik untuk lihat resep & bahan masakan"
+                              class="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-md border text-espresso-900 transition cursor-pointer max-w-full"
+                              :class="slotCfg.pillCls">
+                        <span class="flex-shrink-0">{{ entry.cat.icon }}</span>
+                        <span class="truncate">{{ entry.food.name }}</span>
                       </button>
-                    </div>
-                  </div>
-
-                  <!-- If Malam Assigned -->
-                  <div v-else-if="day.malamMeal"
-                       class="flex-1 min-h-0 p-2.5 rounded-xl bg-indigo-50/30 border border-indigo-200/80 flex flex-col justify-between gap-1">
-                    <div class="space-y-1 min-w-0">
-                      <div class="flex items-start justify-between gap-1.5">
-                        <div class="text-xs font-bold text-espresso-900 leading-tight truncate">
-                          {{ getSlotPackageName(day.malamMeal) || getDishSummary(day.malamMeal) }}
-                        </div>
-                        <button type="button" @click="unassignDaySlot(day.dateStr, 'malam')" title="Lepas paket ini"
-                                class="w-5 h-5 rounded-md text-taupe-400 hover:text-red-600 hover:bg-red-50 flex items-center justify-center cursor-pointer flex-shrink-0">
-                          ✕
-                        </button>
-                      </div>
-
-                      <div class="text-[10.5px] text-taupe-600 line-clamp-2 leading-snug">
-                        {{ getDishSummary(day.malamMeal) }}
-                      </div>
-                    </div>
-
-                    <div class="pt-1 border-t border-indigo-200/50 flex items-center justify-between flex-shrink-0">
-                      <span v-if="day.malamNut" class="text-[10px] text-indigo-900 font-bold">
-                        💪 {{ day.malamNut.protein }}g prot
+                      <span v-for="(ex, exIdx) in resolveSlotExtras(slotCfg.meal)" :key="'jex-' + exIdx"
+                            class="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-white/80 border border-cream-200 text-taupe-700">
+                        <span>✨</span>
+                        <span class="truncate">{{ ex.name }}</span>
                       </span>
-                      <button type="button" @click="openPickPackageForSlot(day.dateStr, 'malam')"
-                              class="text-[10px] font-bold text-caramel-700 hover:text-caramel-900 cursor-pointer">
+                      <span v-for="(fr, frIdx) in (slotCfg.meal.fruits || [])" :key="fr.id || ('jfr-' + frIdx)"
+                            class="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-rose-50/80 border border-rose-200 text-rose-900">
+                        <span>🍎</span>
+                        <span class="truncate">{{ fr.name }}</span>
+                      </span>
+                      <span v-if="getMealSlotFoods(slotCfg.meal).length === 0 && resolveSlotExtras(slotCfg.meal).length === 0 && (slotCfg.meal.fruits || []).length === 0"
+                            class="text-[10.5px] text-taupe-500 italic">
+                        Belum ada daftar masakan di paket ini
+                      </span>
+                    </div>
+
+                    <div class="pt-1 border-t flex items-center justify-between flex-shrink-0" :class="slotCfg.dividerCls">
+                      <span v-if="slotCfg.nut" class="text-[10px] font-bold" :class="slotCfg.protCls">
+                        💪 {{ slotCfg.nut.protein }}g prot
+                      </span>
+                      <button type="button" @click="openPickPackageForSlot(day.dateStr, slotCfg.id)"
+                              class="text-[10px] font-bold text-caramel-700 hover:text-caramel-900 cursor-pointer ml-auto">
                         Ganti Paket &rarr;
                       </button>
                     </div>
                   </div>
 
-                  <!-- If Malam Empty -->
-                  <button v-else type="button" @click="openPickPackageForSlot(day.dateStr, 'malam')"
+                  <!-- If Empty -->
+                  <button v-else type="button" @click="openPickPackageForSlot(day.dateStr, slotCfg.id)"
                           class="flex-1 min-h-[48px] w-full px-3 rounded-xl border border-dashed border-cream-300 hover:border-caramel-400 bg-cream-50/50 hover:bg-cream-100 text-taupe-600 hover:text-espresso-900 text-[11px] font-bold transition flex items-center justify-center gap-1.5 cursor-pointer">
-                    <span>+ Pasang Paket Malam</span>
+                    <span>{{ slotCfg.emptyText }}</span>
                   </button>
                 </div>
 
@@ -13218,15 +13174,22 @@
         };
 
         const getMealSlotFoods = (meal) => {
-          if (!meal || meal.type === 'tidak_masak' || !meal.items) return [];
+          if (!meal || meal.type === 'tidak_masak') return [];
+          let itemsMap = meal.items;
+          const hasAnyItem = itemsMap && Object.values(itemsMap).some(v => Array.isArray(v) ? v.length > 0 : Boolean(v));
+          if (!hasAnyItem && meal.type === 'paket' && meal.packageId) {
+            const pkg = (packages.value || []).find(p => p && p.id === meal.packageId);
+            if (pkg && pkg.items) itemsMap = pkg.items;
+          }
+          if (!itemsMap) return [];
           const seen = new Set();
           const list = [];
           const catMap = new Map((dailyNutritionCategories.value || []).map(c => [c.id, c]));
-          Object.keys(meal.items).forEach(catId => {
+          Object.keys(itemsMap).forEach(catId => {
             if (!catMap.has(catId)) catMap.set(catId, getCategoryMeta(catId));
           });
           catMap.forEach((cat, catId) => {
-            getMealCategoryFoods(meal.items, catId).forEach(f => {
+            getMealCategoryFoods(itemsMap, catId).forEach(f => {
               if (f && f.id && !seen.has(f.id)) {
                 seen.add(f.id);
                 list.push({ food: f, cat });
