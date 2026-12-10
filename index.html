@@ -199,6 +199,107 @@
       display: none;
     }
 
+    body {
+      caret-color: #9D6638;
+    }
+
+    /* Welcome Smart-Kitchen Showcase Keyframes (GPU transform + opacity, reduced-motion safe) */
+    @keyframes elfSwoopDrift {
+      0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+      50% { transform: translate3d(12px, -8px, 0) scale(1.03); }
+    }
+    @keyframes elfPlateTurntable {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes elfPlateOrbitReverse {
+      from { transform: rotate(360deg); }
+      to { transform: rotate(0deg); }
+    }
+    @keyframes elfPlateFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    @keyframes elfPlateSwap {
+      0% {
+        opacity: 0.25;
+        transform: rotate(-28deg) scale(0.84) translateY(10px);
+      }
+      100% {
+        opacity: 1;
+        transform: rotate(0deg) scale(1) translateY(0);
+      }
+    }
+    @keyframes elfShowcaseRise {
+      0% {
+        opacity: 0;
+        transform: translateY(14px);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    @keyframes elfCardMorph {
+      0% {
+        opacity: 0.35;
+        transform: translateX(14px) scale(0.985);
+      }
+      100% {
+        opacity: 1;
+        transform: translateX(0) scale(1);
+      }
+    }
+    @keyframes elfDockPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(132, 82, 41, 0.28); }
+      60% { box-shadow: 0 0 0 10px rgba(132, 82, 41, 0); }
+    }
+
+    .welcome-swoop-anim {
+      animation: elfSwoopDrift 16s ease-in-out infinite;
+    }
+    .welcome-plate-float {
+      animation: elfPlateFloat 6.2s ease-in-out infinite;
+    }
+    .welcome-plate-swap {
+      animation: elfPlateSwap 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    .welcome-plate-spin {
+      animation: elfPlateTurntable 54s linear infinite;
+      will-change: transform;
+    }
+    .welcome-plate-wrap:hover .welcome-plate-spin,
+    .welcome-plate-paused .welcome-plate-spin {
+      animation-play-state: paused;
+    }
+    .welcome-orbit-ring {
+      animation: elfPlateOrbitReverse 84s linear infinite;
+    }
+    .welcome-plate-wrap:hover .welcome-orbit-ring,
+    .welcome-plate-paused .welcome-orbit-ring {
+      animation-play-state: paused;
+    }
+    .welcome-stagger-1 { animation: elfShowcaseRise 420ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+    .welcome-stagger-2 { animation: elfShowcaseRise 460ms cubic-bezier(0.16, 1, 0.3, 1) 70ms both; }
+    .welcome-stagger-3 { animation: elfShowcaseRise 480ms cubic-bezier(0.16, 1, 0.3, 1) 140ms both; }
+    .welcome-card-morph { animation: elfCardMorph 400ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+    .welcome-dock-cta { animation: elfDockPulse 2.8s ease-out infinite; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .welcome-swoop-anim,
+      .welcome-plate-float,
+      .welcome-plate-swap,
+      .welcome-plate-spin,
+      .welcome-orbit-ring,
+      .welcome-stagger-1,
+      .welcome-stagger-2,
+      .welcome-stagger-3,
+      .welcome-card-morph,
+      .welcome-dock-cta {
+        animation: none !important;
+      }
+    }
+
     /* Print Styles */
     @media print {
       body {
@@ -291,8 +392,8 @@
       </button>
     </div>
 
-    <!-- MAIN HEADER (Unified across all pages on Mobile & Desktop) -->
-    <header class="flex-shrink-0 sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-cream-200 ios-safe-top-header transition-all">
+    <!-- MAIN HEADER (Unified across all pages on Mobile & Desktop; hidden while Welcome Showcase is open) -->
+    <header v-if="!authReady || !authUser || !householdId || !showWelcomeShowcase" class="flex-shrink-0 sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-cream-200 ios-safe-top-header transition-all">
       <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
         <div class="flex items-center justify-between gap-2 h-12 sm:h-16">
           
@@ -350,6 +451,16 @@
                 <span class="hidden lg:inline">Ponsel</span>
               </button>
             </div>
+
+            <!-- Welcome Showcase Launcher Button -->
+            <button v-if="authReady && authUser && householdId"
+                    type="button"
+                    @click="openWelcomeShowcase"
+                    title="Tampilkan Halaman Sambutan"
+                    aria-label="Tampilkan Halaman Sambutan"
+                    class="flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-xl transition border cursor-pointer active:scale-95 bg-cream-100 hover:bg-cream-200 text-espresso-800 border-cream-300 shadow-2xs flex-shrink-0">
+              <i data-lucide="home" class="w-4 h-4"></i>
+            </button>
 
             <!-- Account Switcher & PIN Settings (Sync runs automatically in background) -->
             <button v-if="authReady && authUser && householdId"
@@ -564,8 +675,487 @@
       </div>
     </section>
 
+    <!-- ============================================================ -->
+    <!-- WELCOME SMART KITCHEN SHOWCASE (HALAMAN SAMBUTAN INTERAKTIF) -->
+    <!-- ============================================================ -->
+    <section v-if="authReady && authUser && householdId && showWelcomeShowcase"
+             class="relative flex-1 min-h-0 flex flex-col justify-between overflow-y-auto md:overflow-hidden ios-scroll bg-gradient-to-br from-[#FAF6EA] via-[#F7F1DE] to-[#EFE6CE] text-espresso-900 ios-safe-top-header">
+
+      <!-- Curved Editorial Sage Background Swoop (Ambient Moving Accent) -->
+      <div aria-hidden="true" class="pointer-events-none fixed md:absolute inset-0 overflow-hidden z-0">
+        <div class="welcome-swoop-anim absolute -top-28 -left-24 w-[420px] h-[420px] sm:w-[640px] sm:h-[640px] rounded-[46%_54%_62%_38%/48%_42%_58%_52%] bg-sage-200/45 blur-[1px]"></div>
+        <div class="welcome-swoop-anim absolute -bottom-32 right-[-10%] w-[360px] h-[360px] sm:w-[540px] sm:h-[540px] rounded-full bg-caramel-100/45" style="animation-delay: -6s;"></div>
+      </div>
+
+      <!-- Minimalist Welcome Top Chrome -->
+      <div class="relative z-30 flex-shrink-0 w-full max-w-7xl mx-auto px-4 sm:px-8 pt-3 sm:pt-5 flex items-center justify-between gap-3">
+        <!-- Brand + Active Date -->
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl overflow-hidden shadow-card border border-cream-300 bg-white flex-shrink-0">
+            <img src="apple-touch-icon.png?v=4" alt="Elfoody" class="w-full h-full object-cover">
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="font-serif text-lg sm:text-xl font-bold tracking-tight text-espresso-900 leading-none">Elfoody</span>
+              <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-sage-100 text-espresso-800 border border-sage-300/70 leading-none">
+                Dapur
+              </span>
+            </div>
+            <div class="text-[10.5px] font-semibold text-espresso-600 truncate mt-0.5">
+              {{ formatTanggalIndo(currentDate, true) }}
+            </div>
+          </div>
+        </div>
+
+        <!-- Top Right Controls: Device Switcher + Account + Search + Menu Drawer -->
+        <div class="flex items-center gap-1.5 sm:gap-2 flex-shrink-0 relative">
+          <!-- Computer / Phone Switcher -->
+          <div v-if="!isMobilePreviewFrame"
+               class="hidden md:inline-flex items-center p-0.5 rounded-xl bg-white/85 border border-cream-300 shadow-2xs">
+            <button type="button"
+                    @click="setDevicePreviewMode('desktop')"
+                    title="Mode Tampilan Komputer"
+                    class="flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer"
+                    :class="devicePreviewMode === 'desktop' ? 'bg-espresso-900 text-white shadow-xs' : 'text-espresso-700 hover:bg-cream-100'">
+              <i data-lucide="monitor" class="w-3.5 h-3.5"></i>
+              <span class="hidden lg:inline">Komputer</span>
+            </button>
+            <button type="button"
+                    @click="setDevicePreviewMode('mobile')"
+                    title="Mode Tampilan Ponsel"
+                    class="flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer"
+                    :class="devicePreviewMode === 'mobile' ? 'bg-espresso-900 text-white shadow-xs' : 'text-espresso-700 hover:bg-cream-100'">
+              <i data-lucide="smartphone" class="w-3.5 h-3.5"></i>
+              <span class="hidden lg:inline">Ponsel</span>
+            </button>
+          </div>
+
+          <!-- Account Profile Pill -->
+          <button type="button"
+                  @click="openSyncModal"
+                  title="Pengaturan Akun & PIN"
+                  class="hidden sm:flex items-center gap-1.5 px-3 h-9 rounded-xl text-xs font-bold bg-white/90 hover:bg-white text-espresso-900 border border-cream-300 shadow-2xs transition cursor-pointer">
+            <i data-lucide="user" class="w-3.5 h-3.5 text-caramel-700"></i>
+            <span>{{ householdRole === 'owner' ? 'Istri' : 'Suami' }}</span>
+          </button>
+
+          <!-- Search Button (Matching Reference Top-Right) -->
+          <button type="button"
+                  @click="welcomeSearchOpen = !welcomeSearchOpen; welcomeDrawerOpen = false; nextTick(() => { if (window.lucide) lucide.createIcons(); })"
+                  title="Cari Resep & Menu"
+                  aria-label="Cari Resep"
+                  class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-white/90 hover:bg-white border border-cream-300 shadow-2xs flex items-center justify-center text-espresso-900 transition active:scale-95 cursor-pointer"
+                  :class="welcomeSearchOpen ? 'ring-2 ring-caramel-500 bg-white' : ''">
+            <i data-lucide="search" class="w-4 h-4"></i>
+          </button>
+
+          <!-- Quick Nav Drawer Trigger (Matching Reference Hamburger) -->
+          <button type="button"
+                  @click="welcomeDrawerOpen = !welcomeDrawerOpen; welcomeSearchOpen = false; nextTick(() => { if (window.lucide) lucide.createIcons(); })"
+                  title="Daftar Halaman Elfoody"
+                  aria-label="Menu Navigasi"
+                  class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-white/90 hover:bg-white border border-cream-300 shadow-2xs flex items-center justify-center text-espresso-900 transition active:scale-95 cursor-pointer"
+                  :class="welcomeDrawerOpen ? 'ring-2 ring-caramel-500 bg-white' : ''">
+            <i data-lucide="menu" class="w-4 h-4"></i>
+          </button>
+
+          <!-- Direct Enter Button on Top Bar -->
+          <button type="button"
+                  @click="enterApp('papan')"
+                  class="hidden sm:inline-flex items-center gap-1.5 px-3.5 h-9 sm:h-10 rounded-xl bg-espresso-900 hover:bg-espresso-800 text-white text-xs font-bold shadow-card transition active:scale-95 cursor-pointer whitespace-nowrap">
+            <span>Buka Dapur</span>
+            <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+          </button>
+
+          <!-- Search Popover -->
+          <div v-if="welcomeSearchOpen"
+               class="absolute right-0 top-12 w-72 sm:w-80 bg-white rounded-2xl border border-cream-300 shadow-hover p-3 z-50 space-y-2.5 welcome-card-morph">
+            <div class="relative">
+              <i data-lucide="search" class="w-3.5 h-3.5 text-espresso-500 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input type="text"
+                     v-model="welcomeSearchQuery"
+                     placeholder="Cari masakan di Resep..."
+                     class="w-full pl-8 pr-7 py-2 rounded-xl bg-cream-50 border border-cream-200 text-xs font-semibold text-espresso-900 placeholder:text-espresso-400 focus:outline-none focus:ring-2 focus:ring-caramel-500">
+              <button v-if="welcomeSearchQuery" type="button" @click="welcomeSearchQuery = ''"
+                      class="absolute right-2 top-1/2 -translate-y-1/2 text-espresso-500 hover:text-espresso-900 p-0.5 cursor-pointer">
+                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+            <div class="max-h-56 overflow-y-auto ios-scroll divide-y divide-cream-100">
+              <button v-for="rf in welcomeSearchResults" :key="'ws-' + rf.id"
+                      type="button"
+                      @click="selectWelcomeSearchDish(rf)"
+                      class="w-full py-2 px-1.5 flex items-center justify-between gap-2 text-left hover:bg-cream-50 rounded-lg transition cursor-pointer">
+                <div class="min-w-0">
+                  <div class="text-xs font-bold text-espresso-900 truncate">{{ rf.name }}</div>
+                  <div class="text-[10px] text-espresso-600 font-medium truncate">
+                    {{ getCategoryMeta(getFoodCategories(rf)[0]).label }} • {{ getEffectiveDishIngredients(rf).list.length }} bahan
+                  </div>
+                </div>
+                <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-espresso-500 flex-shrink-0"></i>
+              </button>
+              <div v-if="welcomeSearchResults.length === 0" class="py-4 text-center text-[11px] text-espresso-600">
+                Resep tidak ditemukan.
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Navigation Popover -->
+          <div v-if="welcomeDrawerOpen"
+               class="absolute right-0 top-12 w-60 bg-white rounded-2xl border border-cream-300 shadow-hover p-2 z-50 space-y-1 welcome-card-morph">
+            <div class="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-espresso-600 border-b border-cream-100">
+              Masuk ke Halaman
+            </div>
+            <button v-for="tab in navTabs" :key="'wdraw-' + tab.id"
+                    type="button"
+                    @click="enterApp(tab.id)"
+                    class="w-full px-2.5 py-2 rounded-xl flex items-center justify-between gap-2 text-xs font-bold text-espresso-900 hover:bg-cream-100 transition cursor-pointer">
+              <span class="flex items-center gap-2">
+                <i :data-lucide="tab.icon" class="w-4 h-4 text-caramel-700"></i>
+                <span>{{ tab.label }}</span>
+              </span>
+              <span v-if="tab.badge" class="px-1.5 py-0.5 rounded-full text-[9.5px] bg-caramel-100 text-espresso-900 font-bold">
+                {{ tab.badge }}
+              </span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- CENTER ARCHITECTURAL STAGE (Hero Spinning Plate + Stacked Typography + Floating Overview/Ingredients Card) -->
+      <div class="relative z-10 flex-1 min-h-0 w-full max-w-7xl mx-auto px-4 sm:px-8 py-2 sm:py-3 flex flex-col justify-center">
+        <div class="grid grid-cols-1 md:grid-cols-12 items-center gap-4 md:gap-5 lg:gap-7">
+
+          <!-- Left-Center: Vertical Step Dots + Hero Rotating Plate + Stacked Title -->
+          <div class="md:col-span-7 lg:col-span-8 flex flex-col sm:flex-row items-center gap-4 sm:gap-6 lg:gap-8 relative">
+
+            <!-- Left Vertical Pagination Dots (Matching Reference Far Left) -->
+            <div v-if="welcomeShowcaseDishes.length > 1"
+                 class="hidden lg:flex flex-col items-center gap-2 flex-shrink-0 py-2">
+              <button v-for="(item, idx) in welcomeShowcaseDishes.slice(0, 7)" :key="'wvdot-' + idx"
+                      type="button"
+                      @click="goToWelcomeSlide(idx)"
+                      :aria-label="'Pilih menu ' + item.food.name"
+                      class="w-1.5 rounded-full transition-all duration-300 cursor-pointer"
+                      :class="welcomeActiveIndex === idx ? 'h-7 bg-espresso-900' : 'h-1.5 bg-espresso-400/50 hover:bg-espresso-700'">
+              </button>
+            </div>
+
+            <!-- Spinning Circular Hero Plate -->
+            <div class="welcome-plate-wrap relative flex-shrink-0"
+                 :class="{ 'welcome-plate-paused': !welcomeAutoPlay }">
+              <div class="welcome-plate-float relative">
+                <!-- Orbital Dashed Botanical Accent Ring -->
+                <div aria-hidden="true"
+                     class="welcome-orbit-ring pointer-events-none absolute -inset-3.5 sm:-inset-4 rounded-full border border-dashed border-sage-400/70"></div>
+
+                <!-- Rotating Ceramic Plate Container -->
+                <div :key="'hero-plate-' + welcomePlateAnimKey"
+                     class="welcome-plate-swap relative w-44 h-44 sm:w-56 sm:h-56 lg:w-72 lg:h-72 rounded-full shadow-hover border border-cream-200 flex items-center justify-center overflow-hidden"
+                     :class="welcomeCurrentDish.imageUrl ? 'p-0 bg-[#FAF6EA]' : 'p-2.5 sm:p-3 bg-white'">
+                  <div v-if="welcomeCurrentDish.imageUrl"
+                       class="w-full h-full flex items-center justify-center overflow-hidden rounded-full"
+                       :class="!welcomeCurrentDish.food.imageUrl && String(welcomeCurrentDish.imageUrl).startsWith('assets/dishes/') ? 'scale-[1.30]' : ''">
+                    <img :src="welcomeCurrentDish.imageUrl"
+                         :alt="welcomeCurrentDish.food.name"
+                         class="welcome-plate-spin w-full h-full rounded-full object-cover select-none">
+                  </div>
+
+                  <!-- Authentic Ceramic Plated Fallback (for categories awaiting custom photo upload) -->
+                  <div v-else
+                       class="welcome-plate-spin w-full h-full rounded-full bg-gradient-to-br from-[#FAF6EA] via-[#F7F1DE] to-[#E8EDE1] border-2 border-cream-300 flex flex-col items-center justify-center text-center p-4 relative">
+                    <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-white/90 border border-cream-300 shadow-soft flex items-center justify-center text-espresso-900">
+                      <i :data-lucide="welcomeCurrentDish.categoryIconName" class="w-8 h-8 sm:w-9 sm:h-9 text-caramel-700"></i>
+                    </div>
+                    <span class="mt-2.5 text-[10px] font-bold uppercase tracking-wider text-espresso-700 px-2.5 py-0.5 rounded-full bg-white/85 border border-cream-200 max-w-[85%] truncate">
+                      {{ welcomeCurrentDish.categoryLabel }}
+                    </span>
+                  </div>
+                </div>
+
+                <!-- Floating Live Indicator Pill on Plate Rim -->
+                <div class="absolute -bottom-2.5 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-espresso-900 text-white text-[10px] font-bold shadow-card whitespace-nowrap flex items-center gap-1.5 border border-espresso-700">
+                  <span class="w-1.5 h-1.5 rounded-full bg-[#FCD34D]"></span>
+                  <span>{{ welcomeCurrentDish.slotTag }}</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Hero Dish Display Typography & Action Row -->
+            <div :key="'hero-text-' + welcomePlateAnimKey" class="flex-1 min-w-0 text-center sm:text-left space-y-2.5 sm:space-y-3">
+              <!-- Stacked Architectural Display Heading -->
+              <h2 class="welcome-stagger-1 font-sans uppercase text-espresso-900 leading-[0.95] tracking-tight break-words">
+                <span v-if="welcomeCurrentDish.titleParts.top"
+                      class="block font-light text-2xl sm:text-3xl lg:text-[2.6rem] text-espresso-800 tracking-tight">
+                  {{ welcomeCurrentDish.titleParts.top }}
+                </span>
+                <span class="block font-bold text-3xl sm:text-4xl lg:text-[3.1rem] text-espresso-900 tracking-tighter mt-0.5">
+                  {{ welcomeCurrentDish.titleParts.bottom }}
+                </span>
+              </h2>
+
+              <!-- Meta Pill Bar (below headline cleanly) -->
+              <div class="welcome-stagger-2 flex flex-wrap items-center justify-center sm:justify-start gap-2 text-[11px] font-bold text-espresso-700">
+                <span class="px-2.5 py-0.5 rounded-full bg-white/90 border border-cream-300 text-espresso-900">
+                  {{ welcomeCurrentDish.badgeText }}
+                </span>
+                <span v-if="welcomeCurrentDish.packageName" class="text-espresso-700 truncate max-w-[230px]">
+                  Paket {{ welcomeCurrentDish.packageName }}
+                </span>
+              </div>
+
+              <!-- Crisp Inline Action Strip (Matching "Play video" + "Order food" in Reference) -->
+              <div class="welcome-stagger-3 pt-1 flex flex-wrap items-center justify-center sm:justify-start gap-2 sm:gap-3">
+                <a v-if="welcomeCurrentDish.food.recipeUrl"
+                   :href="welcomeCurrentDish.food.recipeUrl"
+                   target="_blank"
+                   rel="noopener noreferrer"
+                   class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/95 hover:bg-white text-espresso-900 border border-cream-300 text-xs font-bold shadow-2xs transition active:scale-95">
+                  <i data-lucide="play" class="w-3.5 h-3.5 text-caramel-700 fill-current"></i>
+                  <span>Video Resep</span>
+                </a>
+                <button type="button"
+                        @click="openDishDetailModal(welcomeCurrentDish.food, welcomeCurrentDish.dateStr || null, welcomeCurrentDish.slotId || null, { readOnly: true })"
+                        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/95 hover:bg-white text-espresso-900 border border-cream-300 text-xs font-bold shadow-2xs transition active:scale-95 cursor-pointer">
+                  <i data-lucide="utensils" class="w-3.5 h-3.5 text-caramel-700"></i>
+                  <span>Detail Menu</span>
+                </button>
+                <button type="button"
+                        @click="enterApp('papan')"
+                        class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-caramel-600 hover:bg-caramel-700 text-white text-xs font-bold shadow-card transition active:scale-95 cursor-pointer">
+                  <span>Masuk ke Dapur</span>
+                  <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Floating Detail Card: Overview | Ingredients (Exact Reference Structure) -->
+          <div class="md:col-span-5 lg:col-span-4 w-full">
+            <div :key="'hero-card-' + welcomePlateAnimKey"
+                 class="welcome-card-morph bg-white/95 backdrop-blur-md rounded-[26px] border border-cream-200 shadow-hover p-4 sm:p-5 space-y-3.5">
+
+              <!-- Card Header Tabs: Overview | Ingredients -->
+              <div class="flex items-center gap-6 border-b border-cream-200">
+                <button type="button"
+                        @click="welcomeCardTab = 'overview'"
+                        class="pb-2 text-xs font-bold transition relative cursor-pointer"
+                        :class="welcomeCardTab === 'overview' ? 'text-espresso-900' : 'text-espresso-500 hover:text-espresso-800'">
+                  <span>Overview</span>
+                  <span v-if="welcomeCardTab === 'overview'" class="absolute left-0 right-0 -bottom-px h-0.5 rounded-full bg-caramel-600"></span>
+                </button>
+                <button type="button"
+                        @click="welcomeCardTab = 'ingredients'"
+                        class="pb-2 text-xs font-bold transition relative cursor-pointer flex items-center gap-1.5"
+                        :class="welcomeCardTab === 'ingredients' ? 'text-espresso-900' : 'text-espresso-500 hover:text-espresso-800'">
+                  <span>Ingredients</span>
+                  <span class="px-1.5 py-0.2 rounded-full text-[10px] bg-cream-100 text-espresso-800 border border-cream-200">
+                    {{ welcomeCurrentDish.ingredients.length }}
+                  </span>
+                  <span v-if="welcomeCardTab === 'ingredients'" class="absolute left-0 right-0 -bottom-px h-0.5 rounded-full bg-caramel-600"></span>
+                </button>
+              </div>
+
+              <!-- TAB A: OVERVIEW (Yellow Badge + Nutrition + Cook Notes + Tactile Controls) -->
+              <div v-if="welcomeCardTab === 'overview'" class="space-y-3">
+                <div class="flex items-start gap-3">
+                  <!-- Warm Amber Highlight Badge (Inspired by 4.5 ★ Card Badge) -->
+                  <div class="px-3 py-2 rounded-2xl bg-[#FDE047] text-[#381608] shadow-2xs flex flex-col items-center justify-center min-w-[66px] flex-shrink-0 border border-[#FACC15]">
+                    <span class="text-lg font-extrabold leading-none tabular-nums">
+                      {{ welcomeCurrentDish.nutrition.kalori > 0 ? welcomeCurrentDish.nutrition.kalori : '—' }}
+                    </span>
+                    <span class="text-[9.5px] font-bold uppercase tracking-wide mt-1">
+                      kkal
+                    </span>
+                  </div>
+
+                  <div class="min-w-0 flex-1 space-y-1">
+                    <div class="text-sm font-bold text-espresso-900 leading-tight truncate">
+                      {{ welcomeCurrentDish.food.name }}
+                    </div>
+                    <div class="text-[11px] font-semibold text-espresso-700 truncate">
+                      {{ welcomeCurrentDish.categoryLabel }} • {{ welcomeCurrentDish.food.portion || 'Porsi Keluarga' }}
+                    </div>
+                    <div class="flex flex-wrap gap-1 pt-0.5 text-[10px] font-bold">
+                      <span class="px-1.5 py-0.5 rounded-md bg-sage-100 text-espresso-900 border border-sage-200">
+                        P {{ welcomeCurrentDish.nutrition.protein }}g
+                      </span>
+                      <span class="px-1.5 py-0.5 rounded-md bg-cream-100 text-espresso-900 border border-cream-200">
+                        K {{ welcomeCurrentDish.nutrition.karbo }}g
+                      </span>
+                      <span class="px-1.5 py-0.5 rounded-md bg-cream-100 text-espresso-900 border border-cream-200">
+                        S {{ welcomeCurrentDish.nutrition.serat }}g
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Summary / Cooking Method Copy -->
+                <p class="text-[11.5px] text-espresso-700 leading-relaxed line-clamp-3">
+                  {{ welcomeCurrentDish.summaryText }}
+                </p>
+
+                <!-- Tactile Card Footer Actions (Favorite + Autoplay + Deduct/View) -->
+                <div class="pt-1 flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2">
+                    <button type="button"
+                            @click="toggleFavoriteFood(welcomeCurrentDish.food.id)"
+                            :title="isFoodFavorite(welcomeCurrentDish.food.id) ? 'Hapus dari Favorit' : 'Jadikan Menu Favorit'"
+                            class="w-9 h-9 rounded-full border flex items-center justify-center transition active:scale-95 cursor-pointer"
+                            :class="isFoodFavorite(welcomeCurrentDish.food.id)
+                              ? 'bg-rose-50 border-rose-300 text-rose-700'
+                              : 'bg-cream-50 border-cream-200 text-espresso-700 hover:bg-cream-100'">
+                      <i data-lucide="heart" class="w-4 h-4" :class="isFoodFavorite(welcomeCurrentDish.food.id) ? 'fill-current' : ''"></i>
+                    </button>
+                    <button type="button"
+                            @click="toggleWelcomeAutoPlay"
+                            :title="welcomeAutoPlay ? 'Jeda putar otomatis' : 'Putar otomatis menu'"
+                            class="w-9 h-9 rounded-full border flex items-center justify-center transition active:scale-95 cursor-pointer bg-cream-50 border-cream-200 text-espresso-700 hover:bg-cream-100">
+                      <i :data-lucide="welcomeAutoPlay ? 'pause' : 'play'" class="w-4 h-4"></i>
+                    </button>
+                  </div>
+
+                  <button type="button"
+                          @click="enterApp('isi')"
+                          class="text-[11px] font-bold text-caramel-700 hover:text-espresso-900 flex items-center gap-1 px-2.5 py-1.5 rounded-lg hover:bg-cream-100 transition cursor-pointer">
+                    <span>Atur Jadwal</span>
+                    <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+              </div>
+
+              <!-- TAB B: INGREDIENTS (Live Recipe Ingredients + Pantry Status) -->
+              <div v-else class="space-y-2 max-h-44 overflow-y-auto ios-scroll pr-1">
+                <div v-for="(ing, iIdx) in welcomeCurrentDish.ingredients" :key="'wing-' + iIdx"
+                     class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-cream-50/90 border border-cream-200/80 text-[11px]">
+                  <div class="min-w-0 flex-1">
+                    <div class="font-bold text-espresso-900 truncate">{{ ing.name }}</div>
+                    <div class="text-[10px] font-semibold"
+                         :class="getPantryStockBadgeForWelcome(ing).cls">
+                      {{ getPantryStockBadgeForWelcome(ing).text }}
+                    </div>
+                  </div>
+                  <span class="px-2 py-0.5 rounded-lg bg-white border border-cream-200 font-bold text-espresso-900 whitespace-nowrap flex-shrink-0">
+                    {{ ing.qty }} {{ ing.unit }}
+                  </span>
+                </div>
+                <div v-if="welcomeCurrentDish.ingredients.length === 0" class="py-5 text-center text-xs text-espresso-600">
+                  Belum ada rincian bahan untuk menu ini.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BOTTOM CAROUSEL SELECTOR + FLOATING DOCK NAVIGATION (Exact Reference Bottom Structure) -->
+      <div class="relative z-20 flex-shrink-0 w-full max-w-7xl mx-auto px-3 sm:px-8 pb-4 sm:pb-5 ios-safe-bottom space-y-3">
+
+        <!-- Circular Dish Carousel (< [plate] [plate] [ACTIVE PILL] [plate] >) -->
+        <div class="flex items-center justify-center gap-1.5 sm:gap-3">
+          <button type="button"
+                  @click="stepWelcomeSlide(-1)"
+                  aria-label="Menu Sebelumnya"
+                  class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white/90 hover:bg-white border border-cream-300 shadow-2xs flex items-center justify-center text-espresso-900 transition active:scale-90 cursor-pointer flex-shrink-0">
+            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+          </button>
+
+          <div class="flex items-center gap-2 sm:gap-3.5 overflow-x-auto hide-scrollbar py-1.5 px-1 snap-x snap-mandatory max-w-full">
+            <button v-for="(item, idx) in welcomeShowcaseDishes" :key="'wthumb-' + item.key"
+                    type="button"
+                    @click="goToWelcomeSlide(idx)"
+                    class="snap-center flex-shrink-0 flex flex-col items-center gap-1.5 px-2.5 py-2 rounded-2xl transition-all duration-300 cursor-pointer w-[84px] sm:w-[96px]"
+                    :class="welcomeActiveIndex === idx
+                      ? 'bg-white shadow-hover border border-cream-200 -translate-y-1 scale-105'
+                      : 'bg-white/45 hover:bg-white/80 border border-transparent'">
+              <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-full shadow-card border border-cream-200 overflow-hidden flex items-center justify-center"
+                   :class="item.imageUrl ? 'p-0 bg-[#FAF6EA]' : 'p-1 bg-white'">
+                <img v-if="item.imageUrl"
+                     :src="item.imageUrl"
+                     :alt="item.food.name"
+                     class="w-full h-full rounded-full object-cover transition-transform duration-500"
+                     :class="!item.food.imageUrl && String(item.imageUrl).startsWith('assets/dishes/') ? (welcomeActiveIndex === idx ? 'scale-[1.36]' : 'scale-[1.28]') : (welcomeActiveIndex === idx ? 'scale-105' : '')">
+                <div v-else
+                     class="w-full h-full rounded-full bg-gradient-to-br from-cream-50 to-sage-100 flex items-center justify-center text-caramel-700">
+                  <i :data-lucide="item.categoryIconName" class="w-5 h-5"></i>
+                </div>
+              </div>
+              <span class="text-[10px] leading-tight text-center line-clamp-2 w-full"
+                    :class="welcomeActiveIndex === idx ? 'font-bold text-espresso-900' : 'font-semibold text-espresso-700'">
+                {{ item.food.name }}
+              </span>
+            </button>
+          </div>
+
+          <button type="button"
+                  @click="stepWelcomeSlide(1)"
+                  aria-label="Menu Berikutnya"
+                  class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white/90 hover:bg-white border border-cream-300 shadow-2xs flex items-center justify-center text-espresso-900 transition active:scale-90 cursor-pointer flex-shrink-0">
+            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- Bottom Floating Dock Icons + Right Primary Circular Action (Matching Reference Dock) -->
+        <div class="flex items-center justify-center gap-3 sm:gap-5">
+          <div class="inline-flex items-center gap-1 sm:gap-2 px-2.5 py-1.5 rounded-2xl bg-white/90 backdrop-blur-md border border-cream-200 shadow-card">
+            <button type="button"
+                    @click="welcomeDockCategory = 'all'; welcomeActiveIndex = 0;"
+                    title="Menu Utama & Terjadwal"
+                    class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center transition cursor-pointer"
+                    :class="welcomeDockCategory === 'all' ? 'bg-cream-200 text-espresso-900 shadow-2xs' : 'text-espresso-600 hover:bg-cream-100 hover:text-espresso-900'">
+              <i data-lucide="utensils" class="w-4 h-4"></i>
+            </button>
+            <button type="button"
+                    @click="welcomeDockCategory = 'cemilan'; welcomeActiveIndex = 0;"
+                    title="Cemilan & Buah Pekan Ini"
+                    class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center transition cursor-pointer"
+                    :class="welcomeDockCategory === 'cemilan' ? 'bg-cream-200 text-espresso-900 shadow-2xs' : 'text-espresso-600 hover:bg-cream-100 hover:text-espresso-900'">
+              <i data-lucide="coffee" class="w-4 h-4"></i>
+            </button>
+            <button type="button"
+                    @click="enterApp('isi')"
+                    title="Buka Jadwal Masak"
+                    class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center text-espresso-600 hover:bg-cream-100 hover:text-espresso-900 transition cursor-pointer">
+              <i data-lucide="calendar" class="w-4 h-4"></i>
+            </button>
+            <button type="button"
+                    @click="enterApp('belanja')"
+                    title="Buka Daftar Belanja"
+                    class="relative w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center text-espresso-600 hover:bg-cream-100 hover:text-espresso-900 transition cursor-pointer">
+              <i data-lucide="shopping-cart" class="w-4 h-4"></i>
+              <span v-if="aggregatedShoppingList.length > 0"
+                    class="absolute -top-0.5 -right-0.5 px-1 min-w-[16px] h-4 rounded-full bg-caramel-600 text-white text-[9px] font-bold flex items-center justify-center">
+                {{ aggregatedShoppingList.length }}
+              </span>
+            </button>
+            <button type="button"
+                    @click="enterApp('stok')"
+                    title="Buka Stok Dapur"
+                    class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center text-espresso-600 hover:bg-cream-100 hover:text-espresso-900 transition cursor-pointer">
+              <i data-lucide="package" class="w-4 h-4"></i>
+            </button>
+            <button type="button"
+                    @click="enterApp('nutrisi')"
+                    title="Buka Buku Resep"
+                    class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center text-espresso-600 hover:bg-cream-100 hover:text-espresso-900 transition cursor-pointer">
+              <i data-lucide="book-open" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <!-- Highlighted Round Entry Trigger (Matching Mic Circle Button on Right) -->
+          <button type="button"
+                  @click="enterApp('papan')"
+                  title="Masuk ke Halaman Utama Papan Menu"
+                  aria-label="Masuk ke Dapur Elfoody"
+                  class="welcome-dock-cta w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-caramel-600 hover:bg-caramel-700 text-white shadow-hover border-2 border-white flex items-center justify-center transition active:scale-95 cursor-pointer flex-shrink-0">
+            <i data-lucide="arrow-right" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+    </section>
+
     <!-- MAIN BODY CONTENT (Unified padding & sizing across all pages) -->
-    <main v-if="authReady && authUser && householdId"
+    <main v-if="authReady && authUser && householdId && !showWelcomeShowcase"
           class="max-w-7xl w-full mx-auto ios-scroll"
           :class="isSingleFrameTab
             ? 'flex-1 min-h-0 px-3 sm:px-6 lg:px-8 pt-2.5 sm:pt-4 md:pb-4 main-single-frame-bottom flex flex-col overflow-hidden'
@@ -4167,6 +4757,42 @@
             </div>
           </div>
 
+          <!-- Custom Photo / Circular Plate Visual (Opsional) -->
+          <div class="p-3 rounded-2xl bg-cream-50/90 border border-cream-200 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <label class="block font-bold text-espresso-800 flex items-center gap-1.5">
+                <i data-lucide="image" class="w-3.5 h-3.5 text-caramel-600"></i>
+                <span>Foto Piring Masakan (Opsional)</span>
+              </label>
+              <button v-if="modalFood.form.imageUrl"
+                      type="button"
+                      @click="modalFood.form.imageUrl = ''"
+                      class="text-[10.5px] font-bold text-red-700 hover:underline cursor-pointer">
+                Reset Foto
+              </button>
+            </div>
+            <div class="flex items-center gap-3">
+              <div class="w-14 h-14 rounded-full p-1 bg-white border border-cream-300 shadow-2xs flex-shrink-0 overflow-hidden flex items-center justify-center">
+                <img v-if="getDishImageUrl(modalFood.form)"
+                     :src="getDishImageUrl(modalFood.form)"
+                     :alt="modalFood.form.name || 'Preview Piring'"
+                     class="w-full h-full rounded-full object-cover">
+                <i v-else data-lucide="utensils" class="w-5 h-5 text-caramel-700"></i>
+              </div>
+              <div class="flex-1 min-w-0 space-y-1.5">
+                <input type="url"
+                       v-model="modalFood.form.imageUrl"
+                       placeholder="Tempel link URL gambar atau unggah foto..."
+                       class="w-full px-3 py-2 rounded-xl text-[11px] bg-white border border-cream-200 text-espresso-900 focus:outline-none focus:ring-2 focus:ring-caramel-400">
+                <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-cream-100 text-espresso-900 border border-cream-300 text-[11px] font-bold cursor-pointer shadow-2xs transition">
+                  <i data-lucide="upload" class="w-3.5 h-3.5 text-caramel-700"></i>
+                  <span>Unggah Foto dari Galeri</span>
+                  <input type="file" accept="image/*" @change="uploadFoodImageFromFile($event)" class="hidden">
+                </label>
+              </div>
+            </div>
+          </div>
+
           <!-- Cara Hitung Bahan Belanja (Normal vs Masak Sekaligus / Batch vs Stok Mingguan) -->
           <div class="p-3.5 rounded-2xl bg-cream-50/90 border border-cream-200 space-y-2.5">
             <div class="flex items-center justify-between gap-2">
@@ -6963,7 +7589,7 @@
     </div>
 
     <!-- iOS NATIVE-STYLE BOTTOM TAB BAR (Optimized for iPhone 11 & 11 Pro) -->
-    <nav v-if="authReady && authUser && householdId" class="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-xl border-t border-cream-200 ios-safe-bottom-nav shadow-ios-bottom">
+    <nav v-if="authReady && authUser && householdId && !showWelcomeShowcase" class="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-xl border-t border-cream-200 ios-safe-bottom-nav shadow-ios-bottom">
       <div class="grid grid-cols-6 items-center h-14 px-0.5 max-w-md mx-auto">
         <button v-for="tab in navTabs" :key="tab.id"
                 @click="setTab(tab.id)"
@@ -7000,19 +7626,22 @@
           const searchStr = String(window?.location?.search || '');
           if (typeof URLSearchParams === 'function') {
             const sp = new URLSearchParams(searchStr);
-            return { preview: sp.get('preview') || '', tab: sp.get('tab') || '' };
+            return { preview: sp.get('preview') || '', tab: sp.get('tab') || '', welcome: sp.get('welcome') || '' };
           }
           const pm = /(?:[?&])preview=([^&]+)/.exec(searchStr);
           const tm = /(?:[?&])tab=([^&]+)/.exec(searchStr);
+          const wm = /(?:[?&])welcome=([^&]+)/.exec(searchStr);
           return {
             preview: pm ? decodeURIComponent(pm[1]) : '',
-            tab: tm ? decodeURIComponent(tm[1]) : ''
+            tab: tm ? decodeURIComponent(tm[1]) : '',
+            welcome: wm ? decodeURIComponent(wm[1]) : ''
           };
         };
         const initPreviewParams = readPreviewParams();
         const isMobilePreviewFrame = initPreviewParams.preview === 'mobile';
         const validTabIds = ['papan', 'isi', 'nutrisi', 'paket', 'stok', 'belanja'];
         const initialTab = validTabIds.includes(initPreviewParams.tab) ? initPreviewParams.tab : 'papan';
+        const initialWelcome = initPreviewParams.welcome === '0' ? false : !initPreviewParams.tab;
 
         const IPHONE11_VIEWPORT_W = 414;
         const IPHONE11_VIEWPORT_H = 896;
@@ -7020,6 +7649,25 @@
         const IPHONE11_FRAME_H = 938; // 896px screen + 22px top speaker bar + 2 * 10px bezel border
 
         const activeTab = ref(initialTab); // papan | isi | nutrisi | paket | stok | belanja
+        const showWelcomeShowcase = ref(initialWelcome);
+        const welcomeActiveIndex = ref(0);
+        const welcomeCardTab = ref('overview');
+        const welcomeAutoPlay = ref(true);
+        const welcomePlateAnimKey = ref(0);
+        const welcomeDockCategory = ref('all');
+        const welcomeSearchOpen = ref(false);
+        const welcomeSearchQuery = ref('');
+        const welcomeDrawerOpen = ref(false);
+        const welcomePinnedDishId = ref('');
+        const favoriteFoodIds = ref((() => {
+          try {
+            const raw = localStorage.getItem('elfoody_favorite_foods');
+            const arr = raw ? JSON.parse(raw) : [];
+            return Array.isArray(arr) ? arr : [];
+          } catch (e) {
+            return [];
+          }
+        })());
         const devicePreviewMode = ref('desktop'); // 'desktop' | 'mobile' (for Computer review)
         const mobilePreviewZoomMode = ref('fit'); // 'fit' | 'actual'
         const viewportSize = ref({
@@ -8586,6 +9234,7 @@
             portion: '4 Porsi Keluarga',
             notes: '',
             recipeUrl: '',
+            imageUrl: '',
             batchMode: 'per_saji',
             batchServings: 4,
             baseBatchId: '',
@@ -9225,13 +9874,14 @@
               nutrition_servings: serv,
               notes: String(f.notes || ''),
               recipe_url: String(f.recipeUrl || ''),
+              image_url: String(f.imageUrl || ''),
               batch_mode: mode,
               batch_servings: bServ,
               base_batch_id: null
             };
           });
 
-          for (const batch of chunkArray(baseFirstRows, 150)) {
+          for (const batch of chunkArray(baseFirstRows, 50)) {
             const { error } = await supabaseClient.from('foods').upsert(batch, { onConflict: 'id' });
             if (error) throw error;
           }
@@ -10146,6 +10796,7 @@
               nutritionServings: Number(r.nutrition_servings) || 1,
               notes: r.notes || '',
               recipeUrl: r.recipe_url || '',
+              imageUrl: r.image_url || '',
               batchMode: r.batch_mode || 'per_saji',
               batchServings: Number(r.batch_servings) || 1,
               baseBatchId: r.base_batch_id || '',
@@ -12324,6 +12975,7 @@
 
         // --- 3. HELPER FUNCTIONS ---
         const setTab = (tabId) => {
+          showWelcomeShowcase.value = false;
           activeTab.value = tabId;
           if (typeof window?.scrollTo === 'function') window.scrollTo(0, 0);
           nextTick(() => {
@@ -12337,11 +12989,20 @@
             try {
               const u = new URL(href);
               u.searchParams.set('preview', 'mobile');
-              if (activeTab.value) u.searchParams.set('tab', activeTab.value);
+              if (showWelcomeShowcase.value) {
+                u.searchParams.delete('tab');
+                u.searchParams.set('welcome', '1');
+              } else {
+                u.searchParams.delete('welcome');
+                if (activeTab.value) u.searchParams.set('tab', activeTab.value);
+              }
               return u.toString();
             } catch (e) {}
           }
           const base = href.split('#')[0].split('?')[0] || 'index.html';
+          if (showWelcomeShowcase.value) {
+            return `${base}?preview=mobile&welcome=1`;
+          }
           const tabPart = activeTab.value ? `&tab=${encodeURIComponent(activeTab.value)}` : '';
           return `${base}?preview=mobile${tabPart}`;
         };
@@ -13271,6 +13932,7 @@
               nutritionServings: 4,
               notes: '',
               recipeUrl: '',
+              imageUrl: '',
               batchMode: 'per_saji',
               batchServings: 4,
               baseBatchId: '',
@@ -13299,6 +13961,7 @@
           }
           formCopy.category = formCopy.categories[0];
           formCopy.recipeUrl = item.recipeUrl || item.link || '';
+          formCopy.imageUrl = item.imageUrl || '';
           formCopy.nutritionServings = getFoodNutritionServings(item);
           formCopy.cookingMethods = getFoodCookingMethods(item);
           const batchCfg = getFoodBatchConfig(item);
@@ -14845,7 +15508,7 @@
               group: normalizeIngredientGroup(ing.group, ing.name)
             }));
 
-          // Normalize recipeUrl protocol
+          // Normalize recipeUrl & imageUrl protocols
           if (modalFood.value.form.recipeUrl) {
             let u = modalFood.value.form.recipeUrl.trim();
             if (u && !/^https?:\/\//i.test(u)) {
@@ -14855,6 +15518,7 @@
           } else {
             modalFood.value.form.recipeUrl = '';
           }
+          modalFood.value.form.imageUrl = (modalFood.value.form.imageUrl || '').trim();
 
           if (modalFood.value.isEdit) {
             const idx = foodItems.value.findIndex(f => f.id === modalFood.value.form.id);
@@ -17448,11 +18112,31 @@
                 runAutoSyncNow();
               }
             }, 25000);
+            if (welcomeAutoTimer) clearInterval(welcomeAutoTimer);
+            welcomeAutoTimer = setInterval(() => {
+              if (
+                authReady.value &&
+                authUser.value &&
+                householdId.value &&
+                showWelcomeShowcase.value &&
+                welcomeAutoPlay.value &&
+                !welcomeSearchOpen.value &&
+                !welcomeDrawerOpen.value &&
+                !modalDishDetail.value?.show &&
+                !modalConfirm.value?.show &&
+                (typeof document === 'undefined' || document.visibilityState !== 'hidden') &&
+                welcomeShowcaseDishes.value.length > 1
+              ) {
+                stepWelcomeSlide(1, false);
+              }
+            }, 6500);
           }
           nextTick(() => {
             if (window.lucide) lucide.createIcons();
           });
         });
+
+        let welcomeAutoTimer = null;
 
         watch(selectedDate, (newDate) => {
           if (skipNextDateWatch) {
@@ -17647,6 +18331,370 @@
             }
             return DEFAULT_SNACK_IMAGE;
           };
+
+          // ========================================================
+          // WELCOME SMART-KITCHEN SHOWCASE HELPERS & CUSTOM PHOTOS
+          // ========================================================
+          const getDishImageUrl = (itemOrName) => {
+            if (!itemOrName) return null;
+            if (typeof itemOrName === 'object' && itemOrName.imageUrl && String(itemOrName.imageUrl).trim()) {
+              return String(itemOrName.imageUrl).trim();
+            }
+            if (typeof itemOrName === 'object') {
+              if (foodHasCategory(itemOrName, 'dessert')) return getSnackImageUrl(itemOrName);
+              if (foodHasCategory(itemOrName, 'serat_buah')) return getFruitImageUrl(itemOrName);
+            }
+            const low = (typeof itemOrName === 'string' ? itemOrName : (itemOrName.name || '')).toLowerCase().trim();
+            if (!low) return null;
+            if (/udang|ebi|shrimp|cumi/.test(low)) return 'assets/dishes/udang.jpg';
+            if (/ikan|sarden|selar|tuna|salmon|patin|lele|fish/.test(low)) return 'assets/dishes/ikan.jpg';
+            if (/tahu|tempe|telor|telur|teri|perkedel|tofu|orek/.test(low)) return 'assets/dishes/tahu_tempe.jpg';
+            return null;
+          };
+
+          const uploadFoodImageFromFile = (event) => {
+            const file = event?.target?.files?.[0];
+            if (!file) return;
+            if (!file.type || !file.type.startsWith('image/')) {
+              showToast('Pilih file foto (JPG / PNG / WebP).', 'error');
+              return;
+            }
+            if (typeof FileReader !== 'function') return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+              const src = e?.target?.result;
+              if (!src) return;
+              const img = new Image();
+              img.onload = () => {
+                const size = 360;
+                const canvas = document.createElement('canvas');
+                canvas.width = size;
+                canvas.height = size;
+                const ctx = canvas.getContext('2d');
+                if (!ctx) {
+                  modalFood.value.form.imageUrl = String(src);
+                  return;
+                }
+                const minSide = Math.min(img.width, img.height);
+                const sx = Math.max(0, (img.width - minSide) / 2);
+                const sy = Math.max(0, (img.height - minSide) / 2);
+                ctx.fillStyle = '#FAF6EA';
+                ctx.fillRect(0, 0, size, size);
+                ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+                modalFood.value.form.imageUrl = canvas.toDataURL('image/jpeg', 0.82);
+                showToast('Foto piring berhasil dimuat! Klik Simpan Makanan untuk menyimpan.');
+              };
+              img.src = String(src);
+            };
+            reader.readAsDataURL(file);
+            if (event.target) event.target.value = '';
+          };
+
+          const getWelcomeCategoryIcon = (catId) => {
+            const iconMap = {
+              protein: 'drumstick',
+              karbohidrat: 'wheat',
+              serat_sayur: 'sprout',
+              serat_buah: 'apple',
+              tambahan: 'flame',
+              dessert: 'cookie'
+            };
+            return iconMap[catId] || 'utensils';
+          };
+
+          const splitHeroDishTitle = (name) => {
+            const words = String(name || 'Menu Dapur').trim().split(/\s+/).filter(Boolean);
+            if (words.length <= 1) {
+              return { top: '', bottom: (words[0] || 'ELFOODY').toUpperCase() };
+            }
+            if (words.length === 2) {
+              return { top: words[0].toUpperCase(), bottom: words[1].toUpperCase() };
+            }
+            const splitAt = words.length - 1;
+            return {
+              top: words.slice(0, splitAt).join(' ').toUpperCase(),
+              bottom: words[splitAt].toUpperCase()
+            };
+          };
+
+          const isFoodFavorite = (foodId) => Boolean(foodId && (favoriteFoodIds.value || []).includes(foodId));
+
+          const toggleFavoriteFood = (foodId) => {
+            if (!foodId) return;
+            const list = [...(favoriteFoodIds.value || [])];
+            const idx = list.indexOf(foodId);
+            if (idx >= 0) {
+              list.splice(idx, 1);
+              showToast('Dihapus dari daftar Favorit.');
+            } else {
+              list.unshift(foodId);
+              showToast('Ditambahkan ke menu Favorit Dapur!');
+            }
+            favoriteFoodIds.value = list;
+            localStorage.setItem('elfoody_favorite_foods', JSON.stringify(list));
+          };
+
+          const getPantryStockBadgeForWelcome = (ing) => {
+            if (!ing || !ing.name) return { text: 'Cek di Pantry', cls: 'text-espresso-600' };
+            const isStaple = isStapleIngredient(ing.group, ing.name);
+            const match = getPantryStockForIngredient(ing.name, ing.unit) || getMatchingPantryEntries(ing.name)[0];
+            if (!match) {
+              return { text: 'Belum ada di Pantry (perlu beli)', cls: 'text-red-700' };
+            }
+            if (isStaple || isStapleIngredient(match.group, match.name)) {
+              const st = match.status || (Number(match.qty) <= 0 ? 'habis' : 'full');
+              if (st === 'full') return { text: 'Stok dapur: Full', cls: 'text-emerald-700' };
+              if (st === 'sedikit') return { text: 'Stok dapur: Tinggal Sedikit', cls: 'text-amber-700' };
+              return { text: 'Stok dapur: Habis', cls: 'text-red-700' };
+            }
+            const qtyNum = parseIngredientQtyNumber(match.qty) || 0;
+            if (qtyNum <= 0) return { text: 'Stok dapur: 0 (habis)', cls: 'text-red-700' };
+            return { text: `Stok dapur: ${match.qty} ${match.unit || ''}`.trim(), cls: 'text-emerald-700' };
+          };
+
+          const welcomeShowcaseDishes = computed(() => {
+            const entries = [];
+            const seenIds = new Set();
+            const isPlainRice = (f) => (f?.name || '').trim().toLowerCase() === 'nasi putih';
+
+            const pushFoodEntry = (food, meta = {}) => {
+              if (!food || !food.id || seenIds.has(food.id)) return;
+              seenIds.add(food.id);
+              const cats = getFoodCategories(food);
+              const primaryCat = cats[0] || food.category || 'protein';
+              const nutCalc = calculateFoodNutrition(food, null, meta.dateStr ? { dateStr: meta.dateStr, slotId: meta.slotId } : null);
+              const ings = getEffectiveDishIngredients(food).list || [];
+              const methodsText = getFoodCookingMethods(food)
+                .map(id => getCookingMethodMeta(id)?.label)
+                .filter(Boolean)
+                .join(', ');
+              const batchCfg = getFoodBatchConfig(food);
+              let summary = (food.notes || '').trim();
+              if (!summary) {
+                const parts = [];
+                if (methodsText) parts.push(`Cara masak: ${methodsText}`);
+                if (batchCfg.mode === 'batch') parts.push(`Masak batch (${batchCfg.servings}x porsi)`);
+                if (ings.length > 0) parts.push(`Menggunakan ${ings.length} bahan dapur (${ings.slice(0, 3).map(i => i.name).join(', ')}${ings.length > 3 ? ', ...' : ''})`);
+                summary = parts.join(' • ') || 'Hidangan rumahan pilihan keluarga dari katalog Elfoody.';
+              }
+
+              entries.push({
+                key: `${food.id}_${meta.slotTag || 'cat'}`,
+                food,
+                imageUrl: getDishImageUrl(food),
+                titleParts: splitHeroDishTitle(food.name),
+                categoryLabel: getCategoryMeta(primaryCat)?.label || 'Menu Dapur',
+                categoryIconName: getWelcomeCategoryIcon(primaryCat),
+                slotTag: meta.slotTag || 'Menu Pilihan Dapur',
+                badgeText: meta.badgeText || getCategoryMeta(primaryCat)?.label || 'Resep Dapur',
+                packageName: meta.packageName || '',
+                dateStr: meta.dateStr || '',
+                slotId: meta.slotId || '',
+                nutrition: nutCalc.perPortion || { kalori: 0, protein: 0, karbo: 0, lemak: 0, serat: 0 },
+                ingredients: ings,
+                summaryText: summary
+              });
+            };
+
+            if (welcomePinnedDishId.value) {
+              const pinned = getFoodItem(welcomePinnedDishId.value);
+              if (pinned) pushFoodEntry(pinned, { slotTag: 'Hasil Pencarian', badgeText: 'Dipilih dari Resep' });
+            }
+
+            if (welcomeDockCategory.value === 'cemilan') {
+              (snackList.value || []).filter(s => s && s.status !== 'habis').forEach(sn => {
+                const f = sn.foodId ? getFoodItem(sn.foodId) : null;
+                if (f) {
+                  pushFoodEntry(f, {
+                    slotTag: sn.plannedDate ? `Cemilan • ${formatShortDate(sn.plannedDate)}` : 'Cemilan Pekan Ini',
+                    badgeText: getSnackStatusLabel(sn.status)
+                  });
+                }
+              });
+              (foodItems.value || []).filter(f => foodHasCategory(f, 'dessert')).forEach(f => {
+                pushFoodEntry(f, { slotTag: 'Inspirasi Cemilan', badgeText: 'Cemilan' });
+              });
+            } else {
+              const collectSlotEntries = (mealObj, metaBuilder, deferPlain = false) => {
+                if (!mealObj || mealObj.type === 'tidak_masak') return;
+                const pkgName = mealObj.packageId ? getPackageName(mealObj.packageId) : (mealObj.label || '');
+                getMealSlotFoods(mealObj).forEach(wrapped => {
+                  const f = wrapped?.food || wrapped;
+                  if (!f || !f.id) return;
+                  if (entries.length >= 10 && !deferPlain) return;
+                  const meta = metaBuilder(pkgName);
+                  if (isPlainRice(f)) {
+                    if (deferPlain) deferredPlain.push({ f, meta });
+                  } else {
+                    pushFoodEntry(f, meta);
+                  }
+                });
+              };
+
+              // 1. Today's scheduled meals first (skip plain white rice initially so hero dish takes lead)
+              const todayStr = getTodayISO();
+              const todayPlan = getDayMeals(todayStr);
+              const deferredPlain = [];
+              mealSlots.forEach(slot => {
+                collectSlotEntries(
+                  todayPlan[slot.id],
+                  (pkgName) => ({
+                    slotTag: `Hari Ini • ${slot.shortLabel}`,
+                    badgeText: 'Menu Hari Ini',
+                    packageName: pkgName,
+                    dateStr: todayStr,
+                    slotId: slot.id
+                  }),
+                  true
+                );
+              });
+
+              // 2. Remaining 7-day cycle scheduled dishes
+              const curRange = ongoingFridayRange.value?.start ? ongoingFridayRange.value : fridayRange.value;
+              if (curRange && curRange.start && curRange.end) {
+                const [sY, sM, sD] = curRange.start.split('-').map(Number);
+                const [eY, eM, eD] = curRange.end.split('-').map(Number);
+                for (let d = new Date(sY, sM - 1, sD); d <= new Date(eY, eM - 1, eD); d.setDate(d.getDate() + 1)) {
+                  const ds = formatDateObj(d);
+                  if (ds === todayStr) continue;
+                  const dayM = getDayMeals(ds);
+                  mealSlots.forEach(slot => {
+                    collectSlotEntries(dayM[slot.id], (pkgName) => ({
+                      slotTag: `${formatShortDate(ds)} • ${slot.shortLabel}`,
+                      badgeText: 'Jadwal Pekan Ini',
+                      packageName: pkgName,
+                      dateStr: ds,
+                      slotId: slot.id
+                    }));
+                  });
+                }
+              }
+
+              // 3. Unassigned weekly pool dishes
+              (weeklyMenuPool.value || [])
+                .filter(e => e && e.status !== 'cancelled' && e.cycleKey === curRange?.start)
+                .forEach(entry => {
+                  collectSlotEntries(entry, () => ({
+                    slotTag: 'Rencana Pekan Ini',
+                    badgeText: entry.label || 'Paket Pekan Ini',
+                    packageName: entry.label || ''
+                  }));
+                });
+
+              // 4. Favorited dishes & rich fallback recipes if schedule is empty/sparse
+              (favoriteFoodIds.value || []).forEach(fid => {
+                const f = getFoodItem(fid);
+                if (f && entries.length < 10) pushFoodEntry(f, { slotTag: 'Favorit Dapur', badgeText: 'Favorit' });
+              });
+
+              const fallbackPool = (foodItems.value || [])
+                .filter(f => f && !isPlainRice(f))
+                .sort((a, b) => {
+                  const aImg = getDishImageUrl(a) ? 1 : 0;
+                  const bImg = getDishImageUrl(b) ? 1 : 0;
+                  if (aImg !== bImg) return bImg - aImg;
+                  return (b.ingredients?.length || 0) - (a.ingredients?.length || 0);
+                });
+              fallbackPool.forEach(f => {
+                if (entries.length >= 8) return;
+                pushFoodEntry(f, { slotTag: 'Inspirasi Resep', badgeText: getCategoryMeta(getFoodCategories(f)[0])?.label || 'Resep' });
+              });
+
+              deferredPlain.forEach(({ f, meta }) => {
+                if (entries.length === 0) pushFoodEntry(f, meta);
+              });
+            }
+
+            return entries.slice(0, 8);
+          });
+
+          const welcomeCurrentDish = computed(() => {
+            const list = welcomeShowcaseDishes.value;
+            if (!list || list.length === 0) {
+              return {
+                key: 'empty',
+                food: { id: '', name: 'Elfoody Dapur', portion: '4 Porsi', recipeUrl: '', notes: '' },
+                imageUrl: null,
+                titleParts: { top: 'MENU SEHAT', bottom: 'ELFOODY' },
+                categoryLabel: 'Dapur Keluarga',
+                categoryIconName: 'utensils',
+                slotTag: 'Selamat Datang',
+                badgeText: 'Belum Ada Resep',
+                packageName: '',
+                dateStr: '',
+                slotId: '',
+                nutrition: { kalori: 0, protein: 0, karbo: 0, lemak: 0, serat: 0 },
+                ingredients: [],
+                summaryText: 'Tambahkan resep & paket menu favoritmu untuk langsung melihat inspirasi harian di sini.'
+              };
+            }
+            const safeIdx = Math.max(0, Math.min(welcomeActiveIndex.value, list.length - 1));
+            return list[safeIdx];
+          });
+
+          const welcomeSearchResults = computed(() => {
+            const q = (welcomeSearchQuery.value || '').trim().toLowerCase();
+            const list = (foodItems.value || []).filter(f => f && f.name);
+            const filtered = q
+              ? list.filter(f => (f.name || '').toLowerCase().includes(q))
+              : list;
+            return filtered.slice(0, 12);
+          });
+
+          const stepWelcomeSlide = (delta, pauseManual = true) => {
+            const len = welcomeShowcaseDishes.value.length;
+            if (len <= 1) return;
+            if (pauseManual) {
+              welcomeAutoPlay.value = false;
+            }
+            welcomeActiveIndex.value = (welcomeActiveIndex.value + delta + len) % len;
+            welcomePlateAnimKey.value += 1;
+            nextTick(() => { if (window.lucide) lucide.createIcons(); });
+          };
+
+          const goToWelcomeSlide = (idx) => {
+            const len = welcomeShowcaseDishes.value.length;
+            if (idx < 0 || idx >= len) return;
+            welcomeAutoPlay.value = false;
+            welcomeActiveIndex.value = idx;
+            welcomePlateAnimKey.value += 1;
+            nextTick(() => { if (window.lucide) lucide.createIcons(); });
+          };
+
+          const selectWelcomeSearchDish = (food) => {
+            if (!food || !food.id) return;
+            welcomeAutoPlay.value = false;
+            welcomeDockCategory.value = 'all';
+            welcomePinnedDishId.value = food.id;
+            welcomeActiveIndex.value = 0;
+            welcomePlateAnimKey.value += 1;
+            welcomeSearchOpen.value = false;
+            nextTick(() => { if (window.lucide) lucide.createIcons(); });
+          };
+
+          const toggleWelcomeAutoPlay = () => {
+            welcomeAutoPlay.value = !welcomeAutoPlay.value;
+            nextTick(() => { if (window.lucide) lucide.createIcons(); });
+          };
+
+          const enterApp = (tabId = 'papan') => {
+            welcomeSearchOpen.value = false;
+            welcomeDrawerOpen.value = false;
+            showWelcomeShowcase.value = false;
+            setTab(tabId || 'papan');
+          };
+
+          const openWelcomeShowcase = () => {
+            welcomeSearchOpen.value = false;
+            welcomeDrawerOpen.value = false;
+            showWelcomeShowcase.value = true;
+            welcomePlateAnimKey.value += 1;
+            nextTick(() => { if (window.lucide) lucide.createIcons(); });
+          };
+
+          watch([showWelcomeShowcase, welcomeActiveIndex, welcomeCardTab, welcomeDockCategory, welcomeSearchOpen, welcomeDrawerOpen], () => {
+            nextTick(() => { if (window.lucide) lucide.createIcons(); });
+          });
 
           const saveCycleFruits = () => {
             localStorage.setItem('seleraku_cycle_fruits', JSON.stringify(cycleFruits.value));
@@ -18456,7 +19504,31 @@
           getEffectiveDishIngredients,
           getMealSlotFoods,
           openDishDetailModal,
-          openSnackDetailModal
+          openSnackDetailModal,
+          showWelcomeShowcase,
+          welcomeActiveIndex,
+          welcomeCardTab,
+          welcomeAutoPlay,
+          welcomePlateAnimKey,
+          welcomeDockCategory,
+          welcomeSearchOpen,
+          welcomeSearchQuery,
+          welcomeDrawerOpen,
+          welcomeShowcaseDishes,
+          welcomeCurrentDish,
+          welcomeSearchResults,
+          getDishImageUrl,
+          uploadFoodImageFromFile,
+          splitHeroDishTitle,
+          getPantryStockBadgeForWelcome,
+          isFoodFavorite,
+          toggleFavoriteFood,
+          stepWelcomeSlide,
+          goToWelcomeSlide,
+          selectWelcomeSearchDish,
+          toggleWelcomeAutoPlay,
+          enterApp,
+          openWelcomeShowcase
         };
       }
     }).mount('#app');
