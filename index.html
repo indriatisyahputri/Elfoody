@@ -4085,9 +4085,18 @@
                  class="p-3 rounded-xl bg-white/95 border border-emerald-200/80 space-y-1.5">
               <div class="flex items-start justify-between gap-2">
                 <span class="font-bold text-espresso-900 break-words leading-snug">{{ cItem.name }}</span>
-                <span class="text-[10.5px] font-extrabold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 whitespace-nowrap flex-shrink-0">
-                  Cukup ✓ (Beli 0)
-                </span>
+                <div class="flex items-center gap-1.5 flex-shrink-0">
+                  <span class="text-[10.5px] font-extrabold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 whitespace-nowrap">
+                    Cukup ✓ (Beli 0)
+                  </span>
+                  <button type="button"
+                          @click.stop="openEditShoppingQtyModal(cItem)"
+                          title="Tetap ingin beli? Edit jumlah qty belanja"
+                          class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-cream-100 hover:bg-caramel-100 text-espresso-800 border border-cream-300 transition cursor-pointer inline-flex items-center gap-1">
+                    <i data-lucide="edit-2" class="w-2.5 h-2.5"></i>
+                    <span>Edit Qty</span>
+                  </button>
+                </div>
               </div>
               <div class="text-[10.5px] text-emerald-900/90 flex flex-wrap gap-x-2 gap-y-0.5">
                 <span>Butuh: <strong>{{ cItem.totalNeedText }}</strong></span>
@@ -4271,12 +4280,18 @@
                       </span>
                     </div>
                     <div class="flex items-center gap-1.5 flex-shrink-0">
-                      <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full border whitespace-nowrap"
-                            :class="ing.stockUsedNum > 0 && !isItemResolved(ing.id)
-                              ? 'text-caramel-900 bg-caramel-50 border-caramel-300'
-                              : 'text-espresso-800 bg-cream-100 border-cream-200'">
-                        {{ ing.qtyText }}
-                      </span>
+                      <button type="button"
+                              @click.stop="openEditShoppingQtyModal(ing)"
+                              title="Edit jumlah qty yang mau dibeli"
+                              class="text-xs font-extrabold px-2.5 py-1 rounded-full border whitespace-nowrap inline-flex items-center gap-1.5 transition cursor-pointer hover:border-caramel-500 active:scale-95"
+                              :class="ing.isQtyEdited
+                                ? 'text-caramel-900 bg-amber-100/90 border-caramel-400 shadow-2xs'
+                                : (ing.stockUsedNum > 0 && !isItemResolved(ing.id)
+                                  ? 'text-caramel-900 bg-caramel-50 border-caramel-300'
+                                  : 'text-espresso-800 bg-cream-100 border-cream-200 hover:bg-cream-200/70')">
+                        <span>{{ ing.qtyText }}</span>
+                        <i data-lucide="edit-2" class="w-3 h-3 opacity-75"></i>
+                      </button>
                       <button v-if="ing.isManual" 
                               type="button" 
                               @click.stop="confirmDeleteManualShopping(ing.id)" 
@@ -4288,7 +4303,7 @@
                   </div>
 
                   <!-- Pantry Stock Deduction, Info Badges & Tidak Beli Action -->
-                  <div v-if="ing.stockUsedNum > 0 || ing.pantryStockText || ing.cookedUsedNum > 0 || !isItemChecked(ing.id)" class="mt-1.5 flex flex-wrap items-center gap-1.5">
+                  <div v-if="ing.stockUsedNum > 0 || ing.pantryStockText || ing.cookedUsedNum > 0 || ing.isQtyEdited || !isItemChecked(ing.id)" class="mt-1.5 flex flex-wrap items-center gap-1.5">
                     <span v-if="ing.cookedUsedNum > 0 && !isItemChecked(ing.id)"
                           class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
                       <span>🍳</span>
@@ -4297,7 +4312,7 @@
                     <span v-if="ing.stockUsedNum > 0 && !isItemChecked(ing.id)"
                           class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
                       <span>🥫</span>
-                      <span>Butuh {{ ing.totalNeedText }} − Stok {{ ing.stockUsedText }} = Beli {{ ing.qtyText }}</span>
+                      <span>{{ ing.isQtyEdited ? ('Butuh ' + ing.totalNeedText + ' − Stok ' + ing.stockUsedText + ' = Saran ' + ing.autoQtyText) : ('Butuh ' + ing.totalNeedText + ' − Stok ' + ing.stockUsedText + ' = Beli ' + ing.qtyText) }}</span>
                     </span>
                     <span v-else-if="isItemChecked(ing.id) && ing.isCheckedFulfilled"
                           class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
@@ -4323,6 +4338,18 @@
                           class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
                       <span>🥫</span>
                       <span>Ada stok di dapur: {{ ing.pantryStockText }}</span>
+                    </span>
+
+                    <!-- Edited Qty Badge + 1-Tap Reset -->
+                    <span v-if="ing.isQtyEdited && !ing.isManual"
+                          class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-caramel-900 border border-caramel-300">
+                      <span>✏️ Diubah (saran {{ ing.autoQtyText }})</span>
+                      <button type="button"
+                              @click.stop="resetShoppingItemQtyOverride(ing.id)"
+                              title="Kembalikan ke hitungan otomatis"
+                              class="ml-0.5 px-1.5 py-0.2 rounded-full bg-white hover:bg-cream-100 text-caramel-800 border border-caramel-200 cursor-pointer">
+                        ↺ Reset
+                      </button>
                     </span>
 
                     <!-- Tombol Tidak Beli (untuk item yang tidak tercentang / tidak tersedia di supermarket) -->
@@ -6269,6 +6296,101 @@
     </div>
 
     <!-- ======================================================== -->
+    <!-- MODAL 7B: EDIT QTY YANG MAU DIBELI (DAFTAR BELANJA)      -->
+    <!-- ======================================================== -->
+    <div v-if="modalEditShoppingQty.show" class="fixed inset-0 z-50 flex sm:items-center items-end justify-center p-0 sm:p-4 bg-black/45 backdrop-blur-xs">
+      <div class="bg-white max-w-md w-full rounded-t-[32px] sm:rounded-3xl border-t sm:border border-cream-200 shadow-hover p-6 sm:p-7 space-y-4 max-h-[90vh] overflow-y-auto ios-scroll ios-safe-bottom">
+        <div class="sm:hidden w-12 h-1.5 rounded-full bg-taupe-300 mx-auto -mt-2 mb-3"></div>
+        <div class="flex items-center justify-between pb-3 border-b border-cream-100">
+          <div class="min-w-0">
+            <h3 class="font-bold text-base text-espresso-900 truncate">
+              Edit Qty Beli: {{ modalEditShoppingQty.itemName }}
+            </h3>
+            <p class="text-[11px] text-taupe-500">
+              Sesuaikan jumlah yang akan dibeli di pasar/supermarket
+            </p>
+          </div>
+          <button type="button" @click="modalEditShoppingQty.show = false" class="text-taupe-400 hover:text-espresso-800 p-1 cursor-pointer flex-shrink-0">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <div class="space-y-4 text-xs">
+          <div v-if="!modalEditShoppingQty.isManual && modalEditShoppingQty.autoQtyText"
+               class="p-3 rounded-2xl bg-cream-50 border border-cream-200 text-[11px] text-espresso-800 flex items-center justify-between gap-2">
+            <span>Hitungan otomatis aplikasi:</span>
+            <strong class="text-espresso-900">{{ modalEditShoppingQty.autoQtyText }}</strong>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-taupe-500 font-semibold mb-1.5">Jumlah Dibeli *</label>
+              <div class="flex items-center gap-1.5">
+                <button type="button"
+                        @click="stepEditShoppingQty(-1)"
+                        aria-label="Kurangi 1"
+                        class="w-10 h-[42px] rounded-xl bg-cream-100 hover:bg-cream-200 border border-cream-300 font-extrabold text-sm text-espresso-900 cursor-pointer flex items-center justify-center flex-shrink-0">
+                  -
+                </button>
+                <input type="text"
+                       v-model="modalEditShoppingQty.qty"
+                       inputmode="decimal"
+                       placeholder="Misal: 500"
+                       class="w-full min-w-0 px-3 py-2.5 rounded-xl text-xs bg-cream-50 border border-cream-300 font-extrabold text-center text-espresso-900 focus:outline-none focus:ring-2 focus:ring-caramel-400 min-h-[42px]">
+                <button type="button"
+                        @click="stepEditShoppingQty(1)"
+                        aria-label="Tambah 1"
+                        class="w-10 h-[42px] rounded-xl bg-cream-100 hover:bg-cream-200 border border-cream-300 font-extrabold text-sm text-espresso-900 cursor-pointer flex items-center justify-center flex-shrink-0">
+                  +
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-taupe-500 font-semibold mb-1.5">Satuan</label>
+              <input type="text"
+                     v-model="modalEditShoppingQty.unit"
+                     list="standard-units"
+                     placeholder="gram / kg / ikat / pcs"
+                     class="w-full px-3.5 py-2.5 rounded-xl text-xs bg-cream-50 border border-cream-200 font-semibold text-espresso-900 focus:outline-none focus:ring-2 focus:ring-caramel-400 min-h-[42px]">
+            </div>
+          </div>
+
+          <!-- Quick Standard Units Pills -->
+          <div>
+            <label class="block text-[11px] font-semibold text-taupe-500 mb-1">Pilih Satuan Populer:</label>
+            <div class="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto p-1 bg-cream-50/70 rounded-xl border border-cream-100">
+              <button v-for="u in STANDARD_UNITS" :key="'eq-u-' + u" type="button"
+                      @click="modalEditShoppingQty.unit = u"
+                      class="px-2 py-1 rounded-lg text-[11px] font-semibold transition border cursor-pointer"
+                      :class="modalEditShoppingQty.unit === u ? 'bg-caramel-600 text-white border-caramel-600' : 'bg-white text-espresso-800 border-cream-200 hover:bg-cream-100'">
+                {{ u }}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-4 border-t border-cream-100 flex items-center justify-end gap-2">
+          <button v-if="!modalEditShoppingQty.isManual && modalEditShoppingQty.hasOverride"
+                  type="button"
+                  @click="resetShoppingItemQtyOverride(modalEditShoppingQty.itemId, modalEditShoppingQty.cycleKey)"
+                  class="mr-auto px-3.5 py-2.5 rounded-xl text-xs font-bold text-caramel-800 bg-amber-50 hover:bg-amber-100 border border-caramel-300 transition min-h-[44px] cursor-pointer">
+            ↺ Reset
+          </button>
+          <button type="button" @click="modalEditShoppingQty.show = false"
+                  class="px-4 py-2.5 rounded-xl text-xs font-semibold text-taupe-600 hover:bg-cream-100 min-h-[44px] cursor-pointer">
+            Batal
+          </button>
+          <button type="button" @click="saveShoppingQtyEditModal"
+                  class="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-caramel-500 hover:bg-caramel-600 shadow-xs min-h-[44px] flex items-center gap-1.5 cursor-pointer">
+            <i data-lucide="check" class="w-4 h-4"></i>
+            <span>Simpan Qty</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================================================== -->
     <!-- MODAL 8: PENGATURAN TARGET GIZI HARIAN                   -->
     <!-- ======================================================== -->
     <div v-if="modalNutritionTarget.show" class="fixed inset-0 z-50 flex sm:items-center items-end justify-center p-0 sm:p-4 bg-black/45 backdrop-blur-xs">
@@ -7794,6 +7916,7 @@
         const shoppingGroupFilter = ref('all');
         const checkedItems = ref({}); // { [`${cycleKey}__${ingredientKey}`]: true/false }
         const checkedBoughtSnapshot = ref({}); // { [`${cycleKey}__${ingredientKey}`]: { ... } }
+        const shoppingQtyOverrides = ref({}); // { [`${cycleKey}__${itemId}`]: { cycleKey, itemId, qty, unit, updatedAt } }
         const expandedShoppingItems = ref({}); // Tracks items explicitly collapsed by user (default: all open!)
         const showStockCoveredPanel = ref(false);
 
@@ -7823,6 +7946,7 @@
             su: Number(snap.stockUsedNum) || 0,
             sut: snap.stockUsedText || '',
             lid: snap.logId || '',
+            ...(snap.autoQtyText ? { aq: snap.autoQtyText } : {}),
             ...(snap.isNewStaple ? { ns: 1 } : {})
           };
           return `${cycle}__bsnap__::${encodeURIComponent(checkKey)}::${encodeURIComponent(JSON.stringify(payload))}`;
@@ -7849,6 +7973,7 @@
                 stockUsedNum: Number(p.su) || 0,
                 stockUsedText: p.sut || '',
                 logId: p.lid || '',
+                autoQtyText: p.aq || '',
                 isNewStaple: Boolean(p.ns)
               }
             };
@@ -9377,6 +9502,21 @@
           }
         });
 
+        const modalEditShoppingQty = ref({
+          show: false,
+          itemId: '',
+          itemName: '',
+          isManual: false,
+          manualId: '',
+          isPantryStaple: false,
+          autoQtyText: '',
+          autoUnit: '',
+          cycleKey: '',
+          qty: '',
+          unit: '',
+          hasOverride: false
+        });
+
         const deletedPackageIds = ref((() => {
           try {
             const stored = JSON.parse(localStorage.getItem('seleraku_deleted_packages') || '[]');
@@ -9470,6 +9610,29 @@
             const storedBoughtSnap = localStorage.getItem('seleraku_checked_bought_snapshot');
             checkedBoughtSnapshot.value = filterScopedCheckMap(storedBoughtSnap ? JSON.parse(storedBoughtSnap) : {});
             localStorage.setItem('seleraku_checked_bought_snapshot', JSON.stringify(checkedBoughtSnapshot.value));
+
+            const storedQtyOverrides = localStorage.getItem('seleraku_shopping_qty_overrides');
+            try {
+              const parsedOv = storedQtyOverrides ? JSON.parse(storedQtyOverrides) : {};
+              const cleanedOv = {};
+              if (parsedOv && typeof parsedOv === 'object') {
+                Object.entries(parsedOv).forEach(([k, v]) => {
+                  if (v && v.itemId && String(v.qty ?? '').trim() !== '') {
+                    cleanedOv[k] = {
+                      cycleKey: v.cycleKey || String(k).slice(0, 10),
+                      itemId: v.itemId,
+                      qty: String(v.qty).trim(),
+                      unit: String(v.unit || '').trim(),
+                      updatedAt: v.updatedAt || new Date().toISOString()
+                    };
+                  }
+                });
+              }
+              shoppingQtyOverrides.value = cleanedOv;
+            } catch (e) {
+              shoppingQtyOverrides.value = {};
+            }
+            localStorage.setItem('seleraku_shopping_qty_overrides', JSON.stringify(shoppingQtyOverrides.value));
 
             const storedStocks = localStorage.getItem('seleraku_manual_stocks');
             manualStocks.value = storedStocks ? JSON.parse(storedStocks) : {};
@@ -9664,6 +9827,7 @@
           localStorage.setItem('seleraku_packages', JSON.stringify(packages.value || []));
           localStorage.setItem('seleraku_meal_plans', JSON.stringify(mealPlans.value || {}));
           localStorage.setItem('seleraku_shopping_checked', JSON.stringify(checkedItems.value || {}));
+          localStorage.setItem('seleraku_shopping_qty_overrides', JSON.stringify(shoppingQtyOverrides.value || {}));
           localStorage.setItem('seleraku_manual_stocks', JSON.stringify(manualStocks.value || {}));
           localStorage.setItem('seleraku_pantry_stocks', JSON.stringify(pantryStocks.value || {}));
           localStorage.setItem('seleraku_pantry_stock_logs', JSON.stringify(pantryStockLogs.value || []));
@@ -10454,6 +10618,34 @@
           await deleteObsoleteIds('shopping_checked_items', hid, 'item_key', (existing || []).map(r => r.item_key), keepKeys);
         };
 
+        const syncShoppingQtyOverridesToSupabase = async (hid) => {
+          const rows = [];
+          const keepKeys = new Set();
+          Object.entries(shoppingQtyOverrides.value || {}).forEach(([k, ov]) => {
+            if (!ov || !ov.itemId || String(ov.qty ?? '').trim() === '') return;
+            const cKey = String(ov.cycleKey || String(k).slice(0, 10)).trim();
+            if (!isIsoDateStr(cKey)) return;
+            const oKey = `${cKey}__${ov.itemId}`;
+            keepKeys.add(oKey);
+            rows.push({
+              household_id: hid,
+              override_key: oKey,
+              cycle_key: cKey,
+              item_id: String(ov.itemId),
+              qty: String(ov.qty).trim(),
+              unit: String(ov.unit || '').trim(),
+              updated_at: ov.updatedAt || new Date().toISOString()
+            });
+          });
+          for (const batch of chunkArray(rows, 250)) {
+            const { error } = await supabaseClient.from('shopping_qty_overrides').upsert(batch, { onConflict: 'household_id,override_key' });
+            if (error) throw error;
+          }
+          const { data: existing, error: selErr } = await supabaseClient.from('shopping_qty_overrides').select('override_key').eq('household_id', hid).range(0, 4999);
+          if (selErr) throw selErr;
+          await deleteObsoleteIds('shopping_qty_overrides', hid, 'override_key', (existing || []).map(r => r.override_key), keepKeys);
+        };
+
         const syncManualShoppingToSupabase = async (hid) => {
           const list = (manualShoppingItems.value || []).filter(i => i && i.id && (i.name || '').trim());
           const rows = list.map(i => ({
@@ -10568,6 +10760,7 @@
           'meal_plans',
           'actual_protein_weights',
           'checked_items',
+          'shopping_qty_overrides',
           'manual_shopping_items',
           'snack_list',
           'cycle_fruits'
@@ -10587,6 +10780,7 @@
           meal_plans: syncMealPlansToSupabase,
           actual_protein_weights: syncActualProteinWeightsToSupabase,
           checked_items: syncCheckedItemsToSupabase,
+          shopping_qty_overrides: syncShoppingQtyOverridesToSupabase,
           manual_shopping_items: syncManualShoppingToSupabase,
           snack_list: syncSnackListToSupabase,
           cycle_fruits: syncCycleFruitsToSupabase
@@ -10714,7 +10908,8 @@
               snacksRes,
               cFruitsRes,
               pantryLogsRes,
-              cookDeductionsRes
+              cookDeductionsRes,
+              qtyOverridesRes
             ] = await Promise.all([
               supabaseClient.from('households').select('id,name,weekly_menu_target').eq('id', hid).maybeSingle(),
               supabaseClient.from('nutrition_targets').select('*').eq('household_id', hid).maybeSingle(),
@@ -10740,14 +10935,15 @@
               supabaseClient.from('snack_list').select('*').eq('household_id', hid).order('created_at', { ascending: true }).range(0, 4999),
               supabaseClient.from('cycle_fruits').select('*').eq('household_id', hid).range(0, 4999),
               supabaseClient.from('pantry_stock_logs').select('*').eq('household_id', hid).order('created_at', { ascending: true }).range(0, 4999),
-              supabaseClient.from('cook_stock_deductions').select('*').eq('household_id', hid).order('deducted_at', { ascending: true }).range(0, 4999)
+              supabaseClient.from('cook_stock_deductions').select('*').eq('household_id', hid).order('deducted_at', { ascending: true }).range(0, 4999),
+              supabaseClient.from('shopping_qty_overrides').select('*').eq('household_id', hid).range(0, 4999)
             ]);
 
             const allResults = [
               hhRes, nutRes, miRes, foodsRes, fiRes, pkgsRes, pkgItemsRes, pkgExtrasRes,
               pantryRes, manualRes, poolRes, poolItemsRes, poolExtrasRes, poolFruitsRes,
               slotsRes, slotItemsRes, slotExtrasRes, slotFruitsRes, weightsRes,
-              checksRes, mShopRes, snacksRes, cFruitsRes, pantryLogsRes, cookDeductionsRes
+              checksRes, mShopRes, snacksRes, cFruitsRes, pantryLogsRes, cookDeductionsRes, qtyOverridesRes
             ];
             for (const res of allResults) {
               if (res.error) throw res.error;
@@ -11056,6 +11252,20 @@
             checkedBoughtSnapshot.value = prunedSnap;
             localStorage.setItem('seleraku_checked_bought_snapshot', JSON.stringify(prunedSnap));
 
+            const nextOverrides = {};
+            (qtyOverridesRes.data || []).forEach(r => {
+              if (!r.override_key || !r.item_id || String(r.qty ?? '').trim() === '') return;
+              nextOverrides[r.override_key] = {
+                cycleKey: r.cycle_key || String(r.override_key).slice(0, 10),
+                itemId: r.item_id,
+                qty: String(r.qty).trim(),
+                unit: String(r.unit || '').trim(),
+                updatedAt: r.updated_at || new Date().toISOString()
+              };
+            });
+            shoppingQtyOverrides.value = nextOverrides;
+            localStorage.setItem('seleraku_shopping_qty_overrides', JSON.stringify(nextOverrides));
+
             // Manual Shopping Items
             manualShoppingItems.value = (mShopRes.data || []).map(r => ({
               id: r.id,
@@ -11178,7 +11388,7 @@
             'packages', 'package_items', 'package_extras', 'pantry_stocks', 'pantry_stock_logs', 'cook_stock_deductions', 'manual_stocks',
             'weekly_menu_pool', 'weekly_pool_items', 'weekly_pool_extras', 'weekly_pool_fruits',
             'meal_plan_slots', 'meal_plan_items', 'meal_plan_extras', 'meal_plan_fruits',
-            'actual_protein_weights', 'shopping_checked_items', 'manual_shopping_items',
+            'actual_protein_weights', 'shopping_checked_items', 'shopping_qty_overrides', 'manual_shopping_items',
             'snack_list', 'cycle_fruits'
           ];
 
@@ -11658,6 +11868,10 @@
           localStorage.setItem('seleraku_shopping_checked', JSON.stringify(checkedItems.value));
           localStorage.setItem('seleraku_checked_bought_snapshot', JSON.stringify(checkedBoughtSnapshot.value));
           queueSync('checked_items');
+        };
+        const saveShoppingQtyOverrides = () => {
+          localStorage.setItem('seleraku_shopping_qty_overrides', JSON.stringify(shoppingQtyOverrides.value || {}));
+          queueSync('shopping_qty_overrides');
         };
         const saveManualStocks = () => {
           localStorage.setItem('seleraku_manual_stocks', JSON.stringify(manualStocks.value));
@@ -17347,10 +17561,47 @@
             });
           });
 
+          // Active cycle qty overrides helper (recipe items, package extras, staples, and cycle fruits)
+          const activeOvCycleKey = activeShoppingRange.value?.start || activeShoppingCycleKey.value;
+          const applyQtyOverrideToItem = (obj) => {
+            if (!obj || !obj.id) return obj;
+            const ovKey = `${activeOvCycleKey}__${obj.id}`;
+            const ov = (shoppingQtyOverrides.value || {})[ovKey];
+            if (!ov || String(ov.qty ?? '').trim() === '') return obj;
+            const ovCheckSnap = checkedItems.value?.[ovKey] ? checkedBoughtSnapshot.value?.[ovKey] : null;
+            const autoQtyText = (ovCheckSnap && ovCheckSnap.autoQtyText) ? ovCheckSnap.autoQtyText : obj.qtyText;
+            const autoNetNum = obj.netNum;
+            const autoUnit = obj.unit || '';
+            const ovUnit = (ov.unit || autoUnit || '').trim();
+            const ovNum = parseIngredientQtyNumber(ov.qty);
+            const ovText = (ovNum !== null)
+              ? `${formatQtyNumber(ovNum)} ${ovUnit}`.trim()
+              : `${String(ov.qty).trim()} ${ovUnit}`.trim();
+            const res = {
+              ...obj,
+              autoQtyText,
+              autoNetNum,
+              autoUnit,
+              unit: ovUnit || autoUnit,
+              qtyText: ovText || autoQtyText,
+              netNum: ovNum !== null ? ovNum : obj.netNum,
+              isQtyEdited: true
+            };
+            if (!obj.isPantryStaple) {
+              if (ovNum !== null && ovNum <= 0) {
+                res.isCoveredByStock = true;
+                res.netNum = 0;
+              } else {
+                res.isCoveredByStock = false;
+              }
+            }
+            return res;
+          };
+
           // 1. Recipe & package extras & pantry staples
           Object.values(ingredientMap).forEach(item => {
             if (item.isPantryStaple && !item.quantities.some(q => typeof q === 'number')) {
-              toBuyList.push({
+              toBuyList.push(applyQtyOverrideToItem({
                 ...item,
                 totalNeedNum: null,
                 totalNeedText: item.qtyText,
@@ -17360,7 +17611,7 @@
                 netNum: 1,
                 isCoveredByStock: false,
                 isCheckedFulfilled: false
-              });
+              }));
               return;
             }
 
@@ -17409,7 +17660,7 @@
               }
             }
 
-            const evaluated = applyStockDeduction(item, effectiveNeedNum, effectiveQtyText);
+            const evaluated = applyQtyOverrideToItem(applyStockDeduction(item, effectiveNeedNum, effectiveQtyText));
             if (cookedUsedNum > 0) {
               evaluated.cookedUsedNum = cookedUsedNum;
               evaluated.cookedUsedText = cookedUsedText;
@@ -17452,7 +17703,7 @@
               isCycleFruit: true,
               fruitId: fr.id
             };
-            const evaluated = applyStockDeduction(baseItem, parsedNum !== null ? parsedNum : 1, qtyStr);
+            const evaluated = applyQtyOverrideToItem(applyStockDeduction(baseItem, parsedNum !== null ? parsedNum : 1, qtyStr));
             const fruitCheckKey = getShoppingCheckKey(evaluated.id, activeShoppingRange.value?.start || activeShoppingCycleKey.value);
             if (evaluated.isCoveredByStock && !checkedItems.value[fruitCheckKey]) {
               coveredByStockList.push(evaluated);
@@ -17593,6 +17844,7 @@
             }
             return {
               qtyText: item.qtyText,
+              autoQtyText: item.autoQtyText || '',
               netNum: 1,
               unit: item.unit,
               pantryId: existing.id,
@@ -17638,6 +17890,7 @@
               }
               return {
                 qtyText: item.qtyText,
+                autoQtyText: item.autoQtyText || '',
                 netNum: qtyVal,
                 unit: unitVal,
                 pantryId: existing.id,
@@ -17674,6 +17927,7 @@
             }
             return {
               qtyText: item.qtyText,
+              autoQtyText: item.autoQtyText || '',
               netNum: qtyVal,
               unit: unitVal,
               pantryId: existing.id,
@@ -17727,6 +17981,7 @@
             }
             return {
               qtyText: item.qtyText,
+              autoQtyText: item.autoQtyText || '',
               netNum: qtyVal,
               unit: unitVal,
               pantryId: safeId,
@@ -17942,7 +18197,14 @@
                 const check = isItemChecked(i.id) ? '✅' : (isItemSkipped(i.id) ? '⏭️ [Tidak Beli]' : '⬜');
                 const dispStockNum = isItemChecked(i.id) ? (i.preCheckStockUsedNum || 0) : (i.stockUsedNum || 0);
                 const dispStockText = isItemChecked(i.id) ? (i.preCheckStockUsedText || '') : (i.stockUsedText || '');
-                const stockNote = dispStockNum > 0 && dispStockText ? ` [butuh ${i.totalNeedText} - stok ${dispStockText}]` : '';
+                const noteParts = [];
+                if (dispStockNum > 0 && dispStockText) {
+                  noteParts.push(`butuh ${i.totalNeedText} - stok ${dispStockText}`);
+                }
+                if (i.isQtyEdited && i.autoQtyText) {
+                  noteParts.push(`saran ${i.autoQtyText}`);
+                }
+                const stockNote = noteParts.length > 0 ? ` [${noteParts.join(', ')}]` : '';
                 if (i.dishBreakdown && i.dishBreakdown.length > 0) {
                   const details = i.dishBreakdown.map(b => `${b.dishName}${b.sessionText ? ' (' + b.sessionText + ')' : ''}: ${b.qtyText}`).join(', ');
                   text += `${check} ${i.name} - *${i.qtyText}*${stockNote} (u/ ${details})\n`;
@@ -17962,6 +18224,156 @@
           }).catch(() => {
             showToast('Gagal menyalin otomatis. Silakan gunakan tombol cetak.', 'error');
           });
+        };
+
+        const openEditShoppingQtyModal = (item) => {
+          if (!item || !item.id) return;
+          const cycleKey = activeShoppingRange.value?.start || activeShoppingCycleKey.value;
+          const ovKey = `${cycleKey}__${item.id}`;
+          const existingOv = (shoppingQtyOverrides.value || {})[ovKey];
+          const manualObj = item.isManual
+            ? (manualShoppingItems.value || []).find(m => m.id === (item.manualId || String(item.id).replace(/^manual_/, '')))
+            : null;
+          let initQty = '';
+          if (manualObj) {
+            initQty = String(manualObj.qty ?? '').trim();
+          } else if (existingOv) {
+            initQty = String(existingOv.qty ?? '').trim();
+          } else if (typeof item.netNum === 'number') {
+            initQty = String(item.netNum);
+          } else if (item.isPantryStaple) {
+            initQty = '1';
+          } else {
+            const parsed = parseIngredientQtyNumber(item.qtyText);
+            initQty = parsed !== null ? String(parsed) : String(item.qtyText || '1');
+          }
+          const resolvedUnit = manualObj
+            ? (manualObj.unit || item.unit || 'gram')
+            : (existingOv?.unit || item.unit || (item.isPantryStaple ? 'Kemasan' : ''));
+          modalEditShoppingQty.value = {
+            show: true,
+            itemId: item.id,
+            itemName: item.name || 'Bahan Belanja',
+            isManual: Boolean(item.isManual),
+            manualId: manualObj ? manualObj.id : (item.manualId || ''),
+            isPantryStaple: Boolean(item.isPantryStaple),
+            autoQtyText: item.autoQtyText || item.qtyText || '',
+            autoUnit: item.autoUnit || item.unit || '',
+            cycleKey,
+            qty: initQty,
+            unit: resolvedUnit,
+            hasOverride: Boolean(existingOv)
+          };
+          nextTick(() => { if (window.lucide) lucide.createIcons(); });
+        };
+
+        const stepEditShoppingQty = (delta) => {
+          const cur = parseIngredientQtyNumber(modalEditShoppingQty.value.qty);
+          const base = cur !== null ? cur : 1;
+          const next = Math.max(0, Math.round((base + delta) * 100) / 100);
+          modalEditShoppingQty.value.qty = String(next);
+        };
+
+        const resyncCheckedShoppingItemInPantry = (itemId, cycleKey, prevItem, wasChecked) => {
+          if (!wasChecked) return;
+          const scopedKey = getShoppingCheckKey(itemId, cycleKey);
+          if (prevItem && (shoppingCalculationResult.value?.coveredByStockList || []).some(c => c.id === itemId)) {
+            checkedItems.value[scopedKey] = false;
+            saveCheckedItems();
+            return;
+          }
+          const updatedItem = (aggregatedShoppingList.value || []).find(i => i.id === itemId);
+          if (updatedItem) {
+            const snap = autoAddShoppingItemToPantry(updatedItem, { silent: true });
+            if (snap) {
+              checkedBoughtSnapshot.value[scopedKey] = snap;
+            }
+            checkedItems.value[scopedKey] = true;
+            saveCheckedItems();
+          } else {
+            checkedItems.value[scopedKey] = false;
+            saveCheckedItems();
+          }
+        };
+
+        const saveShoppingQtyEditModal = () => {
+          const form = modalEditShoppingQty.value;
+          const itemId = form.itemId;
+          if (!itemId) return;
+          const rawQty = String(form.qty ?? '').trim();
+          if (!rawQty) {
+            showToast('Masukkan jumlah qty yang ingin dibeli!', 'error');
+            return;
+          }
+          const numVal = parseIngredientQtyNumber(rawQty);
+          if (numVal !== null && numVal < 0) {
+            showToast('Jumlah qty tidak boleh bernilai negatif.', 'error');
+            return;
+          }
+          const cleanedQty = numVal !== null ? formatQtyNumber(numVal) : rawQty;
+          const cleanedUnit = String(form.unit || form.autoUnit || '').trim();
+          const cycleKey = form.cycleKey || activeShoppingRange.value?.start || activeShoppingCycleKey.value;
+          const scopedKey = getShoppingCheckKey(itemId, cycleKey);
+          const wasChecked = !!checkedItems.value[scopedKey];
+          const prevItem = (aggregatedShoppingList.value || []).find(i => i.id === itemId) || null;
+
+          if (wasChecked) {
+            revertAutoAddedShoppingItemFromPantry(scopedKey, prevItem);
+          }
+
+          if (form.isManual && form.manualId) {
+            const idx = (manualShoppingItems.value || []).findIndex(m => m.id === form.manualId);
+            if (idx >= 0) {
+              manualShoppingItems.value[idx] = {
+                ...manualShoppingItems.value[idx],
+                qty: cleanedQty,
+                unit: cleanedUnit || manualShoppingItems.value[idx].unit || 'gram',
+                updatedAt: new Date().toISOString()
+              };
+              saveManualShopping();
+            }
+          } else {
+            const ovKey = `${cycleKey}__${itemId}`;
+            shoppingQtyOverrides.value[ovKey] = {
+              cycleKey,
+              itemId,
+              qty: cleanedQty,
+              unit: cleanedUnit,
+              updatedAt: new Date().toISOString()
+            };
+            saveShoppingQtyOverrides();
+          }
+
+          resyncCheckedShoppingItemInPantry(itemId, cycleKey, prevItem, wasChecked);
+          modalEditShoppingQty.value.show = false;
+          showToast(`✏️ Qty "${form.itemName}" diubah menjadi ${cleanedQty}${cleanedUnit ? ' ' + cleanedUnit : ''}.`);
+          nextTick(() => { if (window.lucide) lucide.createIcons(); });
+        };
+
+        const resetShoppingItemQtyOverride = (itemId, customCycleKey = '') => {
+          if (!itemId) return;
+          const cycleKey = customCycleKey || activeShoppingRange.value?.start || activeShoppingCycleKey.value;
+          const ovKey = `${cycleKey}__${itemId}`;
+          if (!shoppingQtyOverrides.value?.[ovKey]) {
+            modalEditShoppingQty.value.show = false;
+            return;
+          }
+          const scopedKey = getShoppingCheckKey(itemId, cycleKey);
+          const wasChecked = !!checkedItems.value[scopedKey];
+          const prevItem = (aggregatedShoppingList.value || []).find(i => i.id === itemId) || null;
+          if (wasChecked) {
+            revertAutoAddedShoppingItemFromPantry(scopedKey, prevItem);
+          }
+
+          const nextOv = { ...(shoppingQtyOverrides.value || {}) };
+          delete nextOv[ovKey];
+          shoppingQtyOverrides.value = nextOv;
+          saveShoppingQtyOverrides();
+
+          resyncCheckedShoppingItemInPantry(itemId, cycleKey, prevItem, wasChecked);
+          modalEditShoppingQty.value.show = false;
+          showToast(`↺ Qty "${prevItem?.name || 'bahan'}" dikembalikan ke hitungan otomatis.`);
+          nextTick(() => { if (window.lucide) lucide.createIcons(); });
         };
 
         const printShoppingList = () => {
@@ -18067,7 +18479,7 @@
             modalMasterIngredient, modalSwap, modalQuickSchedule, modalFood, modalPackage,
             modalConfirm, modalNutritionTarget, modalProteinPrep, modalAddWeeklyMenu,
             modalAssignWeeklyDay, modalPickSlotPackage, modalPlanSnackDate, modalAddSnack,
-            modalConfirmSnackStatus, modalManualShopping
+            modalConfirmSnackStatus, modalManualShopping, modalEditShoppingQty
           ];
           return editModals.some(m => Boolean(m?.value?.show));
         };
@@ -19350,6 +19762,12 @@
           checkAllShopping,
           copyShoppingListToWA,
           printShoppingList,
+          shoppingQtyOverrides,
+          modalEditShoppingQty,
+          openEditShoppingQtyModal,
+          stepEditShoppingQty,
+          saveShoppingQtyEditModal,
+          resetShoppingItemQtyOverride,
           manualShoppingItems,
           modalManualShopping,
           openAddManualShoppingModal,
