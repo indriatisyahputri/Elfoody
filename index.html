@@ -3560,6 +3560,13 @@
                           class="min-h-[42px] px-3 py-2 rounded-xl text-xs font-bold bg-cream-100 hover:bg-cream-200 text-espresso-800 border border-cream-200 transition cursor-pointer">
                     Kulkas
                   </button>
+                  <button type="button"
+                          @click="editFoodModal(card.food)"
+                          title="Edit Resep & Ukuran Batch"
+                          aria-label="Edit Resep"
+                          class="min-h-[42px] px-3 py-2 rounded-xl text-xs font-bold bg-white hover:bg-cream-100 text-espresso-800 border border-cream-200 transition cursor-pointer flex items-center justify-center">
+                    <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+                  </button>
                 </div>
               </div>
             </div>
@@ -3578,21 +3585,82 @@
             </div>
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
               <div v-for="card in stockDashboard.completedBatches" :key="card.food.id"
-                   class="p-3.5 rounded-2xl bg-cream-50/80 border border-cream-200 flex items-center justify-between gap-3">
-                <div class="min-w-0">
-                  <div class="flex items-center gap-1.5">
-                    <span class="font-bold text-xs text-espresso-900 truncate">{{ card.food.name }}</span>
-                    <span class="text-[10px] font-bold px-2 py-0.2 rounded-full bg-white text-caramel-700 border border-caramel-200 flex-shrink-0">
-                      {{ getFoodBatchLabel(card.food) }}
+                   class="p-4 rounded-2xl bg-cream-50/80 border border-cream-200 flex flex-col justify-between gap-3">
+                <div class="space-y-2 min-w-0">
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+                      <span class="font-bold text-xs sm:text-sm text-espresso-900 leading-snug break-words">{{ card.food.name }}</span>
+                      <span class="text-[10px] font-bold px-2 py-0.2 rounded-full bg-white text-caramel-700 border border-caramel-200 flex-shrink-0">
+                        {{ getFoodBatchLabel(card.food) }}
+                      </span>
+                    </div>
+                    <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-cream-200/80 text-espresso-800 whitespace-nowrap flex-shrink-0">
+                      Habis Pas ✓
                     </span>
                   </div>
-                  <div class="text-[10px] text-taupe-500 mt-1 truncate">
-                    Pas! {{ card.scheduledCount }} jadwal ({{ card.sessionLabels.join(', ') }})
+
+                  <div class="text-[10.5px] text-taupe-600 leading-relaxed space-y-0.5">
+                    <div>
+                      Pas! <strong>{{ card.scheduledCount }} jadwal</strong> ({{ card.sessionLabels.join(', ') }})
+                    </div>
+                    <div v-if="card.cookBatches > 0 || card.usedFromFridge > 0" class="text-[10px] text-taupe-500">
+                      <span v-if="card.cookBatches > 0">Rencana buat {{ card.cookBatches }}x ({{ card.batchCapacity }} porsi)</span>
+                      <span v-if="card.cookBatches > 0 && card.usedFromFridge > 0"> + </span>
+                      <span v-if="card.usedFromFridge > 0">{{ card.usedFromFridge }} stok kulkas</span>
+                    </div>
+                  </div>
+
+                  <!-- Quick Fridge Stock Controls (when recorded in manualStocks) -->
+                  <div v-if="card.rawFridgeQty > 0"
+                       class="p-2 rounded-xl bg-white border border-cream-200 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                      <div class="text-[11px] font-bold text-espresso-800">
+                        Stok Kulkas: {{ card.rawFridgeQty }} porsi
+                      </div>
+                      <div v-if="card.note" class="text-[10px] text-taupe-500 truncate">
+                        {{ card.note }}
+                      </div>
+                    </div>
+                    <div class="flex items-center gap-1 flex-shrink-0">
+                      <button type="button"
+                              @click="adjustManualStock(card.food.id, -1)"
+                              title="Kurangi 1 porsi"
+                              class="w-7 h-7 rounded-lg bg-cream-50 border border-cream-300 text-espresso-800 font-bold text-xs hover:bg-cream-100 cursor-pointer flex items-center justify-center">
+                        -
+                      </button>
+                      <button type="button"
+                              @click="adjustManualStock(card.food.id, 1)"
+                              title="Tambah 1 porsi"
+                              class="w-7 h-7 rounded-lg bg-cream-50 border border-cream-300 text-espresso-800 font-bold text-xs hover:bg-cream-100 cursor-pointer flex items-center justify-center">
+                        +
+                      </button>
+                      <button type="button"
+                              @click="confirmClearManualStock(card.food.id)"
+                              title="Tandai habis"
+                              class="px-2 h-7 rounded-lg bg-red-50 border border-red-200 text-red-600 font-bold text-[10.5px] hover:bg-red-100 cursor-pointer flex items-center justify-center">
+                        Habis
+                      </button>
+                    </div>
                   </div>
                 </div>
-                <span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-cream-200/80 text-espresso-800 whitespace-nowrap flex-shrink-0">
-                  Habis Pas ✓
-                </span>
+
+                <!-- Edit Actions Footer -->
+                <div class="pt-2 border-t border-cream-200/80 flex items-center justify-end gap-2">
+                  <button type="button"
+                          @click="openAddStockModal(card.food.id)"
+                          title="Catat / Ubah Stok Kulkas"
+                          class="flex-1 min-h-[36px] px-3 py-1.5 rounded-xl text-[11px] font-bold bg-white hover:bg-cream-100 text-espresso-800 border border-cream-300 transition cursor-pointer flex items-center justify-center gap-1.5">
+                    <span>🧊</span>
+                    <span>{{ card.rawFridgeQty > 0 ? 'Edit Stok Kulkas' : '+ Stok Kulkas' }}</span>
+                  </button>
+                  <button type="button"
+                          @click="editFoodModal(card.food)"
+                          title="Edit Resep & Ukuran Batch"
+                          class="min-h-[36px] px-3 py-1.5 rounded-xl text-[11px] font-bold bg-white hover:bg-caramel-50 text-caramel-800 border border-caramel-200 transition cursor-pointer flex items-center justify-center gap-1.5">
+                    <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+                    <span>Edit Batch</span>
+                  </button>
+                </div>
               </div>
             </div>
           </div>
